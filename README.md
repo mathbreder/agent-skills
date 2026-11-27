@@ -1,2 +1,39 @@
-# breder-github-workflow
-Agent skills and tools for automated GitHub development, code review and worktree management.
+# Breder GitHub Workflow — 1.1.0
+
+Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
+
+## Instalação por repositório (Windows, Linux ou macOS)
+
+1. Extraia a pasta `breder-github-workflow` em `<repo>/plugins/`.
+2. Crie ou edite `<repo>/.agents/plugins/marketplace.json`. Se já existir, acrescente apenas a entrada de `marketplace.example.json` à lista `plugins` e mantenha as outras configurações. O caminho é relativo à raiz do marketplace do repositório, não à pasta `.agents/plugins/`.
+3. Reinicie o cliente desktop do ChatGPT/Codex, abra Plugins, selecione o marketplace Breder Local (ou o nome já existente) e instale o plugin. Em cliente local compatível, confirme a disponibilidade das skills antes de executar. Não substitua configurações existentes.
+4. Em `.codex/config.toml` do repositório confiável, se necessário, use `[plugins."breder-github-workflow@breder-local"]` seguido de `enabled = true` (ajuste o nome do marketplace).
+
+Para instalação pessoal, o marketplace fica em `~/.agents/plugins/marketplace.json`; o exemplo pode ser adaptado colocando o plugin em `~/.codex/plugins/breder-github-workflow` e usando `./.codex/plugins/breder-github-workflow` como caminho relativo à raiz pessoal. No Windows, `~` corresponde à pasta do usuário. A instalação na extensão VS Code depende do suporte do cliente instalado; se ele não expuser marketplace local, use Codex desktop/CLI compatível ou instale as quatro skills como pastas irmãs em `.agents/skills/`.
+
+Documentação: https://developers.openai.com/plugins/build/plugins
+
+## Skills
+
+| Skill | Objetivo |
+|---|---|
+| github-issue-to-pr | Selecionar e agrupar issues, implementar, validar e abrir PR. |
+| github-pr-review | Revisar PR e re-review, priorizar PRs sem checks pendentes, publicar findings, reutilizar/vincular issues existentes. |
+| github-pr-review-fix | Selecionar o menor PR aberto com review:changes-requested e corrigir na branch do próprio PR. |
+| git-worktree-manager | Criar worktree isolada e reaproveitar dependências; usada pelas três outras quando precisam de checkout local. |
+
+Exemplos: `Use github-issue-to-pr para implementar a próxima issue.` / `Use github-pr-review para revisar o PR #101.` / `Use github-pr-review-fix para corrigir o próximo PR.` / `Use git-worktree-manager para preparar uma worktree a partir de origin/main.`
+
+O script `skills/git-worktree-manager/scripts/worktree.py` é a implementação executável da preparação, não um workflow automático de GitHub. Copia `node_modules` compatíveis por padrão. Symlink exige autorização explícita e é somente para operações comprovadamente de leitura. Para Python, Gradle, Maven e outros, orienta o uso de caches do gerenciador sem compartilhar ambientes de build. Não instala pacotes automaticamente nem altera a árvore original. O script não verifica a atualidade de refs remotas, a autenticidade da origem de dependências ou a adequação de ABI: o agente deve fazer essas verificações.
+
+Exemplo PowerShell, executado na raiz do repositório após fetch:
+
+```powershell
+python .\plugins\breder-github-workflow\skills\git-worktree-manager\scripts\worktree.py create --repo . --path "../projeto-issue-101" --ref origin/main --branch fix/issue-101 --mode copy
+```
+
+Validação local: `python -m unittest discover -s skills/git-worktree-manager/tests -v` a partir da raiz do plugin. Onze testes executados em Linux, com repositórios descartáveis; não há validação real em Windows, instalações de pacotes reais, Codex ou GitHub. Não foi medido ganho de desempenho. Symlink em Windows pode exigir configuração/permissão adicional.
+
+## Fila automática de revisão (v1.1.0)
+
+Prioridade: PRs sem checks pendentes → PRs aguardando exclusivamente aprovação para iniciar CI → PRs com checks pendentes → estado desconhecido. Dentro de cada grupo, menor número primeiro. Checks concluídos com falha não são pendentes nem significam aprovação. Um PR solicitado explicitamente não é substituído pela fila. A decisão de review e as regras de merge permanecem independentes da ordenação.

@@ -1,0 +1,136 @@
+import json
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'worktree.py'
+
+class WorktreeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.repo = self.root / 'project'
+        self.repo.mkdir()
+        self.git('init', '-q')
+        self.git('config', 'user.email', 'test@example.invalid')
+        self.git('config', 'user.name', 'Fixture')
+        self.write('.gitignore', 'node_modules/\n.venv/\n.env\n')
+        self.write('package.json', '{}')
+        self.write('package-lock.json', '{}')
+        self.write('frontend/package.json', '{}')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'initial')
+        self.write('node_modules/example/index.js', 'original')
+        self.write('frontend/node_modules/example/index.js', 'nested')
+        self.write('.env', 'secret-test')
+        self.write('.venv/private', 'not portable')
+        self.dest = self.root / 'worktree with spaces'
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', str(self.repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(self, name, content):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def run_script(self, *args, mode='copy', ref='HEAD', dest=None, detach=False):
+        return subprocess.run([sys.executable, str(SCRIPT), 'create', '--repo', str(self.repo), '--path', str(dest or self.dest), '--ref', ref, *(['--detach'] if detach else ['--branch', 'fix/test']), '--mode', mode, *args], capture_output=True, text=True)
+
+    def results(self, proc):
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        return json.loads(proc.stdout)
+
+    def test_copy_nested_and_isolation(self):
+        head = self.git('rev-parse', 'HEAD')
+        data = self.results(self.run_script())
+        self.assertEqual(data['sha'], head)
+        self.assertEqual({x['status'] for x in data['dependencies']}, {'copied'})
+        f = self.dest / 'node_modules/example/index.js'
+        f.write_text('changed')
+        self.assertEqual((self.repo / 'node_modules/example/index.js').read_text(), 'original')
+        self.assertTrue((self.dest / 'frontend/node_modules/example/index.js').exists())
+        self.assertFalse((self.dest / '.env').exists())
+        self.assertFalse((self.dest / '.venv').exists())
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        self.assertEqual(self.git('status', '--porcelain'), '')
+        self.git('worktree', 'remove', str(self.dest))
+        self.assertTrue((self.repo / 'node_modules/example/index.js').exists())
+
+    def test_dirty_lockfile_skips_copy(self):
+        self.write('package-lock.json', '{"changed":true}')
+        data = self.results(self.run_script())
+        self.assertEqual({x['status'] for x in data['dependencies']}, {'skipped'})
+        self.assertFalse((self.dest / 'node_modules').exists())
+
+    def test_none_detached(self):
+        data = self.results(self.run_script(mode='none', detach=True))
+        self.assertIsNone(data['branch'])
+        self.assertEqual(data['dependencies'][0]['status'], 'disabled')
+
+    def test_existing_and_overlapping_refused(self):
+        self.dest.mkdir()
+        self.assertNotEqual(self.run_script().returncode, 0)
+        self.assertNotEqual(self.run_script(dest=self.repo / 'nested').returncode, 0)
+        self.assertTrue(self.dest.is_dir())
+
+    def test_symlink_requires_explicit_consent(self):
+        self.assertNotEqual(self.run_script(mode='symlink').returncode, 0)
+        self.assertFalse(self.dest.exists())
+
+    def make_link(self, path, target, directory=False):
+        try:
+            path.symlink_to(target, target_is_directory=directory)
+        except OSError as e:
+            self.skipTest(str(e))
+
+    def test_external_link_skipped(self):
+        self.make_link(self.repo / 'node_modules/external', self.root, True)
+        data = self.results(self.run_script())
+        root = next(x for x in data['dependencies'] if x['path'] == 'node_modules')
+        self.assertEqual(root['status'], 'skipped')
+        self.assertFalse((self.dest / 'node_modules').exists())
+
+    def test_relative_internal_link(self):
+        self.make_link(self.repo / 'node_modules/alias', 'example', True)
+        self.results(self.run_script())
+        self.assertTrue((self.dest / 'node_modules/alias').is_symlink())
+        self.assertEqual((self.dest / 'node_modules/alias/index.js').read_text(), 'original')
+
+    def test_workspace_link_maps_to_new_checkout(self):
+        self.make_link(self.repo / 'node_modules/frontend', '../frontend', True)
+        self.results(self.run_script())
+        self.assertEqual((self.dest / 'node_modules/frontend').resolve(), self.dest / 'frontend')
+
+    def test_link_to_git_metadata_refused(self):
+        self.make_link(self.repo / 'node_modules/unsafe', '../.git', True)
+        data = self.results(self.run_script())
+        root = next(x for x in data['dependencies'] if x['path'] == 'node_modules')
+        self.assertEqual(root['status'], 'skipped')
+
+    def test_symlink_mode(self):
+        probe = self.root / 'probe'
+        self.make_link(probe, self.repo, True)
+        probe.unlink()
+        data = self.results(self.run_script('--allow-shared-write-risk', mode='symlink'))
+        self.assertEqual({x['status'] for x in data['dependencies']}, {'linked'})
+        self.assertEqual((self.dest / 'node_modules').resolve(), (self.repo / 'node_modules').resolve())
+        (self.dest / 'node_modules').unlink()
+        (self.dest / 'frontend/node_modules').unlink()
+        self.git('worktree', 'remove', str(self.dest))
+        self.assertTrue((self.repo / 'node_modules/example/index.js').exists())
+
+    def test_tracked_dependency_refused(self):
+        self.git('add', '-f', 'node_modules/example/index.js')
+        self.git('commit', '-qm', 'tracked dependency')
+        data = self.results(self.run_script())
+        root = next(x for x in data['dependencies'] if x['path'] == 'node_modules')
+        self.assertEqual(root['status'], 'skipped')
+        self.assertEqual((self.dest / 'node_modules/example/index.js').read_text(), 'original')
+
+if __name__ == '__main__':
+    unittest.main()
