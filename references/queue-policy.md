@@ -2,6 +2,10 @@
 
 Obrigatório para todas as skills do plugin. A fila é um registro operacional durável, não uma nova consulta descartável a cada mensagem. GitHub continua sendo a fonte de verdade para estado remoto; o registro guarda a continuidade do trabalho, inclusive quando labels ainda não foram atualizadas.
 
+## Backend central Supabase (opt-in, v1.3.0)
+
+Quando um projeto Supabase dedicado estiver configurado e validado, use `../integrations/supabase/README.md` a partir desta referência como contrato operacional. A fila central é prioritária sobre o JSON local e as mensagens; restaure e reconcilie por SQL, use as funções transacionais de reserva e finalização, e preserve o histórico. A skill de worktrees usa a reserva da chamadora. Não use o backend antes da instalação e dos testes confirmados. Se o backend central ativo ficar indisponível, não migre silenciosamente para uma fila local concorrente; reporte o último estado e interrompa novas reservas até recuperação ou coordenação explícita de agente único.
+
 ## 1. Restaurar antes de selecionar
 - Identifique o servidor e repositório canônicos (host/owner/repo). Nunca misture IDs de repositórios ou de workflows.
 - Antes da primeira seleção, restaure o registro mais recente, incluindo o histórico desta conversa e as entregas já confirmadas no GitHub. Se houver contexto de execução anterior, recupere-o antes de pesquisar novamente.
