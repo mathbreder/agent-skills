@@ -29,3 +29,9 @@ Aplique somente áreas relevantes. Não transforme todo item em finding. Confirm
 - Teste de corrida: controle de ordem dos eventos e transações, não apenas execução sequencial que nunca exercita a janela.
 - Teste de fixtures e hooks: comportamento em múltiplos arquivos no mesmo worker, falha antes de fechamento, contextos automáticos/manuais e request-only.
 - Teste de erro após rollback: consultar dados novamente numa sessão apropriada para comprovar persistência; estado em memória não basta.
+
+## Decisão e encaminhamento
+
+- P3 isolado: issue aberta com cobertura confirmada antes de APPROVE; apenas referências no parecer.
+- REQUEST_CHANGES: incluir todos os P3 acionáveis do PR junto dos bloqueios, sem criar issues para transferi-los.
+- CI falha: identificar HEAD/run/job/step e causa; código/configuração exige correção; ambiente exclusivamente comprovado permite aprovação técnica sem liberar merge; causa desconhecida exige evidência, não aprovação por presunção.

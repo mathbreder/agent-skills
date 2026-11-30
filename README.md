@@ -46,6 +46,10 @@ Issues cobertas por PR aberto ficam aguardando; reviews não se repetem no mesmo
 
 Na instalação manual das skills em `.agents/skills/`, copie também `references/queue-policy.md` para `.agents/references/`. A persistência é um protocolo executado pelo agente, não um serviço de filas embutido; o executor precisa confirmar que consegue gravar e recuperar o estado. Sem coordenação segura, não execute o mesmo fluxo em paralelo.
 
+## Política de revisão (P3 e CI)
+
+P3 acionáveis isolados devem ser registrados em issues abertas (reaproveitar/complementar antes de criar e vincular relacionadas); a aprovação formal cita apenas os números das issues para esses achados. Havendo P0/P1/P2 ou falha de CI que exige correção de código, todos os P3 acionáveis do PR integram o REQUEST_CHANGES. Diagnostique falhas de CI pelo HEAD, logs e causa: código exige mudança; infraestrutura exclusivamente comprovada permite aprovação técnica quando o restante está aprovado, mantendo checks obrigatórios para merge. Causa desconhecida não equivale a infraestrutura.
+
 ## Backend central Supabase
 
 Integração opt-in em [`integrations/supabase/README.md`](integrations/supabase/README.md), com schema SQL privado e funções de reserva/finalização. O projeto deve ser configurado e a validação executada antes de ativar. Nenhum token ou estado de fila deve ser publicado no repositório.
