@@ -7,10 +7,16 @@ description: Revisa e re-revisa pull requests do GitHub com foco em defeitos com
 
 Atue como revisor técnico independente. Identifique defeitos relevantes, fundamente-os no código e nos contratos e dê um parecer claro sobre o HEAD revisado. Não implemente correções, não faça commits, push ou merge. A skill `github-pr-review-fix` é responsável pela remediação.
 
+## 0. Fila persistente obrigatória
+
+Carregue `../../references/queue-policy.md` a partir da pasta desta skill instalada. O protocolo é obrigatório e prevalece sobre instruções antigas de seleção, retry e encerramento que possam gerar repetição. Restaure e reconcilie a fila do repositório antes de selecionar, preserve as filas irmãs, mantenha a ordem original entre itens pendentes acionáveis, reserve o item e grave cada transição. Não repita itens processados, aguardando ou bloqueados sem mudança material comprovada ou solicitação explícita de reavaliação. Use gerenciador persistente confirmado ou registro local no Git dir comum; se não houver, inclua em **cada mensagem ao usuário** o bloco de continuidade com todos os IDs elegíveis restantes, estados, fingerprints, motivos e próximo item. Se ainda não consultou a fila, informe estado desconhecido. Nunca simule persistência ou fila vazia.
+
+A unidade de revisão é PR + HEAD + contexto material de base, feedback e CI. Registre o parecer publicado e aguarde uma mudança que possa afetar a decisão; não repita o mesmo review. Priorize checks sem pendências apenas entre candidatos pendentes acionáveis; preserve a exceção de CI condicionado à aprovação.
+
 ## 1. Identificar alvo, regras e acesso
 
 - Use o repositório e número/URL informados pelo usuário. Sem alvo explícito, identifique o repositório atual e consulte todos os PRs abertos com paginação; aplique os filtros de elegibilidade e a ordenação por checks descrita abaixo, nunca a data de atualização.
-- Na fila automática, exclua drafts, PRs fechados, PRs já aprovados validamente no HEAD atual e PRs com mudanças solicitadas ainda não respondidas por novo HEAD ou evidência relevante. Considere PRs novos e re-revisões após correções. Respeite filtros e exceções explícitos do usuário. Não pule um PR elegível bloqueado por falta de acesso silenciosamente; reporte-o. Se o usuário pedir vários, revise sequencialmente e reavalie a fila após cada revisão; não repita indefinidamente o mesmo HEAD.
+- Na fila automática, exclua drafts, PRs fechados, PRs já aprovados validamente no HEAD atual e PRs com mudanças solicitadas ainda não respondidas por novo HEAD ou evidência relevante. Considere PRs novos e re-revisões após correções. Respeite filtros e exceções explícitos do usuário. Registre e reporte PR bloqueado por falta de acesso, com condição objetiva de retorno; avance para o próximo acionável se a falha for individual. Se o acesso global falhar, interrompa. Se o usuário pedir vários, revise sequencialmente e reconcilie e persista a fila após cada revisão; não repita o mesmo HEAD e contexto material.
 ### Ordenação da fila por checks
 
 Depois de aplicar os filtros de elegibilidade, consulte os checks de todos os candidatos no HEAD atual, incluindo check runs, status contexts e workflows/jobs aplicáveis. Use `gh pr checks` (sem `--watch`) ou API/conector equivalente; não confunda status combinado vazio com ausência comprovada de checks, nem a saída de erro do comando com falha de CI. Consulte a política e os workflows da base confiável para identificar checks esperados ainda não criados e gates de aprovação. Classifique a fila em grupos, nesta ordem:

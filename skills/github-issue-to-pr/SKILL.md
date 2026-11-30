@@ -9,6 +9,12 @@ description: Seleciona issues abertas do GitHub por prioridade, status de draft,
 
 Executar um ciclo completo de desenvolvimento orientado por issues, desde a seleção da próxima tarefa até a abertura de um pull request revisável e a limpeza do ambiente local. Trabalhar de forma autônoma dentro do escopo autorizado, sem fazer merge do PR.
 
+## 0. Fila persistente obrigatória
+
+Carregue `../../references/queue-policy.md` a partir da pasta desta skill instalada. O protocolo é obrigatório e prevalece sobre instruções antigas de seleção, retry e encerramento que possam gerar repetição. Restaure e reconcilie a fila do repositório antes de selecionar, preserve as filas irmãs, mantenha a ordem original entre itens pendentes acionáveis, reserve o item e grave cada transição. Não repita itens processados, aguardando ou bloqueados sem mudança material comprovada ou solicitação explícita de reavaliação. Use gerenciador persistente confirmado ou registro local no Git dir comum; se não houver, inclua em **cada mensagem ao usuário** o bloco de continuidade com todos os IDs elegíveis restantes, estados, fingerprints, motivos e próximo item. Se ainda não consultou a fila, informe estado desconhecido. Nunca simule persistência ou fila vazia.
+
+Após abrir e verificar o PR, registre a issue principal e todas as efetivamente cobertas como aguardando PR, com seu número e URL. Não selecione novamente essas issues enquanto o PR estiver aberto. Issues meramente relacionadas não saem da fila. Se um candidato for bloqueado, registre e avance ao próximo pendente acionável.
+
 ## 1. Preparar o ambiente
 
 - Identifique o repositório Git atual, o remoto correto e a branch padrão do GitHub. Respeite uma branch-base explicitamente indicada pelo usuário ou pelas regras do projeto.
@@ -43,7 +49,7 @@ Aplique os critérios em ordem lexicográfica crescente: compare o próximo crit
 - Se uma issue possuir múltiplas labels conflitantes da mesma categoria, use a de maior precedência para ordenar e registre o conflito no relatório; não altere labels automaticamente.
 - A prioridade é soberana. Uma issue high precede uma medium, mesmo quando a high é draft. O menor número desempata issues da mesma faixa nos demais critérios, evitando tornar tipo, maturidade e evidência inoperantes.
 - Issues draft ou sem classificação permanecem elegíveis como fallback, desde que estejam suficientemente especificadas e não estejam bloqueadas.
-- Escolha a primeira candidata elegível. Se ela não for executável, registre o motivo e avance para a próxima. Se nenhuma for executável, encerre com os motivos, sem criar branch ou PR desnecessários.
+- Escolha a primeira candidata pendente acionável da fila reconciliada. Se ela não for executável, registre o bloqueio e condição de retorno e avance para a próxima. Se nenhuma for executável, encerre com a fila de espera/bloqueios, sem criar branch ou PR desnecessários.
 
 ## 3. Encontrar e agrupar issues relacionadas
 

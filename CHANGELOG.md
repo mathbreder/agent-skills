@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Protocolo de filas persistentes compartilhado pelas quatro skills, com reconciliação, histórico e reserva por repositório/fluxo.
+- Fallback obrigatório em cada mensagem visível quando não houver persistência confirmada.
+- Issues cobertas por PR e PRs já revisados/corrigidos não são repetidos no mesmo contexto; bloqueios individuais ficam registrados e liberam o avanço da fila.
+- Retorno condicionado a mudanças materiais ou reavaliação explícita; worktrees vinculadas à execução sem apagar a fila na limpeza.
+
 ## 1.1.0
 
 - Prioriza PRs elegíveis sem checks pendentes no HEAD atual.

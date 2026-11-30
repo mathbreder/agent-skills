@@ -5,6 +5,12 @@ description: Cria worktrees Git isoladas para issues, correções e revisões de
 
 # Git Worktree Manager
 
+## 0. Fila persistente obrigatória
+
+Carregue `../../references/queue-policy.md` a partir da pasta desta skill instalada. O protocolo é obrigatório e prevalece sobre instruções antigas de seleção, retry e encerramento que possam gerar repetição. Restaure e reconcilie a fila do repositório antes de selecionar, preserve as filas irmãs, mantenha a ordem original entre itens pendentes acionáveis, reserve o item e grave cada transição. Não repita itens processados, aguardando ou bloqueados sem mudança material comprovada ou solicitação explícita de reavaliação. Use gerenciador persistente confirmado ou registro local no Git dir comum; se não houver, inclua em **cada mensagem ao usuário** o bloco de continuidade com todos os IDs elegíveis restantes, estados, fingerprints, motivos e próximo item. Se ainda não consultou a fila, informe estado desconhecido. Nunca simule persistência ou fila vazia.
+
+Esta skill mantém a fila de worktrees vinculada às filas de issues e PRs da skill chamadora. Restaure o registro e a reserva antes de criar; anote criação, SHA, caminho, branch, reutilização de dependências, bloqueios e limpeza. Não selecione um novo PR/issue por conta própria, não crie outra worktree para a mesma operação em andamento e não marque o PR/issue como concluído só por criar ou remover a worktree. Se invocada isoladamente, preserve as filas conhecidas e registre somente o trabalho de infraestrutura solicitado.
+
 ## 1. Preparar e criar
 
 - Identifique o repositório, a worktree confiável que contém dependências já instaladas, a referência atualizada e o destino exclusivo fora das worktrees existentes. Leia AGENTS.md e a política de execução. Não execute comandos do repositório não confiável sem isolamento e autorização; não use este script como sandbox de segurança.

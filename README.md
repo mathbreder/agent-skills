@@ -1,4 +1,4 @@
-# Breder GitHub Workflow — 1.1.0
+# Breder GitHub Workflow — 1.2.0
 
 Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
 
@@ -37,3 +37,11 @@ Validação local: `python -m unittest discover -s skills/git-worktree-manager/t
 ## Fila automática de revisão (v1.1.0)
 
 Prioridade: PRs sem checks pendentes → PRs aguardando exclusivamente aprovação para iniciar CI → PRs com checks pendentes → estado desconhecido. Dentro de cada grupo, menor número primeiro. Checks concluídos com falha não são pendentes nem significam aprovação. Um PR solicitado explicitamente não é substituído pela fila. A decisão de review e as regras de merge permanecem independentes da ordenação.
+
+## Filas persistentes (v1.2.0)
+
+Todas as skills seguem [`references/queue-policy.md`](references/queue-policy.md). O agente restaura a fila por repositório, reconcilia com GitHub, reserva itens e registra transições. Use um gerenciador persistente ou o arquivo `breder-github-workflow/queue.json` no diretório comum do Git, compartilhado entre worktrees do mesmo clone. Sem persistência confirmada, cada mensagem ao usuário inclui as filas conhecidas completas e o próximo item; não reinicia a seleção a cada turno. Não faça commit da fila.
+
+Issues cobertas por PR aberto ficam aguardando; reviews não se repetem no mesmo HEAD/contexto; correções publicadas aguardam novo feedback mesmo se a label `review:changes-requested` permanecer. Bloqueios individuais são registrados e a seleção avança para o próximo acionável. Retorno exige mudança material ou reavaliação explícita. A ordenação original permanece entre itens acionáveis. A skill de worktrees mantém o vínculo com o item, sem marcá-lo como entregue por criar/remover o ambiente.
+
+Na instalação manual das skills em `.agents/skills/`, copie também `references/queue-policy.md` para `.agents/references/`. A persistência é um protocolo executado pelo agente, não um serviço de filas embutido; o executor precisa confirmar que consegue gravar e recuperar o estado. Sem coordenação segura, não execute o mesmo fluxo em paralelo.

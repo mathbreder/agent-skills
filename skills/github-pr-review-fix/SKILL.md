@@ -9,6 +9,12 @@ description: Seleciona o pull request aberto de menor número com a label review
 
 Atender às solicitações de alteração do PR elegível mais antigo (menor número), mantendo o mesmo pull request e a mesma branch remota de origem. Executar um ciclo completo de revisão, correção, testes, publicação e limpeza local. Não abrir outro PR, não fazer merge e não aprovar a própria alteração.
 
+## 0. Fila persistente obrigatória
+
+Carregue `../../references/queue-policy.md` a partir da pasta desta skill instalada. O protocolo é obrigatório e prevalece sobre instruções antigas de seleção, retry e encerramento que possam gerar repetição. Restaure e reconcilie a fila do repositório antes de selecionar, preserve as filas irmãs, mantenha a ordem original entre itens pendentes acionáveis, reserve o item e grave cada transição. Não repita itens processados, aguardando ou bloqueados sem mudança material comprovada ou solicitação explícita de reavaliação. Use gerenciador persistente confirmado ou registro local no Git dir comum; se não houver, inclua em **cada mensagem ao usuário** o bloco de continuidade com todos os IDs elegíveis restantes, estados, fingerprints, motivos e próximo item. Se ainda não consultou a fila, informe estado desconhecido. Nunca simule persistência ou fila vazia.
+
+A label é um critério remoto, não uma ordem para repetir trabalho. Depois de publicar correções ou verificar que todo o feedback já foi atendido, registre HEAD e IDs dos apontamentos e mova o PR para espera de nova revisão, mesmo se a label permanecer. Seu próprio push não é feedback novo. Reative somente por feedback acionável novo ou mudança material que reabra um apontamento. Não altere labels para contornar a fila.
+
 ## 1. Preparar o ambiente
 
 - Identifique o repositório, o remoto, o acesso ao GitHub e as permissões de leitura e escrita. Use `git`, `gh` ou ferramentas equivalentes com acesso real.
@@ -34,8 +40,8 @@ gh api --paginate --slurp "repos/$REPO/pulls?state=open&per_page=100" \
 
 - Critérios obrigatórios: PR aberto e label `review:changes-requested` presente. Não confunda a label com o estado nativo `CHANGES_REQUESTED` de uma revisão; o estado nativo sozinho não torna um PR elegível.
 - Ordene exclusivamente pelo número do PR (`number`) em ordem crescente. Não use ID interno, data de atualização, prioridade, autor, quantidade de comentários ou severidade como desempate.
-- Selecione o primeiro PR. Drafts também são elegíveis quando possuem a label; não altere seu estado por conta própria.
-- Se não houver candidato, informe que a fila está vazia e encerre. Se o menor PR estiver bloqueado, sem acesso, já atendido ou em conflito que impeça o trabalho, registre o motivo e encerre sem selecionar silenciosamente um PR posterior.
+- Selecione o primeiro PR pendente acionável da fila persistente, em ordem crescente de número. Drafts também são elegíveis quando possuem a label; não altere seu estado por conta própria.
+- Se não houver candidato acionável, informe que a fila acionável está esgotada e liste os itens em espera/bloqueio. Se o menor PR estiver bloqueado, sem acesso individual, já atendido ou em conflito impeditivo, registre motivo e condição de retorno, mova-o para o estado correspondente e avance ao próximo pendente. Em falha global, interrompa.
 - Registre número, URL, branch de origem, repositório de origem, branch-base e SHA atual da origem. Revalide que o PR permanece aberto e com a label antes de iniciar as alterações.
 
 ## 3. Levantar e classificar o feedback
@@ -141,6 +147,6 @@ Apresente:
 ## Regras de encerramento
 
 - Uma invocação processa no máximo um PR. Não passe automaticamente ao próximo sem solicitação explícita.
-- Em execução repetida solicitada pelo usuário, reconsulte a fila a cada ciclo. Se o menor PR continuar elegível sem feedback novo ou estiver bloqueado, encerre e explique para evitar loops e para respeitar a ordenação.
+- Em execução repetida solicitada pelo usuário, reconcilie e persista a fila a cada ciclo. Se o menor PR continuar com a label sem feedback novo ou estiver bloqueado, preserve seu estado de espera/bloqueio e avance ao próximo pendente acionável. Encerre quando não houver item acionável ou ocorrer falha global.
 - A execução só pode ser relatada como correção integral quando os feedbacks obrigatórios estiverem atendidos, as validações pertinentes tiverem sido executadas ou suas limitações explicitadas, e os commits estiverem comprovadamente publicados no PR original.
 - Nunca invente comentários, commits, testes, permissões ou resultados de ações.
