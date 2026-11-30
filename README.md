@@ -1,4 +1,4 @@
-# Breder GitHub Workflow — 1.3.0 (candidato)
+# Breder GitHub Workflow — 1.3.1
 
 Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
 
@@ -24,15 +24,15 @@ Documentação: https://developers.openai.com/plugins/build/plugins
 
 Exemplos: `Use github-issue-to-pr para implementar a próxima issue.` / `Use github-pr-review para revisar o PR #101.` / `Use github-pr-review-fix para corrigir o próximo PR.` / `Use git-worktree-manager para preparar uma worktree a partir de origin/main.`
 
-O script `skills/git-worktree-manager/scripts/worktree.py` é a implementação executável da preparação, não um workflow automático de GitHub. Copia `node_modules` compatíveis por padrão. Symlink exige autorização explícita e é somente para operações comprovadamente de leitura. Para Python, Gradle, Maven e outros, orienta o uso de caches do gerenciador sem compartilhar ambientes de build. Não instala pacotes automaticamente nem altera a árvore original. O script não verifica a atualidade de refs remotas, a autenticidade da origem de dependências ou a adequação de ABI: o agente deve fazer essas verificações.
+O script `skills/git-worktree-manager/scripts/worktree.py` é a implementação executável da preparação, não um workflow automático de GitHub. Copia `node_modules` compatíveis por padrão. Symlink exige autorização explícita e é somente para operações comprovadamente de leitura. Para Python, Gradle, Maven e outros, orienta o uso de caches do gerenciador sem compartilhar ambientes de build. Não instala pacotes automaticamente nem altera o código da árvore original; se a regra de ignore estiver ausente, acrescenta `/.ai/worktrees/` ao `.gitignore` da raiz principal, sem stage/commit. O script não verifica a atualidade de refs remotas, a autenticidade da origem de dependências ou a adequação de ABI: o agente deve fazer essas verificações.
 
 Exemplo PowerShell, executado na raiz do repositório após fetch:
 
 ```powershell
-python .\plugins\breder-github-workflow\skills\git-worktree-manager\scripts\worktree.py create --repo . --path "../projeto-issue-101" --ref origin/main --branch fix/issue-101 --mode copy
+python .\plugins\breder-github-workflow\skills\git-worktree-manager\scripts\worktree.py create --repo . --path ".ai/worktrees/issue-101" --ref origin/main --branch fix/issue-101 --mode copy
 ```
 
-Validação local: `python -m unittest discover -s skills/git-worktree-manager/tests -v` a partir da raiz do plugin. Onze testes executados em Linux, com repositórios descartáveis; não há validação real em Windows, instalações de pacotes reais, Codex ou GitHub. Não foi medido ganho de desempenho. Symlink em Windows pode exigir configuração/permissão adicional.
+Validação local: `python -m unittest discover -s skills/git-worktree-manager/tests -v` a partir da raiz do plugin. Dezoito testes executados em Linux, com repositórios descartáveis; não há validação real em Windows, instalações de pacotes reais, Codex ou GitHub. Não foi medido ganho de desempenho. Symlink em Windows pode exigir configuração/permissão adicional.
 
 ## Fila automática de revisão (v1.1.0)
 
@@ -53,3 +53,7 @@ P3 acionáveis isolados devem ser registrados em issues abertas (reaproveitar/co
 ## Backend central Supabase
 
 Integração opt-in em [`integrations/supabase/README.md`](integrations/supabase/README.md), com schema SQL privado e funções de reserva/finalização. O projeto deve ser configurado e a validação executada antes de ativar. Nenhum token ou estado de fila deve ser publicado no repositório.
+
+## Local obrigatório das worktrees (v1.3.1)
+
+Todas as worktrees novas ficam em `.ai/worktrees/<nome-exclusivo>` na raiz principal do clone. O `.gitignore` deve conter `/.ai/worktrees/`; o script cria/atualiza o arquivo quando necessário, preserva suas demais regras e verifica o ignore efetivo. Caminhos externos, aninhamento em outra worktree, links/junctions e arquivos rastreados no diretório são recusados. Worktrees antigas não são movidas automaticamente. Em PRs de implementação/correção, persista a regra quando ela faltar no checkout de entrega; em revisão, não faça commit.

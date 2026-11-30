@@ -149,21 +149,60 @@ def reuse(source, target, mode):
     return results
 
 
+WORKTREE_DIR = '.ai/worktrees'
+IGNORE_RULE = b'/.ai/worktrees/'
+
+
+def worktree_root(source):
+    records = git(source, 'worktree', 'list', '--porcelain', '-z').stdout.split(b'\0')
+    roots = [Path(os.fsdecode(r[9:])).resolve() for r in records if r.startswith(b'worktree ')]
+    if not roots or out(roots[0], 'rev-parse', '--is-bare-repository') != 'false':
+        raise ValueError('a non-bare primary checkout is required')
+    return roots[0], roots
+
+
+def ensure_ignore(root, target):
+    path = root / '.gitignore'
+    if os.path.lexists(path) and (linked(path) or not path.is_file()):
+        raise ValueError('root .gitignore must be a regular file')
+    if out(root, 'ls-files', '-u', '--', '.gitignore'):
+        raise ValueError('root .gitignore has unresolved conflicts')
+    data = path.read_bytes() if path.exists() else b''
+    present = IGNORE_RULE in data.splitlines() or b'.ai/worktrees/' in data.splitlines()
+    if not present:
+        newline = b'\r\n' if b'\r\n' in data else b'\n'
+        prefix = newline if data and not data.endswith(b'\n') else b''
+        with path.open('ab') as f:
+            f.write(prefix + IGNORE_RULE + newline)
+    # Check the real path, not only the text: negation rules can override it.
+    if not ignored(root, WORKTREE_DIR) or not ignored(root, target.relative_to(root).as_posix()):
+        raise ValueError('worktree path is not effectively ignored; inspect .gitignore rules')
+    return not present
+
+
 def create(args):
     source = Path(out(Path(args.repo).resolve(), 'rev-parse', '--show-toplevel')).resolve()
-    raw = Path(args.path).absolute()
+    root, roots = worktree_root(source)
+    base = root / WORKTREE_DIR
+    given = Path(args.path)
+    if '..' in given.parts:
+        raise ValueError('parent traversal in destination is not allowed')
+    raw = given if given.is_absolute() else root / given
+    if raw.parent != base or not plain_path(raw, root):
+        raise ValueError('destination must be a direct, unlinked child of .ai/worktrees in the primary checkout')
     if os.path.lexists(raw):
         raise ValueError('destination already exists')
     target = raw.resolve()
-    if not target.parent.is_dir():
-        raise ValueError('destination parent must exist')
-    # Do not nest inside any registered worktree or place an ancestor over it.
-    records = git(source, 'worktree', 'list', '--porcelain', '-z').stdout.split(b'\0')
-    for record in records:
-        if record.startswith(b'worktree '):
-            existing = Path(os.fsdecode(record[9:])).resolve()
-            if within(target, existing) or within(existing, target):
-                raise ValueError('destination overlaps an existing worktree')
+    # Only the primary checkout may contain the managed worktree directory.
+    for existing in roots:
+        if existing == root:
+            continue
+        if within(target, existing) or within(existing, target):
+            raise ValueError('destination overlaps an existing worktree')
+    if any(os.path.lexists(p) and not p.is_dir() for p in (root / '.ai', base)):
+        raise ValueError('worktree container must be a directory')
+    if has_tracked(tracked(root), WORKTREE_DIR):
+        raise ValueError('worktree directory contains tracked files')
     if args.mode == 'symlink' and not args.allow_shared_write_risk:
         raise ValueError('symlink requires --allow-shared-write-risk')
     sha = out(source, 'rev-parse', '--verify', '--end-of-options', args.ref + '^{commit}')
@@ -174,10 +213,14 @@ def create(args):
         options = ['-b', args.branch]
     else:
         options = ['--detach']
+    if git(source, 'ls-tree', '-r', '-z', sha, '--', WORKTREE_DIR).stdout:
+        raise ValueError('target commit tracks files inside the worktree directory')
+    ignore_added = ensure_ignore(root, target)
+    base.mkdir(parents=True, exist_ok=True)
     # Prevent configured checkout hooks from executing during creation. Other Git filters/config
     # still require a trusted repository and execution environment.
     git(source, '-c', 'core.hooksPath=' + os.devnull, 'worktree', 'add', *options, '--', str(target), sha)
-    report = {'worktree': str(target), 'source': str(source), 'branch': args.branch, 'sha': sha, 'mode': args.mode, 'dependencies': []}
+    report = {'worktree': str(target), 'source': str(source), 'branch': args.branch, 'sha': sha, 'mode': args.mode, 'gitignore': str(root / '.gitignore'), 'gitignore_added': ignore_added, 'dependencies': []}
     try:
         report['dependencies'] = reuse(source, target, args.mode)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
@@ -190,7 +233,7 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('create')
     p.add_argument('--repo', default='.')
-    p.add_argument('--path', required=True)
+    p.add_argument('--path', required=True, help='direct child of .ai/worktrees, relative to the primary checkout or absolute')
     p.add_argument('--ref', required=True)
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument('--branch')

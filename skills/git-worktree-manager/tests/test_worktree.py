@@ -18,7 +18,7 @@ class WorktreeTests(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.email', 'test@example.invalid')
         self.git('config', 'user.name', 'Fixture')
-        self.write('.gitignore', 'node_modules/\n.venv/\n.env\n')
+        self.write('.gitignore', 'node_modules/\n.venv/\n.env\n/.ai/worktrees/\n')
         self.write('package.json', '{}')
         self.write('package-lock.json', '{}')
         self.write('frontend/package.json', '{}')
@@ -28,7 +28,7 @@ class WorktreeTests(unittest.TestCase):
         self.write('frontend/node_modules/example/index.js', 'nested')
         self.write('.env', 'secret-test')
         self.write('.venv/private', 'not portable')
-        self.dest = self.root / 'worktree with spaces'
+        self.dest = self.repo / '.ai/worktrees/worktree with spaces'
 
     def git(self, *args):
         return subprocess.run(['git', '-C', str(self.repo), *args], check=True, capture_output=True, text=True).stdout.strip()
@@ -73,10 +73,55 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(data['dependencies'][0]['status'], 'disabled')
 
     def test_existing_and_overlapping_refused(self):
-        self.dest.mkdir()
+        self.dest.mkdir(parents=True)
         self.assertNotEqual(self.run_script().returncode, 0)
         self.assertNotEqual(self.run_script(dest=self.repo / 'nested').returncode, 0)
         self.assertTrue(self.dest.is_dir())
+
+    def test_missing_ignore_appended_and_effective(self):
+        self.write('.gitignore', 'node_modules/\n.venv/\n.env')
+        self.git('add', '.gitignore')
+        self.git('commit', '-qm', 'old ignore rules')
+        data = self.results(self.run_script(mode='none'))
+        self.assertTrue(data['gitignore_added'])
+        self.assertEqual((self.repo / '.gitignore').read_text(), 'node_modules/\n.venv/\n.env\n/.ai/worktrees/\n')
+        self.assertEqual(self.git('status', '--porcelain'), 'M .gitignore')
+        self.git('check-ignore', str(self.dest) + '/')
+
+    def test_relative_destination(self):
+        data = self.results(self.run_script(mode='none', dest=Path('.ai/worktrees/relative')))
+        self.assertEqual(Path(data['worktree']), self.repo / '.ai/worktrees/relative')
+        self.assertFalse(data['gitignore_added'])
+
+    def test_outside_and_nested_destinations_refused(self):
+        for dest in (self.root / 'outside', self.repo / '.ai/worktrees/nested/child', self.repo / '.ai/worktrees/../escape'):
+            self.assertNotEqual(self.run_script(mode='none', dest=dest).returncode, 0)
+        self.assertFalse((self.root / 'outside').exists())
+
+    def test_linked_container_refused(self):
+        (self.repo / '.ai').mkdir()
+        self.make_link(self.repo / '.ai/worktrees', self.root, True)
+        self.assertNotEqual(self.run_script(mode='none').returncode, 0)
+        self.assertFalse((self.root / self.dest.name).exists())
+
+    def test_tracked_container_refused(self):
+        self.write('.ai/worktrees/keep', 'tracked')
+        self.git('add', '-f', '.ai/worktrees/keep')
+        self.git('commit', '-qm', 'tracked worktree container')
+        self.assertNotEqual(self.run_script(mode='none').returncode, 0)
+        self.assertFalse(self.dest.exists())
+
+    def test_nested_ignore_negation_refused(self):
+        self.write('.ai/.gitignore', '!worktrees/\n')
+        self.assertNotEqual(self.run_script(mode='none').returncode, 0)
+        self.assertFalse(self.dest.exists())
+
+    def test_linked_checkout_uses_primary_root(self):
+        first = self.results(self.run_script(mode='none', detach=True))
+        second = self.repo / '.ai/worktrees/second'
+        proc = subprocess.run([sys.executable, str(SCRIPT), 'create', '--repo', first['worktree'], '--path', '.ai/worktrees/second', '--ref', 'HEAD', '--detach', '--mode', 'none'], capture_output=True, text=True)
+        self.assertEqual(Path(self.results(proc)['worktree']), second)
+        self.assertFalse((self.dest / '.ai/worktrees/second').exists())
 
     def test_symlink_requires_explicit_consent(self):
         self.assertNotEqual(self.run_script(mode='symlink').returncode, 0)

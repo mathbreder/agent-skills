@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Todas as worktrees novas ficam em `.ai/worktrees/<nome>` na raiz principal.
+- Regra `/.ai/worktrees/` obrigatória no `.gitignore`, com inclusão não destrutiva e verificação de ignore efetivo.
+- Rejeição de destinos externos/aninhados, links e caminhos rastreados; 18 testes locais aprovados.
+
 ## 1.3.0 (candidato; implantação e testes pendentes)
 
 - Backend PostgreSQL/Supabase opcional compartilhado pelas quatro skills.

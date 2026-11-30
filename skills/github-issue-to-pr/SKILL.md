@@ -64,12 +64,13 @@ Aplique os critérios em ordem lexicográfica crescente: compare o próximo crit
 ## 4. Criar branch e worktree isoladas
 
 - Use a convenção de nomes do projeto; na ausência dela, adote `fix/issue-<number>-<slug>` para bugs, `enhancement/issue-<number>-<slug>` para melhorias, `feat/issue-<number>-<slug>` para features e `investigation/issue-<number>-<slug>` para investigações.
-- Escolha um diretório exclusivo fora da worktree original, preferencialmente em um diretório irmão. Verifique se caminho, branch local e branch remota não colidem. Se colidirem, escolha um sufixo exclusivo; não sobrescreva trabalho existente.
+- Escolha um diretório exclusivo em `<raiz-principal>/.ai/worktrees/<nome>` (por exemplo `issue-101`), nunca em diretório irmão ou outra worktree. Garanta que `/.ai/worktrees/` esteja no `.gitignore` raiz e seja efetivo; deixe o script acrescentar a regra ausente sem fazer stage/commit no ambiente original. Se faltar no checkout de entrega, inclua somente essa regra no `.gitignore` do PR. Verifique se caminho, branch local e branch remota não colidem. Se colidirem, escolha um sufixo exclusivo; não sobrescreva trabalho existente.
 - Crie uma nova branch a partir da referência remota atualizada, em uma nova worktree.
 
 Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
 
 ```bash
+WORKTREE="$REPO_DIR/.ai/worktrees/issue-<numero>-<sufixo>" # REPO_DIR = raiz principal; substitua os marcadores
 python "$WORKTREE_SCRIPT" create --repo "$REPO_DIR" --path "$WORKTREE" --ref "$REMOTE/$BASE_BRANCH" --branch "$BRANCH" --mode copy
 ```
 

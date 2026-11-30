@@ -60,13 +60,14 @@ gh api --paginate --slurp "repos/$REPO/pulls?state=open&per_page=100" \
 - Identifique `head.repo`, `head.ref`, `head.sha`, `base.ref` e o remoto que corresponde ao repositório de origem, inclusive quando o PR vem de um fork.
 - Verifique permissões reais de push no repositório/branch de origem. Para forks, respeite as permissões de edição concedidas pelo autor; se não puder publicar, não redirecione o push para a branch-base ou para outro repositório.
 - Busque a referência atual da branch de origem e confirme que seu SHA corresponde ao head atual do PR. Não inicie a correção a partir da branch-base.
-- Crie uma branch local temporária exclusiva, por exemplo `review/pr-<number>-<suffix>`, e uma nova worktree fora da árvore original. Não reutilize uma branch local ou worktree já existente, mesmo se ela contiver a branch do PR.
+- Crie uma branch local temporária exclusiva, por exemplo `review/pr-<number>-<suffix>`, e uma nova worktree exclusiva em `<raiz-principal>/.ai/worktrees/<nome>`. Garanta `/.ai/worktrees/` no `.gitignore` raiz com o script; se faltar no checkout de entrega, inclua somente essa regra no `.gitignore` do PR, sem stage/commit no checkout original. Não reutilize uma branch local ou worktree já existente, mesmo se ela contiver a branch do PR.
 
 Antes de criar, faça fetch do remoto de origem e confirme o SHA do PR conforme as instruções acima.
 
 Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
 
 ```bash
+WORKTREE="$REPO_DIR/.ai/worktrees/pr-<numero>-<sufixo>" # REPO_DIR = raiz principal; substitua os marcadores
 python "$WORKTREE_SCRIPT" create --repo "$REPO_DIR" --path "$WORKTREE" --ref "$HEAD_SHA" --branch "$LOCAL_BRANCH" --mode copy
 ```
 
