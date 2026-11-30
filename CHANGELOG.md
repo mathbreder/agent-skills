@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (candidato; implantação e testes pendentes)
+
+- Backend PostgreSQL/Supabase opcional compartilhado pelas quatro skills.
+- Reservas transacionais por repositório/item, controle de revisão, histórico, agrupamento e proteção contra repetição.
+- Schema privado, smoke SQL e instruções para ativação e recuperação segura.
+
+
 ## 1.2.1
 
 - P3 isolados são encaminhados a issues abertas antes de aprovação limpa; com bloqueios, integram o REQUEST_CHANGES.
