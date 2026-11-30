@@ -1,4 +1,4 @@
-# Breder GitHub Workflow — 1.2.0
+# Breder GitHub Workflow — 1.2.1
 
 Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
 
@@ -45,3 +45,7 @@ Todas as skills seguem [`references/queue-policy.md`](references/queue-policy.md
 Issues cobertas por PR aberto ficam aguardando; reviews não se repetem no mesmo HEAD/contexto; correções publicadas aguardam novo feedback mesmo se a label `review:changes-requested` permanecer. Bloqueios individuais são registrados e a seleção avança para o próximo acionável. Retorno exige mudança material ou reavaliação explícita. A ordenação original permanece entre itens acionáveis. A skill de worktrees mantém o vínculo com o item, sem marcá-lo como entregue por criar/remover o ambiente.
 
 Na instalação manual das skills em `.agents/skills/`, copie também `references/queue-policy.md` para `.agents/references/`. A persistência é um protocolo executado pelo agente, não um serviço de filas embutido; o executor precisa confirmar que consegue gravar e recuperar o estado. Sem coordenação segura, não execute o mesmo fluxo em paralelo.
+
+## Política de revisão (P3 e CI)
+
+P3 acionáveis isolados devem ser registrados em issues abertas (reaproveitar/complementar antes de criar e vincular relacionadas); a aprovação formal cita apenas os números das issues para esses achados. Havendo P0/P1/P2 ou falha de CI que exige correção de código, todos os P3 acionáveis do PR integram o REQUEST_CHANGES. Diagnostique falhas de CI pelo HEAD, logs e causa: código exige mudança; infraestrutura exclusivamente comprovada permite aprovação técnica quando o restante está aprovado, mantendo checks obrigatórios para merge. Causa desconhecida não equivale a infraestrutura.

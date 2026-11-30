@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- P3 isolados são encaminhados a issues abertas antes de aprovação limpa; com bloqueios, integram o REQUEST_CHANGES.
+- Diagnóstico obrigatório de CI: falha de código exige correção; falha exclusivamente ambiental comprovada permite aprovação técnica sem ignorar checks de merge.
+- Fila distingue recuperação ambiental de nova falha de código após aprovação.
+
 ## 1.2.0
 
 - Protocolo de filas persistentes compartilhado pelas quatro skills, com reconciliação, histórico e reserva por repositório/fluxo.

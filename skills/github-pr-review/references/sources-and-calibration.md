@@ -29,7 +29,9 @@ Reviews publicados consultados diretamente no GitHub (PRs #90, #170, #174); dema
 - A fila automática usa menor número e exclui draft, aprovação válida e solicitações de mudanças sem nova evidência. Alvo explícito tem precedência.
 - Publicação direta é padrão quando solicitado review de PR neste fluxo; modo rascunho/consulta não publica.
 - `REQUEST_CHANGES` alimenta a remediação; labels obedecem à política real do repo, sem presumir nomes adicionais.
-- P0/P1 bloqueiam, P2 depende da materialidade, P3 normalmente não; confiança e evidência são dimensões independentes.
+- P0/P1/P2 confirmados e acionáveis bloqueiam; P3 isolados seguem para issues e P3 acompanhados de bloqueios integram as mudanças solicitadas; confiança e evidência são dimensões independentes.
 - Não há merge automático, execução privilegiada de código não confiável, aprovação própria ou modificação de código nesta skill.
 
 - Na v1.1, por instrução do usuário, toda abertura de issue exige busca prévia de cobertura e relações, reaproveitamento de issues existentes e vínculo explícito de candidatas à correção conjunta. Esta regra é específica do fluxo do usuário, não atribuída às referências externas.
+
+- Política específica do usuário: aprovação limpa com referências de issues para P3; CI de código requer correção, CI exclusivamente ambiental comprovada permite aprovação técnica. Não é regra atribuída às referências externas.
