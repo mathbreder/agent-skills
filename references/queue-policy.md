@@ -1,6 +1,6 @@
 # Protocolo compartilhado de filas — v1.2.0
 
-Obrigatório para todas as skills do plugin. A fila é um registro operacional durável, não uma nova consulta descartável a cada mensagem. GitHub continua sendo a fonte de verdade para estado remoto; o registro guarda a continuidade do trabalho, inclusive quando labels ainda não foram atualizadas.
+Obrigatório para todas as skills do plugin quando selecionam ou executam itens de issue/PR ou worktrees vinculadas. `project-quality-devops` usa a reserva do fluxo chamador quando integra uma issue/PR; uma auditoria ou configuração avulsa sem item GitHub não cria fila fictícia. A fila é um registro operacional durável, não uma nova consulta descartável a cada mensagem. GitHub continua sendo a fonte de verdade para estado remoto; o registro guarda a continuidade do trabalho, inclusive quando labels ainda não foram atualizadas.
 
 ## Backend central Supabase (opt-in, v1.3.0)
 

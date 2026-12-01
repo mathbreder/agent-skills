@@ -1,13 +1,13 @@
 {
   "name": "breder-github-workflow",
-  "version": "1.3.1",
-  "description": "Fluxo GitHub: seleção e implementação de issues, revisão e correção de PRs e worktrees com reaproveitamento seguro de dependências.",
+  "version": "1.4.0",
+  "description": "Fluxo GitHub: issues, revisão e correção de PRs, worktrees isoladas e configuração de qualidade e DevOps.",
   "skills": "./skills/",
   "requires_local_executor": true,
   "interface": {
     "displayName": "Breder GitHub Workflow",
-    "shortDescription": "Issues, PRs e worktrees isoladas",
-    "longDescription": "Fluxo GitHub: seleção e implementação de issues, revisão e correção de PRs e worktrees com reaproveitamento seguro de dependências.",
+    "shortDescription": "Issues, PRs, worktrees e qualidade",
+    "longDescription": "Fluxo GitHub: issues, revisão e correção de PRs, worktrees isoladas e configuração de qualidade e DevOps.",
     "category": "Developer Tools"
   }
 }
