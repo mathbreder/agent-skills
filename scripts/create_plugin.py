@@ -12,6 +12,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)),
             *(f"lpt{i}" for i in range(1, 10))}
 FILES = {
+    "marketplace.json.tmpl": "marketplace.json",
     ".codex-plugin/plugin.json.tmpl": ".codex-plugin/plugin.json",
     ".claude-plugin/plugin.json.tmpl": ".claude-plugin/plugin.json",
     "README.md.tmpl": "README.md",
@@ -158,7 +159,7 @@ def main(argv=None):
         print(f"Plugin creation failed: {exc}", file=sys.stderr)
         return 1
     print(f"Created unpublished plugin: {path}")
-    print("Complete the skill, review both manifests, and register manually when ready.")
+    print("Complete the skill, review both manifests, and publish via marketplace metadata when ready.")
     return 0
 
 

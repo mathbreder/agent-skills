@@ -1,0 +1,17 @@
+{
+  "codex": {
+    "name": "agent-skills",
+    "interface": {
+      "displayName": "Agent Skills"
+    }
+  },
+  "claude": {
+    "name": "agent-skills",
+    "owner": {
+      "name": "mathbreder"
+    },
+    "metadata": {
+      "description": "Marketplace modular de plugins para agentes de IA."
+    }
+  }
+}

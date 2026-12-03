@@ -37,7 +37,19 @@ Use o gerador multiplataforma (Python 3.10+):
 python scripts/create_plugin.py --name example-plugin --category tools --description "Example plugin"
 ```
 
-Ele cria um plugin candidato com manifestos, README, changelog e skill de exemplo, sem registrá-lo automaticamente. Consulte o [guia de desenvolvimento](docs/plugin-development.md) para componentes opcionais, validação e publicação.
+Ele cria um plugin candidato com manifestos, metadados de publicação, README, changelog e skill de exemplo, sem registrá-lo automaticamente. Consulte o [guia de desenvolvimento](docs/plugin-development.md) para componentes opcionais, validação e publicação.
+
+## Geração dos catálogos
+
+Os catálogos são arquivos gerados. A fonte de publicação é `marketplace/config.json` (cabeçalhos) e `plugins/<categoria>/<nome>/marketplace.json` (status, descrição, categoria e opções por cliente). Nome e caminho são derivados do diretório. Somente status `published` é publicado; ausência de metadados ou status `development` exclui o plugin. Os manifestos dos clientes precisam concordar com os metadados. Plugins de cliente único são permitidos; referências entre plugins são verificadas por cliente.
+
+```bash
+python -m pip install -r scripts/requirements-validation.txt
+python -B scripts/generate_marketplace.py
+python -B scripts/generate_marketplace.py --check
+```
+
+O modo `--check` não escreve arquivos e falha se qualquer catálogo divergir byte a byte. A geração valida os dois resultados antes de escrever e substitui apenas arquivos alterados, em UTF-8/LF. Templates e a estrutura legada não são descobertos. Opções específicas do cliente ficam em `clients.codex` e `clients.claude`; não podem substituir nome, caminho, categoria ou descrição compartilhados. Consulte o guia de desenvolvimento antes de publicar.
 
 ## Migração
 
@@ -53,6 +65,7 @@ Requer Python 3.10+ e a dependência de validação. Execute da raiz do reposit�
 
 ```bash
 python -m pip install -r scripts/requirements-validation.txt
+python -B scripts/generate_marketplace.py --check
 python -B scripts/validate_marketplace.py
 python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v
 ```

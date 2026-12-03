@@ -1,0 +1,14 @@
+{
+  "status": "published",
+  "description": "Auditoria e configuração de qualidade, testes e DevOps.",
+  "category": "Developer Tools",
+  "clients": {
+    "codex": {
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      }
+    },
+    "claude": {}
+  }
+}
