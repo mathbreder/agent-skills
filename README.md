@@ -29,6 +29,16 @@ A compatibilidade de execução depende das ferramentas e permissões do cliente
 
 Cada plugin é autocontido, com manifestos por cliente, skills, referências e recursos opcionais. Categorias podem crescer sob `plugins/`. Não publique plugins incompletos no catálogo. Mantenha nomes estáveis e versões independentes. Os fluxos GitHub compartilham fila e worktrees; qualidade é independente em auditorias avulsas e reutiliza a reserva do workflow quando vinculada a issues/PRs.
 
+## Criar novos plugins
+
+Use o gerador multiplataforma (Python 3.10+):
+
+```bash
+python scripts/create_plugin.py --name example-plugin --category tools --description "Example plugin"
+```
+
+Ele cria um plugin candidato com manifestos, README, changelog e skill de exemplo, sem registrá-lo automaticamente. Consulte o [guia de desenvolvimento](docs/plugin-development.md) para componentes opcionais, validação e publicação.
+
 ## Migração
 
 A estrutura original permanece na raiz temporariamente para instalações legadas; não instale simultaneamente as cópias antigas e novas. O caminho da fila local e o schema Supabase não mudam. As cópias legadas são um snapshot de compatibilidade, não uma segunda fonte de desenvolvimento; futuras alterações devem ocorrer em `plugins/`. Não há migração automática de configurações ou credenciais. O plugin legado `breder-github-workflow` passa a se chamar `github-workflow` no marketplace; desabilite a instalação antiga e habilite a nova. O caminho de estado `breder-github-workflow/queue.json` no Git dir comum é preservado deliberadamente para não perder filas existentes.
