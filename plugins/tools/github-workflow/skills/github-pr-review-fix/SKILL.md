@@ -64,7 +64,7 @@ gh api --paginate --slurp "repos/$REPO/pulls?state=open&per_page=100" \
 
 Antes de criar, faça fetch do remoto de origem e confirme o SHA do PR conforme as instruções acima.
 
-Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
+Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `github-workflow:skills/git-worktree-manager/scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
 
 ```bash
 WORKTREE="$REPO_DIR/.ai/worktrees/pr-<numero>-<sufixo>" # REPO_DIR = raiz principal; substitua os marcadores

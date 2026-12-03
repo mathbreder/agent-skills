@@ -37,4 +37,16 @@ A estrutura original permanece na raiz temporariamente para instalações legada
 
 `python -m unittest discover -s plugins/tools/github-workflow/skills/git-worktree-manager/tests -v`
 
-`python scripts/validate_marketplace.py`
+### Manifestos e catálogos
+
+Requer Python 3.10+ e a dependência de validação. Execute da raiz do repositório:
+
+```bash
+python -m pip install -r scripts/requirements-validation.txt
+python -B scripts/validate_marketplace.py
+python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v
+```
+
+O check **Validate manifests and catalogs** (workflow Marketplace validation) roda em PRs, push na main e execução manual. Falhas retornam código não zero, com arquivo ou campo identificado; não executa scripts de plugins nem usa credenciais de serviços. A proteção obrigatória da branch deve ser configurada por administrador, se autorizada.
+
+O validador aplica o contrato local atual: fontes locais sob `plugins/`, nomes únicos, versões SemVer, coerência entre os dois catálogos e manifestos, entrypoints `SKILL.md` com frontmatter YAML e caminhos declarados de componentes suportados. Referências em links Markdown relativos e caminhos em código inline com prefixos `references/`, `scripts/`, `evals/`, `integrations/`, `skills/` ou `../` devem existir dentro do plugin. Para dependências explícitas entre plugins publicados, use `nome-do-plugin:caminho/relativo` com esses prefixos (ex.: `github-workflow:references/queue-policy.md`). Não verifica URLs externas, comandos executáveis em configurações, semântica completa dos schemas dos clientes ou instalação real. A matriz Windows/Linux/macOS será tratada na issue #8. A estrutura legada não faz parte do catálogo validado.

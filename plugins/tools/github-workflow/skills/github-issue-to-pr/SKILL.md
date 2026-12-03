@@ -67,7 +67,7 @@ Aplique os critérios em ordem lexicográfica crescente: compare o próximo crit
 - Escolha um diretório exclusivo em `<raiz-principal>/.ai/worktrees/<nome>` (por exemplo `issue-101`), nunca em diretório irmão ou outra worktree. Garanta que `/.ai/worktrees/` esteja no `.gitignore` raiz e seja efetivo; deixe o script acrescentar a regra ausente sem fazer stage/commit no ambiente original. Se faltar no checkout de entrega, inclua somente essa regra no `.gitignore` do PR. Verifique se caminho, branch local e branch remota não colidem. Se colidirem, escolha um sufixo exclusivo; não sobrescreva trabalho existente.
 - Crie uma nova branch a partir da referência remota atualizada, em uma nova worktree.
 
-Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
+Carregue a skill irmã `git-worktree-manager` antes de criar a worktree. Use seu script `github-workflow:skills/git-worktree-manager/scripts/worktree.py`, resolvendo o caminho absoluto a partir da pasta da skill instalada (não do repositório do usuário). Exemplo em shell POSIX, com variáveis reais:
 
 ```bash
 WORKTREE="$REPO_DIR/.ai/worktrees/issue-<numero>-<sufixo>" # REPO_DIR = raiz principal; substitua os marcadores
