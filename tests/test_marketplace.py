@@ -75,7 +75,7 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_wrong_type(self):
         self.edit(CODEX, lambda d: d.update(plugins="invalid"))
-        self.fails("non-empty list")
+        self.fails("plugins must be a list")
 
     def test_duplicate_plugin(self):
         self.edit(CODEX, lambda d: d["plugins"].append(copy.deepcopy(d["plugins"][0])))

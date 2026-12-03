@@ -97,8 +97,10 @@ def read_under(base, relative, boundary, location):
     return read_json(path)
 
 
-def catalog(root, relative, codex):
-    data = read_under(root, relative, root, relative)
+def catalog(root, relative, codex, data=None):
+    if data is None:
+        data = read_under(root, relative, root, relative)
+    data = mapping(data, relative)
     marketplace_name = name(data.get("name"), f"{relative}.name")
     if codex:
         interface = mapping(data.get("interface"), f"{relative}.interface")
@@ -107,8 +109,8 @@ def catalog(root, relative, codex):
         owner = mapping(data.get("owner"), f"{relative}.owner")
         nonempty(owner.get("name"), f"{relative}.owner.name")
     plugins = data.get("plugins")
-    require(isinstance(plugins, list) and bool(plugins), relative,
-            "plugins must be a non-empty list")
+    require(isinstance(plugins, list), relative,
+            "plugins must be a list")
     result, paths = {}, set()
     for index, item in enumerate(plugins):
         loc = f"{relative}.plugins[{index}]"
@@ -246,32 +248,40 @@ def check_references(path, body, plugin, published):
             safe_path(path.parent, raw, plugin, path, parent=True)
 
 
-def validate(root=ROOT):
+def validate_catalogs(root, codex_data=None, claude_data=None):
+    """Validate generated data in memory, or load both versioned catalogs."""
     root = Path(root).resolve()
     require((root / "plugins").is_dir() and not (root / "plugins").is_symlink(),
             root, "missing or symlinked plugins directory")
-    codex_name, codex = catalog(root, CODEX, True)
-    claude_name, claude = catalog(root, CLAUDE, False)
+    codex_name, codex = catalog(root, CODEX, True, codex_data)
+    claude_name, claude = catalog(root, CLAUDE, False, claude_data)
     require(codex_name == claude_name, root, "marketplace names differ")
-    require(codex.keys() == claude.keys(), root,
-            f"catalog plugin sets differ: Codex-only {sorted(codex.keys()-claude.keys())}; "
-            f"Claude-only {sorted(claude.keys()-codex.keys())}")
-    for identifier, (plugin, category, entry) in codex.items():
-        other, other_category, other_entry = claude[identifier]
+    for identifier in codex.keys() & claude.keys():
+        plugin, category, _ = codex[identifier]
+        other, other_category, _ = claude[identifier]
         require((plugin, category) == (other, other_category), identifier,
                 "catalog paths or categories differ")
-        cv, cd, cs = validate_manifest(plugin, identifier, True, entry)
-        av, ad, ass = validate_manifest(plugin, identifier, False, other_entry)
-        require(cv == av, identifier, "manifest versions differ")
-        require(cd == ad, identifier, "manifest descriptions differ")
-        require(cs == ass, identifier, "skill entrypoints differ between clients")
-        seen = set()
-        for skill in sorted(cs):
-            skill_name, body = read_skill(skill)
-            require(skill_name not in seen, skill, "duplicate skill name")
-            seen.add(skill_name)
-            check_references(skill, body, plugin, codex)
-    return len(codex)
+    results = {}
+    for is_codex, published in ((True, codex), (False, claude)):
+        for identifier, (plugin, _, entry) in published.items():
+            version, description, skills = validate_manifest(plugin, identifier, is_codex, entry)
+            if identifier in results:
+                cv, cd, cs = results[identifier]
+                require(cv == version, identifier, "manifest versions differ")
+                require(cd == description, identifier, "manifest descriptions differ")
+                require(cs == skills, identifier, "skill entrypoints differ between clients")
+            results[identifier] = (version, description, skills)
+            seen = set()
+            for skill in sorted(skills):
+                skill_name, body = read_skill(skill)
+                require(skill_name not in seen, skill, "duplicate skill name")
+                seen.add(skill_name)
+                check_references(skill, body, plugin, published)
+    return len(results)
+
+
+def validate(root=ROOT):
+    return validate_catalogs(root)
 
 
 def main(argv=None):
