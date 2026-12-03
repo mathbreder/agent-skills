@@ -1,0 +1,5 @@
+{
+  "name": "breder-github-workflow",
+  "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
+  "version": "1.4.0"
+}

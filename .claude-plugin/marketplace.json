@@ -1,0 +1,23 @@
+{
+  "name": "agent-skills",
+  "owner": {
+    "name": "mathbreder"
+  },
+  "metadata": {
+    "description": "Marketplace modular de plugins para agentes de IA."
+  },
+  "plugins": [
+    {
+      "name": "breder-github-workflow",
+      "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
+      "source": "./plugins/tools/breder-github-workflow",
+      "category": "Developer Tools"
+    },
+    {
+      "name": "project-quality-devops",
+      "description": "Auditoria e configuração de qualidade, testes e DevOps.",
+      "source": "./plugins/disciplines/project-quality-devops",
+      "category": "Developer Tools"
+    }
+  ]
+}
