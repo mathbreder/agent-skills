@@ -12,6 +12,7 @@ SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)),
             *(f"lpt{i}" for i in range(1, 10))}
 FILES = {
+    "version.json.tmpl": "version.json",
     "marketplace.json.tmpl": "marketplace.json",
     ".codex-plugin/plugin.json.tmpl": ".codex-plugin/plugin.json",
     ".claude-plugin/plugin.json.tmpl": ".claude-plugin/plugin.json",

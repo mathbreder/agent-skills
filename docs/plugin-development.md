@@ -6,7 +6,7 @@
 - Nome e categoria de diretório: kebab-case ASCII minúsculo (1–64 caracteres), sem nomes reservados do Windows, separadores ou caminhos absolutos.
 - Categorias iniciais: `tools`, `disciplines`, `specialized`. Outras categorias podem ser criadas quando fizerem sentido.
 - A categoria do catálogo é um rótulo independente da categoria de diretório; o padrão atual é `Developer Tools`. Defina em `marketplace.json` do plugin e mantenha o manifesto Codex coerente.
-- Os manifestos Codex e Claude Code devem concordar em nome, descrição e versão. Cada skill tem seu próprio diretório com `SKILL.md`, nome igual ao diretório e descrição no frontmatter.
+- A versão vem de `version.json`; sincronize os manifestos Codex e Claude Code e siga a [política de versionamento](plugin-versioning.md). Os manifestos devem concordar em nome, descrição e versão. Cada skill tem seu próprio diretório com `SKILL.md`, nome igual ao diretório e descrição no frontmatter.
 - Novos plugins começam em `0.1.0-dev`, com changelog Unreleased e documentação de requisitos, limitações e testes.
 
 ## Criar
@@ -26,6 +26,7 @@ plugins/tools/example-plugin/
 ├── .codex-plugin/plugin.json
 ├── .claude-plugin/plugin.json
 ├── marketplace.json
+├── version.json
 ├── README.md
 ├── CHANGELOG.md
 └── skills/example-plugin/SKILL.md
@@ -49,7 +50,7 @@ Não adicione ao manifesto campos de componentes sem confirmar o formato suporta
 ## Revisar e publicar
 
 1. Substitua o exemplo por instruções reais e testadas; complete README e CHANGELOG. Verifique a licença das dependências e a compatibilidade anunciada.
-2. Atualize os manifestos com nome, descrição e versão coerentes. Mantenha a versão candidata enquanto a compatibilidade não estiver verificada.
+2. Atualize nome e descrição coerentes nos manifestos, versão e status em `version.json` e changelog. Execute `python -B scripts/sync_plugin_versions.py --plugin <nome>`. Mantenha a versão candidata enquanto a compatibilidade não estiver verificada.
 3. Em `marketplace.json` do plugin, mantenha descrição/categoria coerentes com os manifestos, configure `clients` e altere `status` de `development` para `published` somente após revisão. Remova a chave de um cliente não suportado. Para retirar um plugin de publicação, volte a `development`. Rode `python -B scripts/generate_marketplace.py` e revise os dois catálogos gerados; não edite suas entradas manualmente.
-4. Execute `python -m pip install -r scripts/requirements-validation.txt`, `python -B scripts/generate_marketplace.py --check`, `python -B scripts/validate_marketplace.py` e `python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v`.
+4. Execute `python -m pip install -r scripts/requirements-validation.txt`, `python -B scripts/sync_plugin_versions.py --check`, `python -B scripts/generate_marketplace.py --check`, `python -B scripts/validate_marketplace.py` e `python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v`.
 5. Abra PR, verifique o CI e faça smoke de instalação nos clientes declarados. Não confunda aprovação estrutural com execução verificada. A publicação/release requer revisão e autorização.
