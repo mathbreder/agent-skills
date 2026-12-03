@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (candidato; avaliações comportamentais pendentes)
+
+- Nova skill `project-quality-devops`, baseada em auditoria estática do MTG Values, com checklist e cenários de avaliação.
+- `mathbreder/eslint-config` recomendado para JS/TS, com referência de presets, compatibilidade, versões fixadas e validação no consumidor.
+- Integração com worktrees e reservas existentes para operações de issue/PR, sem alterar schema de fila ou infraestrutura Supabase.
+
 ## 1.3.1
 
 - Todas as worktrees novas ficam em `.ai/worktrees/<nome>` na raiz principal.
