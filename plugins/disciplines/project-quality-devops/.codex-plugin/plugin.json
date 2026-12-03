@@ -1,0 +1,11 @@
+{
+  "name": "project-quality-devops",
+  "version": "1.0.0",
+  "description": "Auditoria e configuração de qualidade, testes e DevOps.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Project Quality & DevOps",
+    "shortDescription": "Qualidade, testes e DevOps",
+    "category": "Developer Tools"
+  }
+}
