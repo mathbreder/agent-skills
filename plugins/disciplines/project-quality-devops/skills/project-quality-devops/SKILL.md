@@ -11,9 +11,9 @@ Aplicar um padrão de qualidade reproduzível, auditável e incremental, derivad
 
 Leia `references/mtg-values-baseline.md` para evidências e diferenças entre documentação e configuração real. Leia `references/implementation-checklist.md` para implementação e testes de falha. Use `evals/scenarios.md` para revisar a configuração proposta.
 
-## Integração com Breder GitHub Workflow
+## Integração com GitHub Workflow
 
-Ao executar esta configuração como implementação de issue ou correção/revisão de PR, localize o plugin `breder-github-workflow` instalado e carregue sua referência `references/queue-policy.md` e a skill correspondente (se indisponíveis, interrompa o fluxo vinculado até que sejam acessíveis; não crie uma fila alternativa); use a reserva existente da chamadora, sem duplicar item ou criar nova fila. Se o Supabase central estiver ativo, as reservas transacionais e regras de indisponibilidade continuam obrigatórias. Use `git-worktree-manager` para checkout isolado, respeitando `.ai/worktrees/` na raiz principal. Auditoria ou configuração avulsa sem seleção de issue/PR não cria item fictício de fila. Não publique, faça merge ou altere regras administrativas apenas por invocar esta skill; siga a autorização e os gates do fluxo chamador.
+Ao executar esta configuração como implementação de issue ou correção/revisão de PR, localize o plugin `github-workflow` instalado e carregue sua referência `references/queue-policy.md` e a skill correspondente (se indisponíveis, interrompa o fluxo vinculado até que sejam acessíveis; não crie uma fila alternativa); use a reserva existente da chamadora, sem duplicar item ou criar nova fila. Se o Supabase central estiver ativo, as reservas transacionais e regras de indisponibilidade continuam obrigatórias. Use `git-worktree-manager` para checkout isolado, respeitando `.ai/worktrees/` na raiz principal. Auditoria ou configuração avulsa sem seleção de issue/PR não cria item fictício de fila. Não publique, faça merge ou altere regras administrativas apenas por invocar esta skill; siga a autorização e os gates do fluxo chamador.
 
 ## 1. Diagnóstico obrigatório
 

@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "breder-github-workflow",
+      "name": "github-workflow",
       "source": {
         "source": "local",
-        "path": "./plugins/tools/breder-github-workflow"
+        "path": "./plugins/tools/github-workflow"
       },
       "policy": {
         "installation": "AVAILABLE",

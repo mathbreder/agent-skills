@@ -1,11 +1,11 @@
 {
-  "name": "breder-github-workflow",
+  "name": "github-workflow",
   "version": "1.4.0",
   "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
   "skills": "./skills/",
   "requires_local_executor": true,
   "interface": {
-    "displayName": "Breder GitHub Workflow",
+    "displayName": "GitHub Workflow",
     "shortDescription": "Issues, PRs e worktrees",
     "longDescription": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
     "category": "Developer Tools"

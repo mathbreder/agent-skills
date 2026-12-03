@@ -8,9 +8,9 @@
   },
   "plugins": [
     {
-      "name": "breder-github-workflow",
+      "name": "github-workflow",
       "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
-      "source": "./plugins/tools/breder-github-workflow",
+      "source": "./plugins/tools/github-workflow",
       "category": "Developer Tools"
     },
     {

@@ -6,7 +6,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 
 | Plugin | Categoria | Skills |
 |---|---|---|
-| [breder-github-workflow](plugins/tools/breder-github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
+| [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
 
 ## Instalação
@@ -19,7 +19,7 @@ Clone este repositório e abra-o em um cliente Codex compatível com marketplace
 
 ```text
 /plugin marketplace add mathbreder/agent-skills
-/plugin install breder-github-workflow@agent-skills
+/plugin install github-workflow@agent-skills
 /plugin install project-quality-devops@agent-skills
 ```
 
@@ -31,10 +31,10 @@ Cada plugin é autocontido, com manifestos por cliente, skills, referências e r
 
 ## Migração
 
-A estrutura original permanece na raiz temporariamente para instalações legadas; não instale simultaneamente as cópias antigas e novas. O caminho da fila local e o schema Supabase não mudam. As cópias legadas são um snapshot de compatibilidade, não uma segunda fonte de desenvolvimento; futuras alterações devem ocorrer em `plugins/`. Não há migração automática de configurações ou credenciais.
+A estrutura original permanece na raiz temporariamente para instalações legadas; não instale simultaneamente as cópias antigas e novas. O caminho da fila local e o schema Supabase não mudam. As cópias legadas são um snapshot de compatibilidade, não uma segunda fonte de desenvolvimento; futuras alterações devem ocorrer em `plugins/`. Não há migração automática de configurações ou credenciais. O plugin legado `breder-github-workflow` passa a se chamar `github-workflow` no marketplace; desabilite a instalação antiga e habilite a nova. O caminho de estado `breder-github-workflow/queue.json` no Git dir comum é preservado deliberadamente para não perder filas existentes.
 
 ## Validação
 
-`python -m unittest discover -s plugins/tools/breder-github-workflow/skills/git-worktree-manager/tests -v`
+`python -m unittest discover -s plugins/tools/github-workflow/skills/git-worktree-manager/tests -v`
 
 `python scripts/validate_marketplace.py`
