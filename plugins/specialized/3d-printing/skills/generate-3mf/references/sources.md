@@ -9,4 +9,4 @@
 - User-supplied bbox.py, build_plates.py, compare_3mf.py, regen_novo.py, gerar_stl.ps1 and orca_mcp_bridge.py informed requirements. Rewritten independently into portable helpers; project-specific names, paths, orders, dimensions, fonts and credentials are not committed.
 - Upstream [bambu-3mf](https://github.com/tkoenig/agent-skills/tree/main/skills/bambu-3mf) is a conceptual reference only; no code copied because reuse permission has not been established.
 
-No claims of real slicer interoperability, full schema conformance, geometric equivalence, physical print readiness or live MCP compatibility are made by structural validation alone. A lib3mf-backed validator and native multi-plate fixture verification are future work.
+No claims of real slicer interoperability, full schema conformance, geometric equivalence, physical print readiness or live MCP compatibility are made by structural validation alone. An optional independent [lib3mf 2.5.0 writer and strict read-back](https://pypi.org/project/lib3mf/2.5.0/) is available for Core geometry. Native multi-plate fixture verification remains future work.

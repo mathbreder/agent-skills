@@ -1,6 +1,6 @@
 # Commands
 
-From the installed plugin root; use absolute paths where needed. No shell scripts or Python dependencies beyond Python 3.10+.
+From the installed plugin root; use absolute paths where needed. Core mode needs only Python 3.10+. The optional lib3mf backend uses the pinned native package.
 
 ## Generic core geometry
 
@@ -10,6 +10,17 @@ python scripts/inspect_3mf.py batch.3mf
 ```
 
 Example dimensions only; use the actual printer's usable build area. The shelf algorithm places models in input order without rotation, accounts for X/Y extents and translates minimum Z to zero. It rejects oversized or overflowing models rather than putting them outside the bed. Use --strict-mesh to reject edge defects. There are no machine/process/filament settings, plate metadata or G-code in this package.
+
+### Optional lib3mf backend
+
+From the plugin root, explicitly install the reviewed dependency:
+
+```bash
+python -m pip install --only-binary=:all: -r requirements-lib3mf.txt
+python scripts/build_3mf.py first.stl second.stl --bed 220 220 250 --backend lib3mf --strict-mesh --output geometry.3mf
+```
+
+The native library writes mesh resources and build transforms directly, reopens the result in strict mode, and rejects warnings. Both writers independently check names, triangle counts, local bounds, translations and bed limits before publishing. The geometric check tolerates 0.0001 mm of numeric conversion error; it is not a full mesh-equivalence or printability proof. This is Core 3MF, not a native slicer project, and never substitutes for requested profiles, named plates, extruder mappings or G-code. No silent fallback or automatic dependency installation. When the library is unavailable select core explicitly or report the blocker.
 
 ## Native OrcaSlicer/Bambu Studio
 
