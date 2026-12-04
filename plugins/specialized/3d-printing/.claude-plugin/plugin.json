@@ -1,0 +1,5 @@
+{
+  "name": "3d-printing",
+  "version": "0.1.0-dev",
+  "description": "Geração paramétrica de STL com OpenSCAD e criação, inspeção e validação de 3MF com OrcaSlicer e Bambu Studio."
+}
