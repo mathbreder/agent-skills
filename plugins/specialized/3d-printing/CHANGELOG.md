@@ -6,6 +6,8 @@
 
 ## [0.1.0-dev] - candidate
 
+- Dez skills OrcaSlicer por domínio, com descoberta MCP, cena, perfis, suportes/modificadores, multicolorido, fatiamento, calibração, CAD, automação e desenvolvimento de plugins. Referências oficiais fixadas por revisão; sem importar conteúdo AGPL. Testes reais MCP pendentes.
+
 - Nova skill bambu-3mf independente: presets de processo, perfis locais explícitos, overrides verificados antes da publicação e exportação nativa sem fallback silencioso.
 
 - Skills openscad-stl e generate-3mf, ferramentas Python e ponte opcional para OrcaSlicer nightly.
