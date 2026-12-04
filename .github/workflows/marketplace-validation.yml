@@ -15,18 +15,29 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate manifests and catalogs
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Validate manifests and catalogs (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.13']
+    timeout-minutes: 15
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+      GIT_CONFIG_NOSYSTEM: '1'
+      GIT_CONFIG_GLOBAL: ${{ runner.temp }}/agent-skills-test.gitconfig
+      GIT_TERMINAL_PROMPT: '0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b # v5.6.0
         with:
-          python-version: '3.10'
+          python-version: ${{ matrix.python }}
+      - name: Report runtime and filesystem capabilities
+        run: python scripts/check_test_environment.py
       - name: Install validation dependency
         run: python -m pip install -r scripts/requirements-validation.txt
       - name: Check plugin versions and changelogs
@@ -39,8 +50,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_marketplace*.py' -v
       - name: Run 3D printing regression tests
         run: python -m unittest discover -s plugins/specialized/3d-printing/tests -v
+      - name: Run isolated Git worktree regression tests
+        run: python -m unittest discover -s plugins/tools/github-workflow/skills/git-worktree-manager/tests -v
       - name: Verify checkout unchanged
         if: always()
-        run: |
-          git status --porcelain
-          test -z "$(git status --porcelain)"
+        run: python scripts/check_test_environment.py --clean-checkout

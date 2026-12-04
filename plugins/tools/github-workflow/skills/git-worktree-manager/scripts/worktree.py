@@ -24,7 +24,7 @@ def out(repo, *args):
 
 
 def tracked(repo):
-    return {os.fsdecode(x) for x in git(repo, 'ls-files', '-z').stdout.split(b'\0') if x}
+    return {x.decode('utf-8', 'surrogateescape') for x in git(repo, 'ls-files', '-z').stdout.split(b'\0') if x}
 
 
 def within(path, root):
@@ -155,7 +155,7 @@ IGNORE_RULE = b'/.ai/worktrees/'
 
 def worktree_root(source):
     records = git(source, 'worktree', 'list', '--porcelain', '-z').stdout.split(b'\0')
-    roots = [Path(os.fsdecode(r[9:])).resolve() for r in records if r.startswith(b'worktree ')]
+    roots = [Path(r[9:].decode('utf-8', 'surrogateescape')).resolve() for r in records if r.startswith(b'worktree ')]
     if not roots or out(roots[0], 'rev-parse', '--is-bare-repository') != 'false':
         raise ValueError('a non-bare primary checkout is required')
     return roots[0], roots

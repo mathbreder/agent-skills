@@ -1,0 +1,41 @@
+# Compatibilidade automatizada
+
+O workflow Marketplace validation executa em push na main, pull_request e workflow_dispatch.
+Cada combinação usa um runner separado, sem fail-fast: uma falha não cancela as demais.
+
+| Sistema | Python | Escopo |
+|---|---|---|
+| Ubuntu (ubuntu-latest) | 3.10 / 3.13 | Todas as suítes abaixo |
+| Windows (windows-latest) | 3.10 / 3.13 | Todas as suítes abaixo, incluindo junctions |
+| macOS (macos-latest) | 3.10 / 3.13 | Todas as suítes abaixo |
+
+Os labels latest são móveis; consulte a versão real do SO, Git, Python e capacidade de symlink registrada em cada job. A matriz testa o mínimo Python 3.10 e uma versão moderna, não todas as versões intermediárias. O resultado verificável é o check de cada commit, não esta tabela.
+
+## Cobertura
+
+| Componente/plugin | Verificação automatizada | Fora do escopo |
+|---|---|---|
+| Marketplace | Manifestos, geração, drift, versões, changelog, template, paths Unicode e colisões | Instalação real Codex/Claude |
+| github-workflow | Git real em repositórios descartáveis; worktrees, isolamento, dependências, links, rejeições, CRLF | GitHub remoto, Supabase, avaliações comportamentais das skills |
+| project-quality-devops | Contrato de manifesto e referências | Auditoria real em projetos |
+| 3d-printing (development) | STL/3MF, perfis, bridge HTTP sintético, CLIs simuladas e referências de skills | OpenSCAD, Orca/Bambu reais, MCP live, impressão |
+
+Symlinks podem exigir privilégio ou Developer Mode no Windows. Os testes que realmente criam symlinks têm skip explícito quando a criação falha; a capacidade é registrada no job. Junctions são verificadas separadamente no Windows, sem exigir Developer Mode, e sua criação/falha não é mascarada. Os dois testes de junction são deliberadamente ignorados em Linux/macOS. Os testes de links nunca usam dados reais. Não inferir paridade de cliente ou permissão de symlink a partir de um job verde.
+
+## Execução local
+
+Na raiz do repositório, em qualquer SO, use um Python suportado e Git instalado:
+
+```text
+python -m pip install -r scripts/requirements-validation.txt
+python -B scripts/check_test_environment.py
+python -B scripts/sync_plugin_versions.py --check
+python -B scripts/generate_marketplace.py --check
+python -B scripts/validate_marketplace.py
+python -B -m unittest discover -s tests -p "test_marketplace*.py" -v
+python -B -m unittest discover -s plugins/tools/github-workflow/skills/git-worktree-manager/tests -v
+python -B -m unittest discover -s plugins/specialized/3d-printing/tests -v
+python -B scripts/check_test_environment.py --clean-checkout
+```
+
+Use checkout limpo para o último comando. CI desativa bytecode, força UTF-8 e usa configuração Git global/system isolada, sem credenciais persistidas ou prompts de rede. Não usa secrets, serviços Supabase ou impressoras. Não altera o protocolo de fila. A proteção obrigatória dos seis checks depende de decisão administrativa; a matriz não modifica rulesets.

@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class MarketplaceTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
+        self.temp = tempfile.TemporaryDirectory(prefix='validação teste ')
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.plugin = self.root / "plugins/tools/example"
         self.skill = self.plugin / "skills/sample/SKILL.md"
         self.manifest = "plugins/tools/example/.codex-plugin/plugin.json"
