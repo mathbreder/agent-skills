@@ -1,0 +1,31 @@
+# 3D Printing
+
+Development candidate (not yet in the public marketplace). Thirteen complementary skills:
+
+| Skill | Purpose |
+|---|---|
+| [openscad-stl](skills/openscad-stl/SKILL.md) | Trusted SCAD models to STL, typed parameters, batch variants and mesh checks |
+| [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, native slicer export, inspection/comparison and optional Orca MCP |
+| [bambu-3mf](skills/bambu-3mf/SKILL.md) | Bambu-specific profiles, presets, overrides and native project verification |
+| [orca-mcp](skills/orca-mcp/SKILL.md) | Connection, tool discovery, jobs and dialogs |
+| [orca-scene](skills/orca-scene/SKILL.md) | Objects, instances, assemblies, plates and mesh repair |
+| [orca-settings](skills/orca-settings/SKILL.md) | Presets, scoped settings and process tuning |
+| [orca-supports-modifiers](skills/orca-supports-modifiers/SKILL.md) | Supports, modifiers and gizmos |
+| [orca-multicolor](skills/orca-multicolor/SKILL.md) | Material slots, colour mapping and purge |
+| [orca-slicing](skills/orca-slicing/SKILL.md) | Slicing, preview, estimates and artifact export |
+| [orca-calibration](skills/orca-calibration/SKILL.md) | Calibration jobs and measured settings |
+| [orca-cad](skills/orca-cad/SKILL.md) | Editable Design-tab CAD |
+| [orca-automation](skills/orca-automation/SKILL.md) | Replays, scripts and development reproduction |
+| [orca-plugin-development](skills/orca-plugin-development/SKILL.md) | Embedded Python plugins, permissions and test lifecycle |
+
+For live Orca workflows start with [orca-mcp](skills/orca-mcp/SKILL.md). The ten Orca skills are instruction-only, use the locally configured MCP server, and do not register a server or grant permissions automatically. See [pinned source map](skills/orca-mcp/references/source-map.md). Live tests are pending.
+
+Python 3.10+ standard library; OpenSCAD, OrcaSlicer or Bambu Studio installed separately for their backends. Executable lookup supports PATH, environment variables and common Windows/macOS paths; on Linux use PATH or explicit AppImage path. No printer model or profiles are bundled. Windows/Linux/macOS execution and live integration must be verified before publishing. Do not run untrusted SCAD, slicer profiles or assemble lists without isolation.
+
+See [Bambu Studio presets](skills/bambu-3mf/references/usage.md), [OpenSCAD examples](skills/openscad-stl/references/usage.md), [3MF examples](skills/generate-3mf/references/usage.md), [MCP configuration](skills/generate-3mf/references/orca-mcp.md), [references](skills/generate-3mf/references/sources.md), [version](version.json) and [changelog](CHANGELOG.md).
+
+Run regression tests from marketplace root:
+```bash
+python -B -m unittest discover -s plugins/specialized/3d-printing/tests -v
+```
+No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.

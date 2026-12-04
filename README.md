@@ -51,6 +51,17 @@ python -B scripts/generate_marketplace.py --check
 
 O modo `--check` não escreve arquivos e falha se qualquer catálogo divergir byte a byte. A geração valida os dois resultados antes de escrever e substitui apenas arquivos alterados, em UTF-8/LF. Templates e a estrutura legada não são descobertos. Opções específicas do cliente ficam em `clients.codex` e `clients.claude`; não podem substituir nome, caminho, categoria ou descrição compartilhados. Consulte o guia de desenvolvimento antes de publicar.
 
+## Versionamento por plugin
+
+Cada plugin possui `version.json` como fonte de versão SemVer e status de release, e `CHANGELOG.md` próprio. As versões dos manifestos são sincronizadas com:
+
+```bash
+python -B scripts/sync_plugin_versions.py --plugin github-workflow
+python -B scripts/sync_plugin_versions.py --check
+```
+
+Consulte a [política de versionamento e releases](docs/plugin-versioning.md). A validação não publica releases; tags e releases exigem autorização explícita.
+
 ## Migração
 
 A estrutura original permanece na raiz temporariamente para instalações legadas; não instale simultaneamente as cópias antigas e novas. O caminho da fila local e o schema Supabase não mudam. As cópias legadas são um snapshot de compatibilidade, não uma segunda fonte de desenvolvimento; futuras alterações devem ocorrer em `plugins/`. Não há migração automática de configurações ou credenciais. O plugin legado `breder-github-workflow` passa a se chamar `github-workflow` no marketplace; desabilite a instalação antiga e habilite a nova. O caminho de estado `breder-github-workflow/queue.json` no Git dir comum é preservado deliberadamente para não perder filas existentes.
@@ -65,6 +76,7 @@ Requer Python 3.10+ e a dependência de validação. Execute da raiz do reposit�
 
 ```bash
 python -m pip install -r scripts/requirements-validation.txt
+python -B scripts/sync_plugin_versions.py --check
 python -B scripts/generate_marketplace.py --check
 python -B scripts/validate_marketplace.py
 python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v

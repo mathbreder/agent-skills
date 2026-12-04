@@ -43,7 +43,7 @@ class ScaffoldTests(unittest.TestCase):
         plugin = self.create(description='Descrição com "aspas", café: $ e #')
         paths = {p.relative_to(plugin).as_posix() for p in plugin.rglob("*") if p.is_file()}
         self.assertEqual(paths, {".codex-plugin/plugin.json", ".claude-plugin/plugin.json",
-                                 "README.md", "CHANGELOG.md", "marketplace.json", "skills/sample-plugin/SKILL.md"})
+                                 "README.md", "CHANGELOG.md", "marketplace.json", "version.json", "skills/sample-plugin/SKILL.md"})
         self.assertFalse((self.root / CODEX).exists())
         self.assertFalse((self.root / CLAUDE).exists())
         self.register(plugin)

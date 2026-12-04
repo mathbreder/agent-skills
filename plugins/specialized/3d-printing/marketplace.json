@@ -1,0 +1,14 @@
+{
+  "status": "development",
+  "description": "Geração paramétrica de STL com OpenSCAD e criação, inspeção e validação de 3MF com OrcaSlicer e Bambu Studio.",
+  "category": "Developer Tools",
+  "clients": {
+    "codex": {
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      }
+    },
+    "claude": {}
+  }
+}

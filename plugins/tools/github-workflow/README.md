@@ -1,4 +1,6 @@
-# GitHub Workflow — 1.4.0
+# GitHub Workflow
+
+Consulte [version.json](version.json) e [CHANGELOG.md](CHANGELOG.md) para a versão e o histórico do plugin.
 
 Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
 
