@@ -28,4 +28,6 @@ Run regression tests from marketplace root:
 ```bash
 python -B -m unittest discover -s plugins/specialized/3d-printing/tests -v
 ```
+A dedicated Ubuntu 24.04 job runs the real OpenSCAD integration suite and the optional native lib3mf writer. See the [OpenSCAD usage and local acceptance](skills/openscad-stl/references/usage.md). Native OpenSCAD on Windows/macOS and live slicer/MCP validation remain separate acceptance tasks.
+
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
