@@ -1,4 +1,4 @@
-"""Validate the unpublished 3D-printing package without exposing it in catalogs."""
+"""Validate the 3D-printing package independently of its publication status."""
 import json
 import unittest
 from pathlib import Path
@@ -13,7 +13,6 @@ PLUGIN = ROOT / RELATIVE
 class OrcaSkillContractTests(unittest.TestCase):
     def test_candidate_skill_links_and_manifest_contract(self):
         metadata = json.loads((PLUGIN / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(metadata["status"], "development")
         common = {"name": "3d-printing", "category": metadata["category"]}
         codex = {
             "name": "test-market", "interface": {"displayName": "Test"},

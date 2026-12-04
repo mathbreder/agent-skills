@@ -34,7 +34,7 @@ description: "Connect, diagnose and safely operate the local OrcaSlicer MCP serv
 | Replays, scripts, bug reproduction | [orca-automation](../orca-automation/SKILL.md) |
 | Orca Python plugins | [orca-plugin-development](../orca-plugin-development/SKILL.md) |
 
-Read [version and source coverage](references/source-map.md). The current build must be probed; source design documents and successful upstream examples are not local test evidence. No automatic printer control.
+Read [version and source coverage](references/source-map.md) and [local acceptance scenarios](references/acceptance.md). The current build must be probed; source design documents and successful upstream examples are not local test evidence. No automatic printer control.
 
 ## Source references
 

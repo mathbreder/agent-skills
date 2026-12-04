@@ -7,7 +7,6 @@ Development candidate (not yet in the public marketplace). Thirteen complementar
 | [openscad-stl](skills/openscad-stl/SKILL.md) | Trusted SCAD models to STL, typed parameters, batch variants and mesh checks |
 | [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, native slicer export, inspection/comparison and optional Orca MCP |
 | [bambu-3mf](skills/bambu-3mf/SKILL.md) | Bambu-specific profiles, presets, overrides and native project verification |
-
 | [orca-mcp](skills/orca-mcp/SKILL.md) | Connection, tool discovery, jobs and dialogs |
 | [orca-scene](skills/orca-scene/SKILL.md) | Objects, instances, assemblies, plates and mesh repair |
 | [orca-settings](skills/orca-settings/SKILL.md) | Presets, scoped settings and process tuning |
