@@ -181,8 +181,8 @@ class WorktreeTests(unittest.TestCase):
         # cmd built-in, invoked only with fixture-generated paths.
         result = subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J',
                                  str(junction), str(target)],
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+                                capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
         self.addCleanup(lambda: junction.rmdir() if junction.exists() else None)
         self.assertNotEqual(self.run_script(mode='none').returncode, 0)
         self.assertEqual(list(target.iterdir()), [])
@@ -194,8 +194,8 @@ class WorktreeTests(unittest.TestCase):
         target.mkdir()
         result = subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J',
                                  str(junction), str(target)],
-                                capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+                                capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
         self.addCleanup(lambda: junction.rmdir() if junction.exists() else None)
         data = self.results(self.run_script())
         self.assertEqual(next(x for x in data['dependencies']
