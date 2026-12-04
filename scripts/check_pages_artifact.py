@@ -77,7 +77,8 @@ def verify(url, manifest, sha, *, attempts=12, delay=10, opener=None):
     opener = opener or build_opener(NoRedirect())
     for attempt in range(attempts):
         try:
-            for relative, digest in sorted(manifest.items()):
+            checks = [("", manifest["index.html"]), *sorted(manifest.items())]
+            for relative, digest in checks:
                 target = EXPECTED_URL + quote(relative, safe="/") + "?build=" + sha
                 req = Request(target, headers={"Cache-Control": "no-cache",
                                                "User-Agent": "AgentSkillsPagesVerifier/1.0"})

@@ -29,7 +29,7 @@ class FakeHTTP:
     def open(self, req, timeout):
         self.requests.append(req.full_url)
         relative = urlsplit(req.full_url).path.removeprefix("/agent-skills/")
-        return Response(req.full_url, self.content[relative])
+        return Response(req.full_url, self.content[relative or "index.html"])
 
 
 class PagesTests(unittest.TestCase):
@@ -68,7 +68,8 @@ class PagesTests(unittest.TestCase):
         manifest = {p: hashlib.sha256(data).hexdigest() for p, data in content.items()}
         fake = FakeHTTP(content)
         verify(EXPECTED_URL, manifest, "a"*40, attempts=1, opener=fake)
-        self.assertEqual(len(fake.requests), len(content))
+        self.assertEqual(len(fake.requests), len(content) + 1)
+        self.assertIn(EXPECTED_URL + "?build=" + "a"*40, fake.requests)
         self.assertTrue(all(url.startswith(EXPECTED_URL) and url.endswith("?build="+"a"*40)
                             for url in fake.requests))
         content["index.html"] = b"old build"
