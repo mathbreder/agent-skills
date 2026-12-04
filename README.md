@@ -9,6 +9,10 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 | [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
 
+## Site de descoberta
+
+Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O site não tem hospedagem configurada.
+
 ## Instalação
 
 ### Codex

@@ -4,6 +4,13 @@ Consulte [version.json](version.json) e [CHANGELOG.md](CHANGELOG.md) para a vers
 
 Plugin local para Codex. Quatro skills, sem MCP adicional, hooks automáticos, servidor ou segredos embutidos. Os fluxos GitHub precisam de Git, autenticação e ferramenta GitHub CLI (`gh`) ou conector equivalente; os fluxos com worktree precisam de Python 3.10+ e acesso ao sistema de arquivos local. Execute somente em repositórios confiáveis.
 
+## Requisitos
+
+- Git e autenticação GitHub, via gh ou conector equivalente.
+- Python 3.10+ e acesso ao sistema de arquivos local para worktrees.
+- Supabase é opcional; exige configuração privada e validação antes de ativar.
+- Repositórios confiáveis; instalação e execução nos clientes ainda requerem verificação real.
+
 ## Instalação (Windows, Linux ou macOS)
 
 Consulte o [marketplace Agent Skills](../../../README.md) para instalar o plugin `github-workflow` em Codex ou Claude Code. No Codex, quando necessário, habilite `[plugins."github-workflow@agent-skills"]` com `enabled = true` no arquivo de configuração do repositório confiável. Não substitua outras configurações.
