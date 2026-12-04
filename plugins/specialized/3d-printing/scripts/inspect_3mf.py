@@ -117,7 +117,7 @@ def inspect(path):
                 for instance in plate.findall("model_instance"):
                     values = {m.get("key"): m.get("value") for m in instance.findall("metadata")}
                     instances.append({"object_id": values.get("object_id"), "instance_id": values.get("instance_id")})
-                plates.append({"id": meta.get("plater_id"), "name": meta.get("plater_name"), "instances": instances})
+                plates.append({"id": meta.get("plater_id"), "name": meta.get("plater_name"), "print_sequence": meta.get("print_sequence"), "instances": instances})
         # This is file metadata, not proof of slicer placement or successful slicing.
         return {"unit": models[root].get("unit", "millimeter"), "items": items,
                 "plates_metadata": plates, "has_project_settings": "Metadata/project_settings.config" in names,

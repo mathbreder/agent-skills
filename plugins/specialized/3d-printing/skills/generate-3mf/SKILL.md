@@ -5,7 +5,7 @@ description: "Generate and inspect standard 3MF geometry or native OrcaSlicer/Ba
 
 # Generate 3MF
 
-Separate the standard 3MF geometry package from slicer-specific projects and sliced G-code packages. No hardcoded printer, colors, bed size, filenames, orders or product rules. Preserve exact names and requested quantities. Use openscad-stl first when inputs are SCAD.
+Separate the standard 3MF geometry package from slicer-specific projects and sliced G-code packages. No hardcoded printer, colors, bed size, filenames, orders or product rules. Preserve exact names and requested quantities. Use openscad-stl first when inputs are SCAD. For Bambu-specific presets, process overrides and ironing, use the sibling [bambu-3mf](../bambu-3mf/SKILL.md) specialization.
 
 ## Procedure
 

@@ -1,0 +1,8 @@
+# Compatibility and provenance
+
+- Upstream concept: [tkoenig/agent-skills bambu-3mf](https://github.com/tkoenig/agent-skills/tree/main/skills/bambu-3mf), inspected SKILL.md blob 94e945f5ce80145dd48117af588b355c4443e002. No repository-wide or skill-specific reuse license was found. The scripts, settings template, text and implementation are not copied; this implementation uses our existing generic helpers and public interface documentation.
+- [Bambu Studio CLI documentation](https://github.com/bambulab/BambuStudio/wiki/Command-Line-Usage): machine/process JSON, filament JSON, arrangement, orientation and native export/slicing. Confirm flags and argument conventions with installed version.
+- [Bambu Studio CLI malformed XML report](https://github.com/bambulab/BambuStudio/issues/9699): exported vendor metadata may be invalid; reject parse errors rather than automatically patching ambiguous XML.
+- [3MF specifications](https://3mf.io/spec/): Core geometry and vendor project metadata are distinct.
+
+Compared with the referenced workflow: Python replaces macOS shell commands and developer-specific binary paths; local profiles replace an assumed A1/PLA template; no automatic lib3mf/native fallback or after-slicing metadata patch. Plate renaming and by-object scheduling must be set using the native GUI or an independently verified template. No bundled printer telemetry/control tools, profiles or credentials. Real Bambu Studio export, profile compatibility, Windows/macOS/Linux execution, and multipart/plate behavior are pending. Regression tests use synthetic files and mocked CLI execution.

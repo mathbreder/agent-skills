@@ -35,7 +35,8 @@ def profile_list(paths):
 
 
 def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
-           slice_all=False, assemble=None, expected_plates, expected_objects, timeout=600):
+           slice_all=False, assemble=None, expected_plates, expected_objects, timeout=600,
+           orient=False, ensure_on_bed=False, verify=None):
     output = Path(output).absolute()
     if output.exists() or output.is_symlink() or output.suffix.lower() != ".3mf":
         raise ValueError("output must be a new .3mf file")
@@ -61,6 +62,10 @@ def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
         args += ["--load-filaments", profile_list(filaments)]
     if arrange:
         args += ["--arrange", "1"]
+    if orient:
+        args += ["--orient", "1"]
+    if ensure_on_bed:
+        args += ["--ensure-on-bed"]
     if slice_all:
         args += ["--slice", "0"]
     if assemble:
@@ -89,6 +94,8 @@ def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
             raise ValueError("plate instance count differs from requested object count")
         if slice_all and not report["gcode_entries"]:
             raise ValueError("sliced export lacks G-code entries")
+        if verify is not None:
+            verify(target, report)
         publish(target, output)
     return {"output": str(output), "inspection": report,
             "status": "structural checks passed; reopen in target slicer before printing"}

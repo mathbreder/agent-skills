@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Sem alterações registradas.
+- Nova skill bambu-3mf independente: presets de processo, perfis locais explícitos, overrides verificados antes da publicação e exportação nativa sem fallback silencioso.
 
 ## [0.1.0-dev] - candidate
 
