@@ -23,7 +23,7 @@ python -m playwright install chromium
 python -B scripts/test_site_browser.py
 ```
 
-O CI testa build, cobertura do catálogo e links locais/GitHub contra o checkout em todos os runners da matriz; o smoke Chromium é executado em Ubuntu/Python 3.13 e verifica busca, filtros, navegação por teclado, dimensões mobile/desktop e fallback sem JS. Não é auditoria completa WCAG nem teste de todos os navegadores. Referência: https://playwright.dev/python/docs/intro.
+O CI testa build, cobertura do catálogo e links locais/GitHub contra o checkout em todos os runners da matriz; o smoke Chromium é executado em job separado, Ubuntu 24.04/Python 3.13, fixando uma imagem compatível com a versão do Playwright e verifica busca, filtros, navegação por teclado, dimensões mobile/desktop e fallback sem JS. Não é auditoria completa WCAG nem teste de todos os navegadores. Referência: https://playwright.dev/python/docs/intro.
 
 ## Publicação (não habilitada)
 

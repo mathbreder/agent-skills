@@ -62,7 +62,7 @@ class StaticSiteTests(unittest.TestCase):
                             from urllib.parse import unquote
                             self.assertTrue((ROOT / unquote(raw[len(prefix):])).is_file(), raw)
                         continue
-                    target = (path.parent / url.path).resolve() if url.path else path
+                    target = (path.parent / url.path if url.path else path).resolve()
                     self.assertTrue(target.is_relative_to(root.resolve()), raw)
                     self.assertTrue(target.is_file(), raw)
                     if url.fragment:
