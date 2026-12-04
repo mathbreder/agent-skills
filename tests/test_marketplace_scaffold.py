@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ScaffoldTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="plugin teste ")
+        self.temp = tempfile.TemporaryDirectory(prefix="plugin ação teste ")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         (self.root / "plugins").mkdir()
 
     def create(self, name="sample-plugin", category="tools", description="Example"):

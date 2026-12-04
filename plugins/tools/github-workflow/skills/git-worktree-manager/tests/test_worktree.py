@@ -10,14 +10,17 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'worktree.py'
 
 class WorktreeTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
+        self.temp = tempfile.TemporaryDirectory(prefix='worktree ação ')
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.repo = self.root / 'project'
+        self.root = Path(self.temp.name).resolve()
+        self.repo = self.root / 'projeto com espaços'
         self.repo.mkdir()
         self.git('init', '-q')
         self.git('config', 'user.email', 'test@example.invalid')
         self.git('config', 'user.name', 'Fixture')
+        self.git('config', 'core.autocrlf', 'false')
+        self.git('config', 'core.quotePath', 'false')
+        self.git('config', 'commit.gpgsign', 'false')
         self.write('.gitignore', 'node_modules/\n.venv/\n.env\n/.ai/worktrees/\n')
         self.write('package.json', '{}')
         self.write('package-lock.json', '{}')
@@ -36,7 +39,7 @@ class WorktreeTests(unittest.TestCase):
     def write(self, name, content):
         path = self.repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
+        path.write_text(content, encoding='utf-8')
 
     def run_script(self, *args, mode='copy', ref='HEAD', dest=None, detach=False):
         return subprocess.run([sys.executable, str(SCRIPT), 'create', '--repo', str(self.repo), '--path', str(dest or self.dest), '--ref', ref, *(['--detach'] if detach else ['--branch', 'fix/test']), '--mode', mode, *args], capture_output=True, text=True)
@@ -86,7 +89,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertTrue(data['gitignore_added'])
         self.assertEqual((self.repo / '.gitignore').read_text(), 'node_modules/\n.venv/\n.env\n/.ai/worktrees/\n')
         self.assertEqual(self.git('status', '--porcelain'), 'M .gitignore')
-        self.git('check-ignore', str(self.dest) + '/')
+        self.git('check-ignore', self.dest.relative_to(self.repo).as_posix() + '/')
 
     def test_relative_destination(self):
         data = self.results(self.run_script(mode='none', dest=Path('.ai/worktrees/relative')))
@@ -168,6 +171,45 @@ class WorktreeTests(unittest.TestCase):
         (self.dest / 'frontend/node_modules').unlink()
         self.git('worktree', 'remove', str(self.dest))
         self.assertTrue((self.repo / 'node_modules/example/index.js').exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows junction-specific test')
+    def test_junction_container_refused(self):
+        (self.repo / '.ai').mkdir()
+        junction = self.repo / '.ai/worktrees'
+        target = self.root / 'external'
+        target.mkdir()
+        # cmd built-in, invoked only with fixture-generated paths.
+        result = subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J',
+                                 str(junction), str(target)],
+                                capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
+        self.addCleanup(lambda: junction.rmdir() if junction.exists() else None)
+        self.assertNotEqual(self.run_script(mode='none').returncode, 0)
+        self.assertEqual(list(target.iterdir()), [])
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows junction-specific test')
+    def test_dependency_junction_refused(self):
+        junction = self.repo / 'node_modules/junction'
+        target = self.root / 'external'
+        target.mkdir()
+        result = subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J',
+                                 str(junction), str(target)],
+                                capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
+        self.addCleanup(lambda: junction.rmdir() if junction.exists() else None)
+        data = self.results(self.run_script())
+        self.assertEqual(next(x for x in data['dependencies']
+                              if x['path'] == 'node_modules')['status'], 'skipped')
+        self.assertFalse((self.dest / 'node_modules').exists())
+
+    def test_crlf_ignore_preserved(self):
+        path = self.repo / '.gitignore'
+        path.write_bytes(b'node_modules/\r\n.venv/\r\n.env\r\n')
+        self.git('add', '.gitignore')
+        self.git('commit', '-qm', 'CRLF ignore')
+        self.results(self.run_script(mode='none'))
+        self.assertEqual(path.read_bytes(),
+                         b'node_modules/\r\n.venv/\r\n.env\r\n/.ai/worktrees/\r\n')
 
     def test_tracked_dependency_refused(self):
         self.git('add', '-f', 'node_modules/example/index.js')
