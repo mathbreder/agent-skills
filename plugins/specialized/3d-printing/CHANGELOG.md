@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Suite de integração OpenSCAD real com fixtures sintéticas, parâmetros, texto Unicode, include relativo, falhas em lote e conversão para ambos os backends 3MF; job dedicado Ubuntu 24.04.
+
 - Backend Core opcional lib3mf 2.5.0, leitura estrita nativa e verificação independente de identidade e posicionamento. Testes reais da biblioteca na matriz; não equivale a validar um fatiador instalado.
 
 ## [0.1.0-dev] - candidate
