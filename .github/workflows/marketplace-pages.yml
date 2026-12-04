@@ -1,0 +1,98 @@
+name: Marketplace Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-pages-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate and build Pages artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      manifest: ${{ steps.manifest.outputs.manifest }}
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Install validation and browser dependencies
+        run: python -m pip install -r scripts/requirements-validation.txt -r scripts/requirements-site-test.txt
+      - name: Verify versions, catalogs and manifests
+        run: |
+          python scripts/sync_plugin_versions.py --check
+          python scripts/generate_marketplace.py --check
+          python scripts/validate_marketplace.py
+      - name: Run marketplace regression tests
+        run: python -m unittest discover -s tests -p 'test_marketplace*.py' -v
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Run browser smoke
+        run: python scripts/test_site_browser.py
+      - name: Generate public files
+        run: python scripts/build_marketplace_site.py --output "$RUNNER_TEMP/marketplace-pages"
+      - name: Verify artifact allowlist and record content hashes
+        id: manifest
+        run: python scripts/check_pages_artifact.py manifest "$RUNNER_TEMP/marketplace-pages" --github-output
+      - name: Verify checkout unchanged
+        run: python scripts/check_test_environment.py --clean-checkout
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ runner.temp }}/marketplace-pages
+          retention-days: 1
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  verify:
+    name: Verify public Pages content
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Verify published HTML and assets match this build
+        env:
+          PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+          PAGES_MANIFEST: ${{ needs.build.outputs.manifest }}
+          BUILD_SHA: ${{ github.sha }}
+        run: python -B scripts/check_pages_artifact.py verify

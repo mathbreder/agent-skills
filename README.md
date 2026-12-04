@@ -11,7 +11,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 
 ## Site de descoberta
 
-Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O site não tem hospedagem configurada.
+Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. A URL pública ainda precisa ser confirmada.
 
 ## Instalação
 
