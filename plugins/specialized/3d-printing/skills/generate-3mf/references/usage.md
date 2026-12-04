@@ -1,0 +1,30 @@
+# Commands
+
+From the installed plugin root; use absolute paths where needed. No shell scripts or Python dependencies beyond Python 3.10+.
+
+## Generic core geometry
+
+```bash
+python scripts/build_3mf.py first.stl second.stl second.stl --bed 220 220 250 --gap 4 --output batch.3mf
+python scripts/inspect_3mf.py batch.3mf
+```
+
+Example dimensions only; use the actual printer's usable build area. The shelf algorithm places models in input order without rotation, accounts for X/Y extents and translates minimum Z to zero. It rejects oversized or overflowing models rather than putting them outside the bed. Use --strict-mesh to reject edge defects. There are no machine/process/filament settings, plate metadata or G-code in this package.
+
+## Native OrcaSlicer/Bambu Studio
+
+```bash
+python scripts/slicer_export.py first.stl second.stl --slicer orca --settings machine.json process.json --filament filament.json --arrange --expected-plates 1 --expected-objects 2 --output native.3mf
+```
+
+Use --slicer bambu for Bambu Studio; --executable or ORCASLICER/BAMBU_STUDIO for custom installs. Verify installed CLI help and version, preset order and actual exported file. Use --slice-all only on explicit request; output is checked for G-code entries, not print safety. For a pre-existing native 3MF, profiles can be inherited if the user accepts the embedded settings; review custom G-code and machine compatibility before slicing.
+
+For an actual multi-plate project, supply --assemble-list with a trusted, version-specific JSON list (absolute model paths recommended; confirm the schema against that executable), or provide a native multi-plate template as the sole input. Expected plate and object counts are required. The adapter checks file metadata and counts but cannot certify physical placement, colors, part assignments or exact grouping; reopen in the GUI/MCP and compare each plate. No automatic fallback from native export to core geometry.
+
+```bash
+python scripts/inspect_3mf.py reference.3mf candidate.3mf
+```
+
+Inspection uses XML and ZIP relationships rather than string regexes; resolves referenced components, validates triangle indices and basic transforms and lists plate metadata. It is not a full 3MF schema validator; component bounds are local or unavailable and not transformed into world coordinates. The comparison checks counts by name/triangle count, not equality of meshes or arrangement. File size limit 512 MiB uncompressed; do not process untrusted large archives outside an isolated environment.
+
+The provided build_plates.py used fixed offsets to simulate plates, but Orca recognized only one plate and reported other objects outside. This implementation deliberately does not reuse that trick. For a known-good native project, preserve vendor metadata through the slicer's own importer/exporter.
