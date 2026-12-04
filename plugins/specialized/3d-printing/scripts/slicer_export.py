@@ -1,0 +1,126 @@
+"""Export a native project using the selected slicer's documented CLI."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from common import candidates, executable, publish, run
+from inspect_3mf import inspect
+from mesh import read_stl
+
+APPS = {
+    "orca": ("OrcaSlicer", ("orca-slicer", "orca-slicer.exe", "OrcaSlicer"), "OrcaSlicer", "ORCASLICER"),
+    "bambu": ("BambuStudio", ("bambu-studio", "bambu-studio.exe", "BambuStudio"), "BambuStudio", "BAMBU_STUDIO"),
+}
+
+
+def detect(kind, explicit=None):
+    app, names, mac, env = APPS[kind]
+    return executable(explicit, env, names, candidates(app, names, mac))
+
+
+def profile_list(paths):
+    result = []
+    for path in paths:
+        path = Path(path).resolve(strict=True)
+        if ";" in str(path) or not path.is_file() or path.suffix.lower() != ".json":
+            raise ValueError("expected JSON profile without semicolon in path")
+        if not isinstance(json.loads(path.read_text(encoding="utf-8")), dict):
+            raise ValueError("profile must be a JSON object")
+        result.append(str(path))
+    return ";".join(result)
+
+
+def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
+           slice_all=False, assemble=None, expected_plates, expected_objects, timeout=600):
+    output = Path(output).absolute()
+    if output.exists() or output.is_symlink() or output.suffix.lower() != ".3mf":
+        raise ValueError("output must be a new .3mf file")
+    if expected_plates < 1 or expected_objects < 1:
+        raise ValueError("expected counts must be positive")
+    if bool(inputs) == bool(assemble):
+        raise ValueError("choose inputs or a version-specific assemble list")
+    inputs = [Path(x).resolve(strict=True) for x in inputs]
+    for path in inputs:
+        if path.suffix.lower() == ".stl":
+            read_stl(path)
+        elif path.suffix.lower() == ".3mf":
+            inspect(path)
+        else:
+            raise ValueError("input must be STL or 3MF")
+    if not (len(inputs) == 1 and inputs[0].suffix.lower() == ".3mf"):
+        if len(settings) != 2 or not filaments:
+            raise ValueError("new projects require machine/process and filament profiles")
+    args = []
+    if settings:
+        args += ["--load-settings", profile_list(settings)]
+    if filaments:
+        args += ["--load-filaments", profile_list(filaments)]
+    if arrange:
+        args += ["--arrange", "1"]
+    if slice_all:
+        args += ["--slice", "0"]
+    if assemble:
+        assemble = Path(assemble).resolve(strict=True)
+        if not isinstance(json.loads(assemble.read_text(encoding="utf-8")), (list, dict)):
+            raise ValueError("assemble list must be JSON object or array")
+        args += ["--load-assemble-list", str(assemble)]
+    help_result = run([binary, "--help"], min(timeout, 60))
+    help_text = help_result.stdout + "\n" + help_result.stderr
+    for flag in [a for a in args if a.startswith("--")] + ["--export-3mf"]:
+        if not re.search(r"(?<![\w-])" + re.escape(flag) + r"(?![\w-])", help_text):
+            raise ValueError(f"slicer CLI does not advertise {flag}")
+    with tempfile.TemporaryDirectory(prefix="slicer-export-") as tmp:
+        target = Path(tmp) / ("output.gcode.3mf" if slice_all else "output.3mf")
+        result = run([binary, *args, "--export-3mf", str(target), *map(str, inputs)],
+                     timeout, cwd=tmp)
+        if result.returncode or not target.is_file():
+            raise ValueError(f"slicer export failed (exit {result.returncode}); output not published")
+        report = inspect(target)
+        if not report["has_project_settings"]:
+            raise ValueError("native project settings not found")
+        plates = report["plates_metadata"]
+        if len(plates) != expected_plates or len(report["items"]) != expected_objects:
+            raise ValueError("exported plate or object count differs from requested count")
+        if sum(len(p["instances"]) for p in plates) != expected_objects:
+            raise ValueError("plate instance count differs from requested object count")
+        if slice_all and not report["gcode_entries"]:
+            raise ValueError("sliced export lacks G-code entries")
+        publish(target, output)
+    return {"output": str(output), "inspection": report,
+            "status": "structural checks passed; reopen in target slicer before printing"}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("inputs", nargs="*", type=Path)
+    parser.add_argument("--slicer", required=True, choices=APPS)
+    parser.add_argument("--executable")
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--settings", nargs=2, type=Path, metavar=("MACHINE","PROCESS"))
+    parser.add_argument("--filament", action="append", type=Path, default=[])
+    parser.add_argument("--arrange", action="store_true")
+    parser.add_argument("--slice-all", action="store_true")
+    parser.add_argument("--assemble-list", type=Path)
+    parser.add_argument("--expected-plates", required=True, type=int)
+    parser.add_argument("--expected-objects", required=True, type=int)
+    parser.add_argument("--timeout", type=int, default=600)
+    args = parser.parse_args(argv)
+    try:
+        result = export(detect(args.slicer, args.executable), args.inputs, args.output,
+                        settings=args.settings or (), filaments=args.filament, arrange=args.arrange,
+                        slice_all=args.slice_all, assemble=args.assemble_list,
+                        expected_plates=args.expected_plates, expected_objects=args.expected_objects,
+                        timeout=args.timeout)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError) as exc:
+        print(f"Native export failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
