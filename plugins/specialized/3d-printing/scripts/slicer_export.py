@@ -5,6 +5,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
+from xml.etree import ElementTree as ET
 from pathlib import Path
 
 from common import candidates, executable, publish, run
@@ -124,7 +126,7 @@ def main(argv=None):
                         timeout=args.timeout)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, zipfile.BadZipFile, ET.ParseError) as exc:
         print(f"Native export failed: {exc}", file=sys.stderr)
         return 1
 

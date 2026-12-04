@@ -11,6 +11,7 @@ import tempfile
 import zipfile
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from common import publish
 from slicer_export import detect, export
@@ -183,6 +184,8 @@ def make_project(inputs, output, *, binary, machine, process, filaments,
         raise ValueError("expected plate name count differs from expected plates")
     if sequence == "by object" and slice_all:
         raise ValueError("sequential slicing requires manual clearance validation in the GUI")
+    # Never publish a sliced project with unknown or sequential effective order.
+    required_sequence = "by layer" if slice_all else sequence
     profile, applied = prepare(process, preset, overrides)
     with tempfile.TemporaryDirectory(prefix="bambu-profiles-") as tmp:
         prepared = Path(tmp) / "process.json"
@@ -191,7 +194,7 @@ def make_project(inputs, output, *, binary, machine, process, filaments,
                       arrange=arrange, orient=orient, ensure_on_bed=True, slice_all=slice_all,
                       assemble=assemble, expected_plates=expected_plates, expected_objects=expected_objects,
                       timeout=timeout, verify=lambda path, report:
-                      verify_project(path, report, applied, plate_names, sequence))
+                      verify_project(path, report, applied, plate_names, required_sequence))
 
 
 def parse_overrides(values):
@@ -255,7 +258,7 @@ def main(argv=None):
                                   timeout=args.timeout)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile, ET.ParseError) as exc:
         print(f"Bambu project preparation failed: {exc}", file=sys.stderr)
         return 1
 

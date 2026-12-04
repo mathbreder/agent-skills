@@ -1,5 +1,6 @@
 import json
 import sys
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -8,6 +9,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import bambu_3mf as bambu
+import build_3mf
+import slicer_export
+from test_printing import stl_bytes
 
 
 class BambuTests(unittest.TestCase):
@@ -90,6 +94,46 @@ class BambuTests(unittest.TestCase):
                                binary="fake", machine=self.machine, process=self.process,
                                filaments=[self.filament], expected_plates=1, expected_objects=1,
                                sequence="by object", slice_all=True)
+
+    def test_native_verification_before_publish(self):
+        mesh = self.root / "mesh.stl"
+        mesh.write_bytes(stl_bytes())
+        core = self.root / "core.3mf"
+        build_3mf.build([mesh], core, [20,20,20])
+        destination = self.root / "native.3mf"
+
+        def fake(command, timeout, **kwargs):
+            if "--help" in command:
+                return subprocess.CompletedProcess(command, 0, "--load-settings --load-filaments --ensure-on-bed --export-3mf", "")
+            target = Path(command[command.index("--export-3mf")+1])
+            with zipfile.ZipFile(core) as source, zipfile.ZipFile(target, "w") as dest:
+                for member in source.namelist():
+                    dest.writestr(member, source.read(member))
+                dest.writestr("Metadata/project_settings.config", json.dumps({"layer_height": "0.20"}))
+                dest.writestr("Metadata/model_settings.config", '<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate></config>')
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with patch.object(slicer_export, "run", side_effect=fake):
+            with self.assertRaisesRegex(ValueError, "preserve"):
+                bambu.make_project([mesh], destination, binary="fake", machine=self.machine,
+                                   process=self.process, filaments=[self.filament],
+                                   expected_plates=1, expected_objects=1,
+                                   overrides={"layer_height": "0.12"})
+        self.assertFalse(destination.exists())
+
+    def test_sliced_output_must_have_by_layer_sequence(self):
+        def fake(binary, inputs, output, **kwargs):
+            self.assertTrue(kwargs["slice_all"])
+            target = self.root / "synthetic.gcode.3mf"
+            with zipfile.ZipFile(target, "w") as z:
+                z.writestr("Metadata/project_settings.config", json.dumps({"print_sequence": "by object"}))
+            kwargs["verify"](target, {"plates_metadata": [{"name": "Front", "print_sequence": None}]})
+        with patch.object(bambu, "export", side_effect=fake):
+            with self.assertRaisesRegex(ValueError, "sequence"):
+                bambu.make_project(["mesh.stl"], self.root/"out.gcode.3mf",
+                                   binary="fake", machine=self.machine, process=self.process,
+                                   filaments=[self.filament], expected_plates=1,
+                                   expected_objects=1, slice_all=True)
 
 
 if __name__ == "__main__":

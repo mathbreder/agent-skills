@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Nova skill bambu-3mf independente: presets de processo, perfis locais explícitos, overrides verificados antes da publicação e exportação nativa sem fallback silencioso.
+- Sem alterações registradas.
 
 ## [0.1.0-dev] - candidate
+
+- Nova skill bambu-3mf independente: presets de processo, perfis locais explícitos, overrides verificados antes da publicação e exportação nativa sem fallback silencioso.
 
 - Skills openscad-stl e generate-3mf, ferramentas Python e ponte opcional para OrcaSlicer nightly.
 - Implementação independente baseada nos auxiliares fornecidos pelo usuário e especificações públicas; não importa código de bambu-3mf upstream.
