@@ -24,6 +24,7 @@ description: "Connect, diagnose and safely operate the local OrcaSlicer MCP serv
 
 | Task | Skill |
 |---|---|
+| End-to-end production batches and multi-plate planning | [orcaslicer-print-planning](../orcaslicer-print-planning/SKILL.md) |
 | Import, arrange, plate membership, transformations, repair | [orca-scene](../orca-scene/SKILL.md) |
 | Settings, profiles, process tuning | [orca-settings](../orca-settings/SKILL.md) |
 | Support, modifiers and mesh editing gizmos | [orca-supports-modifiers](../orca-supports-modifiers/SKILL.md) |

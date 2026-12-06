@@ -19,4 +19,6 @@ Work independently of any product, folder, printer or font. Use the user's actua
 
 ## Resources
 
+For thin or exposed bore walls, use [openscad-hole-wall-check](../openscad-hole-wall-check/SKILL.md) before final rendering. Ordinary mesh edge checks do not measure wall thickness.
+
 Read [commands and parameter examples](references/usage.md). Shared [mesh checks](../../scripts/mesh.py) support binary and ASCII STL. Do not assume OpenSCAD font discovery behaves identically across OS or versions.
