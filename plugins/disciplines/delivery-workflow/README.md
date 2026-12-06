@@ -10,6 +10,10 @@ Disciplina de entrega para repositórios Git: execução de atividades em ondas,
 - Ciclo de vida das issues: rótulos, dependências reais, fechamento com critérios verificados.
 - Separação entre validação de código e validação manual em ambiente real.
 
+## Uso com o harness
+
+Se o ambiente tiver as skills `harness:*`, a skill indica quais delas podem cobrir o planejamento, a execução, a revisão e a release deste fluxo. O gate de validação e as regras de isolamento continuam valendo.
+
 ## Requisitos
 
 - Git com suporte a `git worktree` (verifique com `git worktree list`).

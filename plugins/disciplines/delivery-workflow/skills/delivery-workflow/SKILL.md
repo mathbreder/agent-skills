@@ -72,6 +72,23 @@ Mudanças em pesos, limiares, políticas de segurança, regras de bloqueio ou co
 - Não envie dados do projeto a serviços externos sem autorização.
 - Serviços locais de longa duração (servidores de modelo, emuladores) não são iniciados sem necessidade da validação em curso.
 
+## Uso com o harness
+
+Quando o ambiente oferecer as skills do harness (`harness:*`), elas podem cobrir partes deste fluxo. Esta seção é uma sugestão de mapeamento, não uma garantia de comportamento: confirme o que cada skill faz no seu ambiente antes de depender dela.
+
+| Etapa deste fluxo | Skill do harness sugerida | Observação |
+|---|---|---|
+| Planejar ondas e arquivos por atividade | `harness:harness-plan` | Use a saída como entrada dos briefs |
+| Executar uma atividade em worktree | `harness:harness-work` | Mantenha as regras de isolamento e validação desta skill |
+| Coordenar várias atividades em paralelo | `harness:breezing` | Verifique se respeita a regra de arquivos sem sobreposição |
+| Revisar antes do merge | `harness:harness-review` | Não substitui o gate de validação |
+| Preparar a release | `harness:harness-release` | Só depois de a validação manual estar concluída |
+
+Regras que não mudam ao usar o harness:
+- O gate de validação continua obrigatório antes de qualquer merge.
+- Subagentes não fazem push, merge nem remoção de worktrees que não criaram.
+- Validação manual pendente continua pendente, mesmo que a skill de revisão aprove o código.
+
 ## Relatório final
 
 Informe: o que foi feito, hashes, validações com códigos de saída, o que não foi verificado e por quê, e as decisões pendentes que dependem do responsável.
