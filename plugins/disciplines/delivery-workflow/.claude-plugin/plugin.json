@@ -1,0 +1,5 @@
+{
+  "name": "delivery-workflow",
+  "version": "0.1.0-dev",
+  "description": "Disciplina de entrega: ondas com subagentes em worktrees, gates de validação, merge, issues e backlog."
+}
