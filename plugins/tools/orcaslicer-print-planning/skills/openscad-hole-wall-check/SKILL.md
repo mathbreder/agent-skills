@@ -1,50 +1,34 @@
 ---
 name: openscad-hole-wall-check
-description: "Verifica e corrige paredes de furos passantes em pecas OpenSCAD (ex.: chaveiros com furo perto da borda): mede a parede por corte em z, aplica preenchimento local e regenera STLs com diametro de furo parametrico."
+description: "Measure and repair insufficient material around through-holes or blind bores in parametric OpenSCAD parts, including pencil toppers and keychains. Use for exposed hole walls, cross-section and minimum ligament checks, local contour reinforcement, fit adjustment, and safe STL regeneration."
 ---
 
-# Verificacao de parede de furo em OpenSCAD
+# OpenSCAD Through-Hole Wall Check
 
-## Quando usar
+Use for a bore close to an external surface where the surrounding material is too thin or unintentionally open. A designed entry or exit is not a wall defect. The original technique measures the ligament below a cylindrical bore; adapt the coordinate system and direction explicitly for other geometries.
 
-Uma peca tem um furo passante (cilindro subtraido) perto da borda, e a impressao mostra furo exposto na lateral ou na face frontal. Tambem serve para escolher o diametro do furo para ajuste folgado ou justo.
+## Define the measurement
 
-## Requisitos
+1. Read the trusted model, module/parameter definitions, units, font dependencies and hole-subtraction geometry. Record hole axis, center, diameter, length, intended openings, target direction or surrounding surfaces, and the wall requirement. Distinguish a directional wall thickness from the global minimum Euclidean distance.
+2. Derive the requirement from the actual design, intended loads, slicer extrusion width, number of walls and print process. The original workflow used 0.9 mm as a screening target for two nominal 0.4 mm lines; this is not a universal wall requirement or a strength guarantee. Keep measurement tolerance, manufacturing allowance and requested thickness separate.
+3. Generate a temporary diagnostic copy/wrapper that preserves model dependencies and suppresses the original top-level rendering. Use projection(cut=true) with a translated/rotated model so the desired section lies on the XY plane at Z=0. Export SVG with the installed OpenSCAD CLI. Do not overwrite the source or execute untrusted SCAD.
+4. Measure the **contiguous material immediately adjacent to the hole boundary**, not the lowest point anywhere in the silhouette. Use the procedure in [cross-section measurement](references/measurement.md). Check relevant longitudinal positions and section planes, including constrictions, ends and changes in geometry. Report intentional exits separately. Treat missing, ambiguous or discontinuous material as a failure or unknown, never as a passing measurement. A sampled center-plane result alone cannot establish the minimum 3D wall.
 
-- OpenSCAD com exportacao SVG de `projection(cut=true)` (testado com 2021.01).
-- Python 3 para ler o SVG. Nenhuma dependencia externa.
+## Repair without changing the design unnecessarily
 
-## Medir a parede
+- Retain the original model and validated parameter values. Reinforce only the failing region: add a local volume with hull(), arcs or a suitable rounded transition, constrained to an approved design envelope. Avoid a global flat bar or unwanted flange.
+- Add reinforcement to the positive body **before subtracting the original hole and other required cutouts**; alternatively reapply the exact subtractive geometry after the union. Preserve the hole axis, diameter, length and intended openings unless the user requests a separate change. Check transitions, interference and dimensions.
+- For a circular arc transition with half-chord c and sagitta d > 0, the radius is R=(c²+d²)/(2d); for a bottom arc whose lowest point is yb, cy=yb+R. Select the correct arc branch and endpoints for the actual coordinate system. This is a construction option, not a replacement for remeasurement.
+- Rerender and repeat all relevant section checks after every repair. Compare original and repaired contours and ensure areas outside the approved reinforcement remain unchanged within tolerance. Reject unintended closures, disconnected material and new defects.
 
-1. Gerar um arquivo de teste que remove a chamada final do modulo e acrescenta `projection(cut=true) translate([0,0,-z]) <modulo>();`, com `z` na altura do furo (metade da base).
-2. Exportar: `openscad -o corte.svg teste.scad`.
-3. Ler os `d="M ... L ..."` do SVG. Os y saem com sinal invertido: use `y = -valor`.
-4. Para cada x em passos de 0,1 mm dentro da faixa do furo, ache os cruzamentos da vertical com as arestas. O menor y e a borda inferior do material naquele x.
-5. Parede = borda do furo (`hole_y - raio`) - menor y da borda. Exigir pelo menos **0,9 mm** para duas perímetros de 0,4 mm. Registrar x onde falha.
+## Fit and regeneration
 
-Ignorar x fora da peca (extremidade onde o cilindro sai da peca).
+Make bore diameter an explicit parameter when the source supports it. Use typed CLI -D parameters or a reviewed template copy; do not patch the original with platform-specific text substitution. For a loose or tight fit, use measured mating dimensions and the intended clearance; the historical 0.3 mm diameter increment is only an experimental adjustment, not a universal tolerance. Recheck wall thickness after any diameter change.
 
-## Corrigir localmente (sem reto global)
+For personalized models that derive clipping limits from geometry, a two-pass render can measure the untrimmed bounds before setting final clipping parameters. Do this only if the template actually defines those parameters and the first pass does not change the geometry being measured. Validate final dimensions and hole length independently; do not assume bounding-box extrema are valid hole endpoints.
 
-- Nao aplicar uma barra plana para toda a extensao do furo. Preencher so o trecho onde a parede falha.
-- Preencher com `hull()` de um retangulo e um circulo: o circulo dá a transicao suave. Escolher o nivel da base igual ao ponto mais baixo de uma letra vizinha, se isso for natural para o desenho.
-- Para uma transicao em arco com profundidade pequena, escolher `R` e centro (`cy`) a partir de: meia-corda `c` na altura `y0` onde a parede deve valer e profundidade `d` abaixo dela: `R = (c^2 + d^2) / (2d)`, `cy = yb + R` (com `yb` = base do arco).
-- Recortar com `intersection()` na faixa da peca, para nao criar aba fora do contorno.
-- Medir de novo depois de cada ajuste.
+Generate STLs in a new output directory from the same approved source/parameters. Preserve Unicode names, original files and dependencies; validate exit status, nonempty meshes, dimensions, topology and intended hole geometry. Use a representative physical fit/strength test before claiming production suitability, then regenerate the approved batch.
 
-## Diametro do furo
+## Deliverable
 
-- Parametro explicito (`hole_diameter`) em vez de valor fixo no corpo. Trocar com `-D` ou por `sed` em uma copia do template.
-- Quando o furo fica frouxo no pino ou lapis, reduzir o diametro em passos de 0,3 mm e medir a parede de novo, porque menos diametro tambem aumenta a parede.
-
-## Regenerar STLs por nome
-
-- Duas passagens: (1) render com `piece_right` grande (ex.: 200) so para medir o `xmax` do STL; (2) render final com `piece_left = xmin` e `piece_right = xmax` medidos.
-- Gerar em pasta nova (ex.: `stl_<assunto>/Grupo_XX/`) e nunca sobrescrever os arquivos existentes sem confirmacao.
-- Gerar com o mesmo template que foi validado, sem misturar correcoes ainda nao aprovadas.
-
-## Verificacao
-
-- Parede >= 0,9 mm em todos os x testados dentro da faixa do furo.
-- Corte visual ou comparacao com o contorno original (nao deve haver degrau onde a borda nao foi alterada).
-- Impressao de teste antes de gerar um lote.
+Report source/version, parameter set, axis/sections, measurement direction, target and tolerance, worst measured value and location, openings excluded and why, unresolved samples, repair delta, final files and validation limits. Do not claim all walls pass based only on finite sample points. Read [measurement and examples](references/measurement.md) and [acceptance scenarios](references/acceptance.md).

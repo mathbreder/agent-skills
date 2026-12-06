@@ -1,6 +1,6 @@
 {
   "status": "development",
-  "description": "Planejamento de mesas de impressao 3D no OrcaSlicer via MCP e verificacao de paredes em chaveiros OpenSCAD",
+  "description": "Plan multi-plate prints with OrcaSlicer MCP and measure or repair through-hole wall thickness in OpenSCAD.",
   "category": "Developer Tools",
   "clients": {
     "codex": {

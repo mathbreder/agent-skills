@@ -1,61 +1,33 @@
 ---
 name: orcaslicer-print-planning
-description: "Planeja mesas de impressao 3D no OrcaSlicer via MCP: distribui objetos em plates, insere trocas de cor, fatia, resolve avisos de torre de purga e salva o 3MF."
+description: "Plan, reorganize and verify multi-plate print jobs in OrcaSlicer using MCP. Use for importing repeated models, assigning objects to plates, arranging with clearance, layer-based filament changes, purge-tower conflicts, slice validation, and saving editable 3MF projects."
 ---
 
-# Planejamento de mesas no OrcaSlicer (MCP)
+# OrcaSlicer Print Planning
 
-## Quando usar
+Use this skill for an end-to-end production layout, including batches of repeated or personalized parts. Do not assume a printer, model family, order structure or material.
 
-Montar, reorganizar ou conferir plates de impressao no OrcaSlicer quando o agente tem as ferramentas `mcp__orcaslicer__*`.
+## Before changing anything
 
-## Pre-requisitos
+- Discover the live MCP tools and schemas (tool names and argument formats vary by build/client). Read app_state, plate_list, detailed object_list and filament_list. Record the executable/build if available, current printer/nozzle, bed shape and height, plate origins, locked plates, active project, unsaved changes, modified presets, running jobs and dialogs.
+- Establish the required quantity and exact source identity of every model, grouping/order, materials and colour transitions, clearances, intended orientation and deliverable. Distinguish objects, parts and instances. Preserve names, Unicode and intentional duplicates. Do not change dimensions, material, profile or grouping to fit without authorization.
+- Work in the current project only when requested; otherwise preserve unsaved work and create/open a separate project. Never discard changes or overwrite an existing file without explicit permission. Keep MCP tokens and server.json private. If disconnected, report the blocker and use the installed build's MCP setup, not invented tool results.
 
-- Abrir o build com MCP habilitado, por exemplo `orca-slicer.exe --mcp --datadir <pasta-de-dados>`. Sem isso o servidor fica em `CONNECTION_CLOSED`.
-- Nunca exibir o token do MCP nem o conteudo de `server.json` em mensagens ou logs.
-- Nao sobrescrever um 3MF existente sem confirmacao explicita. Salvar (`project_save` com `overwrite: true`) so depois de o usuario pedir.
+## Plan, import and arrange
 
-## Geometria das plates
+1. Build an ordered plate plan with expected model/instance quantities and material groups. Read actual bed dimensions and exclusions. Use bounding-box estimates as a screening heuristic only; rotation, support, brim, tower, exclusions, locks and sequential-print clearance require slicer checks. Split a group only within the user's constraints and retain a clear mapping to the original group.
+2. Select or create the intended plate using discovered commands. Import trusted models using absolute paths. Re-read object_list after each group; map returned IDs/indices and instances to requested items. Do not assume duplicate paths create separate objects or that import always respects the current plate. Preserve source files.
+3. Move objects using the verified object_transform schema. Prefer explicit plate assignment; if it refuses an outside object, use the recovery procedure in [operation recipes](references/operations.md). Never use a fixed bed center, inter-plate spacing or Z offset. Re-read plate origins and identities after manual changes, imports or rearrangement.
+4. Arrange the requested unlocked plates with suitable spacing and rotation policy. Do not unlock, resize, move unrelated objects or silently change print sequence. Inspect all placements, including outside/off_plate when returned, bed edges, support/brim footprint, tower and exclusions. Verify exact membership and instance counts, not just object totals.
 
-- Ler `plate_list` antes de qualquer posicionamento: cada plate tem `origin` e `size`. Em projetos reorganizados pelo usuario, a ordem e a origem mudam.
-- Com mesa de 220 x 220 mm e espacamento de 264 mm entre plates, a origem segue um grid. Nao presuma a origem; use a retornada.
-- `object_transform` com `position` (modo `absolute`) usa coordenadas de cama; o retorno informa `plate` e `offset`. Verifique o retorno.
+## Slice and verify changes
 
-## Receitas
+5. If a colour change is required, first slice the target plate using the selected printer/process/filaments. Discover the intended layer or Z and slot from actual preview/statistics; verify the machine supports that transition. Read and preserve existing layer events. Add only the requested change; never clear all events as a default. Slice again and verify the resulting event and preview. Read [operation recipes](references/operations.md) for the version-dependent sequence.
+6. For slicing, wait for the actual job outcome, including blocked dialogs. Do not blindly retry a mutation after a timeout. Check each plate, all notifications and current preview/stats. Resolve collisions using targeted layout changes, not by disabling warnings, reducing purge without evidence or indiscriminately changing profiles. Sequential printing needs explicit head/gantry clearance validation. A successful slice is not proof of safe physical printing.
+7. Save a new editable native .3mf when requested; an unsliced project is a valid deliverable. Export sliced G-code or .gcode.3mf only if explicitly requested and after successful current slices. Do not send, start or control a printer. Verify the saved path and actual project contents where possible; reopen only when it will not discard changes.
 
-**Importar em uma plate especifica**
-1. `plate_select` na plate alvo. `project_import` adiciona os objetos na plate **atual**.
-2. `project_import` com `silent: true` e caminhos absolutos. Duplicar o mesmo caminho cria dois objetos.
+## Report
 
-**Mover objeto entre plates**
-- Objeto ja em uma plate: `object_transform {object_id, plate: N}` (sem `position`).
-- Objeto fora de todas as plates (`outside` em `object_list`): primeiro `object_transform {object_id, mode: "absolute", position: [110, 110, 6.7]}` (cai na plate 0), depois `object_transform {object_id, plate: N}`. Chamar so com `plate` retorna `off every plate`.
-- `object_arrange` so reorganiza objetos que ja estao em plates indicadas. Peças listadas em `off_plate` nao foram posicionadas.
+For each plate, report its name/index, expected and observed instance counts, source/colour grouping, placement status, slice state, estimated time and filament usage (when available), and unresolved warnings. Explicitly distinguish a verified layout, a sliced project and an untested physical print. If a tool or necessary measurement is missing, report the incomplete step rather than declaring success.
 
-**Arranjar e verificar**
-- `object_arrange {plates: N, spacing: S}`. Espacamento tipico: 8 a 12 mm.
-- Conferir: `off_plate` vazio, `object_list` sem `outside`, contagem por plate em `plate_list`.
-
-**Troca de cor**
-- Fatiar antes: `plate_set_custom_gcode` exige plate com slice atualizado (erro "no up-to-date slice"). Ordem: fatiar -> `plate_set_custom_gcode {clear: true, add: [{type: "change_filament", layer: N, filament: S}]}` -> fatiar de novo.
-- `layer` e 1-based, como no slider do Preview. Slots de filamento tambem sao 1-based (`filament_list` mostra a cor de cada slot).
-- Conferir `filament_list` antes de definir o slot.
-
-**Fatiar e interpretar avisos**
-- `plate_slice {plates: N}` retorna `outcome`, `time`, `filament_g` e `notifications`.
-- "muito perto" entre objetos: aumentar o espacamento.
-- "torre de purga muito perto" ou "conflitos de caminhos de G-code (WipeTower <-> X)": aumentar o espacamento (12 a 15 mm) e fatiar de novo. Aviso sério bloqueia a impressao.
-
-## Armadilhas
-
-- **Capacidade**: somar as areas (x * y de cada bbox) antes de montar. Pecas de 40 a 70 mm nao cabem em uma mesa de 220 mm com folga se a soma passar de cerca de 80% da area. Dividir em duas plates, nomeando as partes ("(parte 1)", "(parte 2)").
-- **Acentos**: argumentos do MCP e caminhos com acento podem virar mojibake (`JÃ©ssica`). Copiar os arquivos para nomes ASCII antes de importar, e usar nomes sem acento nas plates.
-- **Mudancas do usuario**: depois de qualquer alteracao manual, reler `plate_list` e `object_list` antes de agir.
-- **Mesa modificada sem fatiar**: plates alteradas aparecem com `sliced: false`. Antes de salvar ou imprimir, fatiar as plates alteradas e avisar quais ficaram sem fatiar.
-
-## Verificacao
-
-- `plate_list`: numero de objetos por plate igual ao esperado.
-- `object_list`: `outside` vazio e nenhum `off_plate`.
-- `plate_slice`: `outcome: ok` e sem avisos sérios.
-- Antes de salvar: relatar contagem, tempo e avisos restantes.
+Read [operation recipes](references/operations.md) for observed nightly behavior, [acceptance scenarios](references/acceptance.md) for verification, and the official [MCP command contract](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/docs/HLSD/mcp-tools.md). The connected server's schema and observed state take precedence over examples.
