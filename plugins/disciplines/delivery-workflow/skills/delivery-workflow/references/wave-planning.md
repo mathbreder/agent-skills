@@ -1,30 +1,30 @@
-# Planejamento de ondas e continuidade
+# Wave planning and continuity
 
-## Registro de execução
+## Execution record
 
-Antes de lançar atividades, registre: identificador da entrega, repositório, target, SHA-base, item e reserva quando vinculados, autorização de publicação, atividades e suas dependências, recursos exclusivos e gates. Use o mecanismo persistente da chamadora em fluxos GitHub; não crie uma segunda fila. Para execução avulsa, use registro durável acessível quando disponível; sem exclusão mútua comprovada, não coordene múltiplos orquestradores.
+Before launching activities, record the delivery identifier, repository, target, base SHA, associated item and reservation when applicable, publication authorization, activities and dependencies, exclusive resources, and gates. Use the calling workflow's persistent mechanism for GitHub workflows; do not create a second queue. For standalone execution, use an accessible durable record when available; without proven mutual exclusion, do not coordinate multiple orchestrators.
 
-| Campo por atividade | Exemplo sintético |
+| Activity field | Synthetic example |
 |---|---|
-| ID / origem | A / issue #101 |
-| Aceite | Novo contrato validado por testes positivos e negativos |
-| Depende de | Nenhuma |
-| Escrita exclusiva | Schema e fixtures |
-| Recursos | Banco descartável exclusivo |
-| Base / head | SHA confirmado / SHA após commit |
-| Estado | planned, running, ready, blocked, integrated |
-| Evidência | Gates, PR, commit, logs redigidos |
+| ID / source | A / issue #101 |
+| Acceptance | New contract validated by positive and negative tests |
+| Depends on | None |
+| Exclusive write scope | Schema and fixtures |
+| Resources | Exclusive disposable database |
+| Base / head | Confirmed SHA / SHA after commit |
+| State | planned, running, ready, blocked, integrated |
+| Evidence | Gates, PR, commit, redacted logs |
 
-Os estados de atividade não substituem os estados oficiais da fila GitHub. Registre transições, motivos e efeitos confirmados antes de avançar. Não marque integrated até confirmação do alvo.
+Activity states do not replace the official GitHub queue states. Record transitions, reasons, and confirmed effects before proceeding. Do not mark an activity integrated until the target confirms it.
 
-## Exemplo de DAG
+## Example DAG
 
-- Onda 1: A (contrato compartilhado), B (documentação independente).
-- Onda 2: C (backend, depende de A), D (frontend, depende de A). Só paralelize após confirmar que não disputam arquivos gerados, lockfiles, banco ou outros recursos de escrita.
-- Onda 3: E (E2E integrado, depende de C e D).
+- Wave 1: A (shared contract), B (independent documentation).
+- Wave 2: C (backend, depends on A), D (frontend, depends on A). Run in parallel only after confirming they do not compete for generated files, lockfiles, databases, or other writable resources.
+- Wave 3: E (integrated E2E, depends on C and D).
 
-Se A falhar, B pode continuar, mas C, D e E ficam bloqueadas. Se C alterar o contrato de A, replano D e E; não preserve evidência obsoleta. Integre de forma serializada, revalidando cada candidato contra a base atual. Quando PRs dependentes precisam aguardar aprovação/merge, registre espera; não faça polling indefinido.
+If A fails, B may continue, but C, D, and E remain blocked. If C changes A's contract, replan D and E; do not retain stale evidence. Integrate serially, revalidating each candidate against the current base. When dependent PRs must await approval or merge, record the waiting state; do not poll indefinitely.
 
-## Retomada
+## Resumption
 
-Após interrupção, reconcilie reserva, worktree, estado Git, HEAD, target remoto, PRs e checks. Se o efeito de uma publicação for desconhecido, confirme se ocorreu antes de tentar novamente. Não tome uma reserva alheia por idade. Preserve trabalho parcial e artefatos úteis; encerre apenas recursos próprios e confirmados.
+After interruption, reconcile the reservation, worktree, Git state, HEAD, remote target, PRs, and checks. If the effect of a publication is unknown, confirm whether it occurred before retrying. Do not take over another owner's reservation based on age alone. Preserve partial work and useful artifacts; shut down only resources confirmed to belong to your execution.

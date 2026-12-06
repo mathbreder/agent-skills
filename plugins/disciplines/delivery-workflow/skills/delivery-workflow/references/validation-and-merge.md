@@ -1,39 +1,39 @@
-# Gate de validação e integração
+# Validation and integration gate
 
-## 1. Contrato do gate
+## 1. Gate contract
 
-Identifique comandos e checks efetivamente exigidos pelas instruções e CI do projeto. Para cada controle, registre comando, diretório, ambiente/versões, SHA e base, resultado, exit code quando houver, duração e evidência redigida. Classifique como passed, failed, pending, not-run, not-applicable ou unknown; justifique ausência ou não aplicabilidade. Um gate obrigatório deve passar; não substitua falha por skip ou ausência de evidência. Checks informativos não são bloqueantes salvo política do projeto.
+Identify the commands and checks actually required by the project's instructions and CI. For each control, record the command, working directory, environment/versions, SHA and base, result, exit code when applicable, duration, and redacted evidence. Classify as passed, failed, pending, not-run, not-applicable, or unknown; justify absence or non-applicability. A mandatory gate must pass; do not substitute a skip or missing evidence for a failure. Informational checks are non-blocking unless project policy says otherwise.
 
-| Controle | Exigência |
+| Control | Requirement |
 |---|---|
-| Lint e análise estática | Conforme stack e política |
-| Tipos | Quando aplicável |
-| Testes unitários e integração | Suíte exigida, com regressões relevantes |
-| Build e empacotamento | Artefatos aplicáveis |
-| E2E, smoke e segurança | Quando exigidos pelo risco ou política |
-| Revisão e CI remoto | Checks e aprovações exigidos no candidato exato |
+| Lint and static analysis | According to the stack and policy |
+| Type checking | When applicable |
+| Unit and integration tests | Required suite, including relevant regressions |
+| Build and packaging | Applicable artifacts |
+| E2E, smoke, and security | When required by risk or policy |
+| Review and remote CI | Required checks and approvals for the exact candidate |
 
-Use dados sintéticos, dependências confiáveis e ambientes separados; preserve locks, logs e artefatos úteis sem segredos. Não use comandos que ocultam códigos de saída, hooks desabilitados ou autofix silencioso. Inspecione alterações produzidas pelos gates. Se houver falha, classifique causa e registre a menor ação de recuperação; não afirme que indisponibilidade ambiental prova aprovação.
+Use synthetic data, trusted dependencies, and separate environments; preserve locks, logs, and useful artifacts without secrets. Do not use commands that hide exit codes, disabled hooks, or silent autofix. Inspect changes produced by gates. If a gate fails, classify the cause and record the smallest recovery action; do not claim that an environmental outage proves approval.
 
-## 2. Preparar o candidato
+## 2. Prepare the candidate
 
-1. Confirme remote, branch alvo e SHA remoto real, HEAD da atividade, reserva válida, árvore limpa e escopo do diff. Não use referências locais obsoletas.
-2. Atualize o candidato contra a base atual conforme política (merge/rebase permitido). Resolva conflitos na worktree própria, revise o diff e execute os gates novamente no SHA resultante.
-3. Valide a combinação com o target, não apenas a branch de feature. Quando houver merge queue ou check sobre merge sintético, confirme sua associação ao head/base; não trate CI de outro commit como prova.
-4. Antes de publicar ou integrar, releia base/head/reserva e confirme autorização. Se mudaram, reconcilie e revalide. Coordene um único integrador por target; se não puder garantir exclusão mútua, não integre em paralelo.
+1. Confirm the remote, target branch and actual remote SHA, activity HEAD, valid reservation, clean worktree, and diff scope. Do not rely on stale local references.
+2. Update the candidate against the current base according to policy (permitted merge or rebase). Resolve conflicts in your own worktree, review the diff, and rerun gates on the resulting SHA.
+3. Validate the combination with the target, not just the feature branch. When a merge queue or synthetic merge check exists, verify its association with the head/base; do not treat CI from another commit as evidence.
+4. Before publishing or integrating, recheck base/head/reservation and confirm authorization. If they changed, reconcile and revalidate. Coordinate a single integrator per target; if mutual exclusion cannot be guaranteed, do not integrate in parallel.
 
-## 3. Escolher caminho
+## 3. Choose the integration path
 
-**PR protegido ou política de revisão:** publique apenas a branch/PR autorizado, respeite checks, reviewers, regras de proteção, merge queue e estratégia configurada. Não aprove o próprio PR nem substitua revisão independente. Use mecanismo com expected head quando disponível; deixe integração ao servidor se ele controla os gates. Não faça merge enquanto pendente ou desconhecido um gate obrigatório.
+**Protected PR or review policy:** publish only the authorized branch/PR, respecting checks, reviewers, protection rules, merge queue, and configured strategy. Do not approve your own PR or replace independent review. Use an expected-head mechanism when available; leave integration to the server when it controls the gates. Do not merge while a mandatory gate is pending or unknown.
 
-**Integração Git local explicitamente autorizada:** somente quando o projeto permite integração direta. Em worktree de integração própria, parta do target confirmado e construa o merge com a estratégia permitida (por exemplo, git merge --no-ff BRANCH para preservar um commit de merge). Execute os gates no commit de integração exato; publique somente esse commit mediante atualização fast-forward, sem força e sem bypass. Se o target remoto mudou, pare e reconstrua/revalide. Não modifique o checkout original.
+**Explicitly authorized local Git integration:** only when the project permits direct integration. In your own integration worktree, start from the confirmed target and construct the merge using the permitted strategy (for example, git merge --no-ff BRANCH to preserve a merge commit). Run gates on the exact integration commit; publish only that commit through a fast-forward update, without force or bypass. If the remote target changed, stop, rebuild, and revalidate. Do not modify the original checkout.
 
-## 4. Recuperação e limpeza
+## 4. Recovery and cleanup
 
-- Falha antes de merge: não integre; preserve branch e evidência.
-- Conflito ou falha após merge local, antes de publicar: não faça push. Preserve o candidato isolado; corrija e revalide ou descarte apenas a worktree própria quando comprovadamente seguro. Não altere o checkout principal do usuário.
-- Falha após merge remoto: confirme o estado remoto e impacto, registre incidente/follow-up; use correção ou revert por fluxo autorizado. Não reescreva histórico compartilhado.
-- Resposta ambígua de push/merge: consulte o remoto antes de repetir. Não confunda ancestralidade com aceite; squash/rebase exigem evidência do PR e commit integrado.
-- Limpeza: confirme que o trabalho foi publicado/integrado ou explicitamente preservado, inspecione arquivos rastreados, não rastreados e ignorados relevantes; saia da worktree e use git worktree remove sem força. Se recusar, preserve e reporte. Delete somente branch local própria comprovadamente integrada e sem trabalho exclusivo, respeitando a estratégia de merge. Nunca force exclusão nem apague branches remotas automaticamente.
+- Failure before merge: do not integrate; preserve the branch and evidence.
+- Conflict or failure after a local merge but before publication: do not push. Preserve the isolated candidate; fix and revalidate it, or discard only your own worktree when demonstrably safe. Do not alter the user's primary checkout.
+- Failure after remote merge: confirm remote state and impact, record an incident or follow-up, and use a fix or revert through an authorized workflow. Do not rewrite shared history.
+- Ambiguous push/merge response: inspect the remote before retrying. Do not confuse ancestry with acceptance; squash/rebase require evidence of the PR and integrated commit.
+- Cleanup: confirm that work was published/integrated or explicitly preserved; inspect relevant tracked, untracked, and ignored files; leave the worktree and use git worktree remove without force. If it refuses, preserve the environment and report it. Delete only your own local branch that is demonstrably integrated and contains no exclusive work, accounting for the merge strategy. Never force deletion or automatically delete remote branches.
 
-Registre SHA integrado, resultado remoto, checks pós-integração quando exigidos e estado de limpeza. Se a etapa não foi executada, diga isso.
+Record the integrated SHA, remote result, post-integration checks when required, and cleanup state. If a step was not performed, say so.

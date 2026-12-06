@@ -1,5 +1,5 @@
 {
   "name": "delivery-workflow",
   "version": "0.1.0-dev",
-  "description": "Orquestração de entregas em ondas, worktrees isoladas, validação rastreável e integração segura."
+  "description": "Delivery orchestration in waves, isolated worktrees, traceable validation, and safe integration."
 }

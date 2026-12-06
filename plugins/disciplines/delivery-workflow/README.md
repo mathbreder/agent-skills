@@ -1,20 +1,20 @@
 # Delivery Workflow
 
-Orquestração de entregas em ondas, worktrees isoladas, validação rastreável e integração segura.
+Delivery orchestration in waves, isolated worktrees, traceable validation, and safe integration.
 
-Plugin de disciplina para coordenar entregas por múltiplas atividades ou agentes. Não substitui políticas do projeto, revisão independente, ferramentas de Git ou validação de CI.
+A discipline plugin for coordinating deliveries across multiple activities or agents. It does not replace project policies, independent review, Git tooling, or CI validation.
 
-Consulte [a skill](skills/delivery-workflow/SKILL.md), [cenários de avaliação](skills/delivery-workflow/evals/scenarios.md), [versão](version.json) e [changelog](CHANGELOG.md).
+See the [skill](skills/delivery-workflow/SKILL.md), [evaluation scenarios](skills/delivery-workflow/evals/scenarios.md), [version](version.json), and [changelog](CHANGELOG.md).
 
-## Integrações e requisitos
+## Integrations and requirements
 
-- Git com worktrees e executor autorizado quando houver implementação local.
-- Para fluxo vinculado a issue/PR GitHub, instale github-workflow e use a reserva existente ou obtenha uma pelo seu protocolo. Se Supabase central estiver ativo, respeite suas reservas transacionais e indisponibilidade.
-- project-quality-devops é opcional para diagnóstico dos gates do projeto. Revisão independente e regras de merge continuam obrigatórias quando exigidas.
-- Subagentes são opcionais; sem eles, a execução é sequencial. Ferramentas de planejamento externas podem ajudar, mas não substituem os contratos de segurança, reserva e validação.
+- Git with worktree support and an authorized executor when implementing changes locally.
+- For workflows associated with a GitHub issue or PR, install github-workflow and reuse the existing reservation or acquire one through its protocol. If the central Supabase backend is active, respect its transactional reservations and outage rules.
+- project-quality-devops is optional for diagnosing project quality gates. Independent review and merge rules remain mandatory when required.
+- Subagents are optional; without them, execution is sequential. External planning tools can help, but do not replace security, reservation, or validation contracts.
 
-## Limitações e status
+## Limitations and status
 
-Candidato não publicado (0.1.0-dev). Não fornece um scheduler, banco, executor de testes ou automação de merge próprios. A skill orienta agentes conforme capacidades reais; não garante concorrência, execução ou aprovação de checks sem evidência.
+Unpublished candidate (0.1.0-dev). The plugin does not provide its own scheduler, database, test runner, or merge automation. The skill guides agents according to their actual capabilities; it does not guarantee concurrency, execution, or passing checks without evidence.
 
-A validação estrutural do marketplace não prova execução da skill. Antes de publicar, execute os comandos de validação do repositório, avalie os cenários e verifique instalação/descoberta real em Codex e Claude Code. Release e publicação exigem autorização.
+Structural marketplace validation does not prove that the skill works in practice. Before publication, run the repository's validation commands, evaluate the scenarios, and verify actual installation and discovery in Codex and Claude Code. Release and publication require authorization.
