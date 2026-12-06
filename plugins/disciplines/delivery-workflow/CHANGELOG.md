@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-- Sem alterações registradas.
+- Reforça planejamento por DAG, conflitos indiretos, isolamento e execução sequencial quando não há subagentes.
+- Integra o protocolo de reservas do github-workflow e os gates do project-quality-devops sem duplicar filas.
+- Adapta integração a branches protegidas, estratégias de merge, SHAs verificáveis e recuperação de falhas.
+- Define aceite, fechamento automático de issues, evidência, limpeza segura e cenários de avaliação.
 
 ## [0.1.0-dev] - candidate
 
-- Primeira versão da skill `delivery-workflow`: ondas com subagentes em worktrees, gate de validação, merge `--no-ff`, ciclo de vida de issues e referências de brief, validação e rótulos.
+- Primeira versão da skill delivery-workflow e referências.
 - Instalação nos clientes Codex e Claude Code ainda não verificada. Nenhuma release criada.

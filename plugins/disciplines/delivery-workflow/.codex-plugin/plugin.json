@@ -1,11 +1,11 @@
 {
   "name": "delivery-workflow",
   "version": "0.1.0-dev",
-  "description": "Disciplina de entrega: ondas com subagentes em worktrees, gates de validação, merge, issues e backlog.",
+  "description": "Orquestração de entregas em ondas, worktrees isoladas, validação rastreável e integração segura.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Delivery Workflow",
-    "shortDescription": "Disciplina de entrega: ondas com subagentes em worktrees, gates de validação, merge, issues e backlog.",
+    "shortDescription": "Entregas em ondas e integração segura",
     "category": "Developer Tools"
   }
 }

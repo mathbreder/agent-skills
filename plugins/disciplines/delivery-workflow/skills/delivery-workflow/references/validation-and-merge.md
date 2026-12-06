@@ -1,22 +1,39 @@
-# Gate de validação e merge
+# Gate de validação e integração
 
-## Gate por worktree
+## 1. Contrato do gate
 
-1. `git status` limpo, exceto as alterações da atividade.
-2. Sincronize com a principal: `git merge main`. Se houver conflito, resolva e valide de novo.
-3. Rode, nesta ordem, os comandos do projeto (typecheck, testes, build, empacotamento). Registre código de saída e últimas linhas.
-4. Se algum falhar, a atividade não é mesclada. Volte ao subagente ou corrija.
+Identifique comandos e checks efetivamente exigidos pelas instruções e CI do projeto. Para cada controle, registre comando, diretório, ambiente/versões, SHA e base, resultado, exit code quando houver, duração e evidência redigida. Classifique como passed, failed, pending, not-run, not-applicable ou unknown; justifique ausência ou não aplicabilidade. Um gate obrigatório deve passar; não substitua falha por skip ou ausência de evidência. Checks informativos não são bloqueantes salvo política do projeto.
 
-## Integração na principal
+| Controle | Exigência |
+|---|---|
+| Lint e análise estática | Conforme stack e política |
+| Tipos | Quando aplicável |
+| Testes unitários e integração | Suíte exigida, com regressões relevantes |
+| Build e empacotamento | Artefatos aplicáveis |
+| E2E, smoke e segurança | Quando exigidos pelo risco ou política |
+| Revisão e CI remoto | Checks e aprovações exigidos no candidato exato |
 
-1. `git switch main` na raiz do projeto.
-2. `git merge --no-ff <branch> -m "<mensagem descritiva>"`.
-3. Rode o gate outra vez na principal.
-4. `git push origin main`.
-5. `git worktree remove <caminho>` e `git branch -d <branch>`.
+Use dados sintéticos, dependências confiáveis e ambientes separados; preserve locks, logs e artefatos úteis sem segredos. Não use comandos que ocultam códigos de saída, hooks desabilitados ou autofix silencioso. Inspecione alterações produzidas pelos gates. Se houver falha, classifique causa e registre a menor ação de recuperação; não afirme que indisponibilidade ambiental prova aprovação.
 
-Se o gate na principal falhar depois do merge, corrija em nova branch e mescle de novo. Não reescreva o histórico da principal.
+## 2. Preparar o candidato
 
-## Registro
+1. Confirme remote, branch alvo e SHA remoto real, HEAD da atividade, reserva válida, árvore limpa e escopo do diff. Não use referências locais obsoletas.
+2. Atualize o candidato contra a base atual conforme política (merge/rebase permitido). Resolva conflitos na worktree própria, revise o diff e execute os gates novamente no SHA resultante.
+3. Valide a combinação com o target, não apenas a branch de feature. Quando houver merge queue ou check sobre merge sintético, confirme sua associação ao head/base; não trate CI de outro commit como prova.
+4. Antes de publicar ou integrar, releia base/head/reserva e confirme autorização. Se mudaram, reconcilie e revalide. Coordene um único integrador por target; se não puder garantir exclusão mútua, não integre em paralelo.
 
-Registre, na issue ou no relatório, o hash da mesclagem, a data e os códigos de saída. Sem essa evidência, não diga que a validação passou.
+## 3. Escolher caminho
+
+**PR protegido ou política de revisão:** publique apenas a branch/PR autorizado, respeite checks, reviewers, regras de proteção, merge queue e estratégia configurada. Não aprove o próprio PR nem substitua revisão independente. Use mecanismo com expected head quando disponível; deixe integração ao servidor se ele controla os gates. Não faça merge enquanto pendente ou desconhecido um gate obrigatório.
+
+**Integração Git local explicitamente autorizada:** somente quando o projeto permite integração direta. Em worktree de integração própria, parta do target confirmado e construa o merge com a estratégia permitida (por exemplo, git merge --no-ff BRANCH para preservar um commit de merge). Execute os gates no commit de integração exato; publique somente esse commit mediante atualização fast-forward, sem força e sem bypass. Se o target remoto mudou, pare e reconstrua/revalide. Não modifique o checkout original.
+
+## 4. Recuperação e limpeza
+
+- Falha antes de merge: não integre; preserve branch e evidência.
+- Conflito ou falha após merge local, antes de publicar: não faça push. Preserve o candidato isolado; corrija e revalide ou descarte apenas a worktree própria quando comprovadamente seguro. Não altere o checkout principal do usuário.
+- Falha após merge remoto: confirme o estado remoto e impacto, registre incidente/follow-up; use correção ou revert por fluxo autorizado. Não reescreva histórico compartilhado.
+- Resposta ambígua de push/merge: consulte o remoto antes de repetir. Não confunda ancestralidade com aceite; squash/rebase exigem evidência do PR e commit integrado.
+- Limpeza: confirme que o trabalho foi publicado/integrado ou explicitamente preservado, inspecione arquivos rastreados, não rastreados e ignorados relevantes; saia da worktree e use git worktree remove sem força. Se recusar, preserve e reporte. Delete somente branch local própria comprovadamente integrada e sem trabalho exclusivo, respeitando a estratégia de merge. Nunca force exclusão nem apague branches remotas automaticamente.
+
+Registre SHA integrado, resultado remoto, checks pós-integração quando exigidos e estado de limpeza. Se a etapa não foi executada, diga isso.

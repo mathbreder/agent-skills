@@ -1,6 +1,6 @@
 {
   "status": "development",
-  "description": "Disciplina de entrega: ondas com subagentes em worktrees, gates de validação, merge, issues e backlog.",
+  "description": "Orquestração de entregas em ondas, worktrees isoladas, validação rastreável e integração segura.",
   "category": "Developer Tools",
   "clients": {
     "codex": {

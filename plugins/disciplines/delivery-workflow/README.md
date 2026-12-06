@@ -1,30 +1,20 @@
 # Delivery Workflow
 
-Disciplina de entrega para repositórios Git: execução de atividades em ondas, com subagentes em worktrees isoladas, gates de validação antes do merge, integração com `--no-ff` e controle de issues.
+Orquestração de entregas em ondas, worktrees isoladas, validação rastreável e integração segura.
 
-## O que a skill cobre
+Plugin de disciplina para coordenar entregas por múltiplas atividades ou agentes. Não substitui políticas do projeto, revisão independente, ferramentas de Git ou validação de CI.
 
-- Worktrees em `.ai/worktrees/` e branches `feat/`, `fix/`, `docs/`.
-- Brief padronizado para subagentes e critérios do relatório.
-- Gate de validação com códigos de saída, antes e depois do merge.
-- Ciclo de vida das issues: rótulos, dependências reais, fechamento com critérios verificados.
-- Separação entre validação de código e validação manual em ambiente real.
+Consulte [a skill](skills/delivery-workflow/SKILL.md), [cenários de avaliação](skills/delivery-workflow/evals/scenarios.md), [versão](version.json) e [changelog](CHANGELOG.md).
 
-## Uso com o harness
+## Integrações e requisitos
 
-Se o ambiente tiver as skills `harness:*`, a skill indica quais delas podem cobrir o planejamento, a execução, a revisão e a release deste fluxo. O gate de validação e as regras de isolamento continuam valendo.
+- Git com worktrees e executor autorizado quando houver implementação local.
+- Para fluxo vinculado a issue/PR GitHub, instale github-workflow e use a reserva existente ou obtenha uma pelo seu protocolo. Se Supabase central estiver ativo, respeite suas reservas transacionais e indisponibilidade.
+- project-quality-devops é opcional para diagnóstico dos gates do projeto. Revisão independente e regras de merge continuam obrigatórias quando exigidas.
+- Subagentes são opcionais; sem eles, a execução é sequencial. Ferramentas de planejamento externas podem ajudar, mas não substituem os contratos de segurança, reserva e validação.
 
-## Requisitos
+## Limitações e status
 
-- Git com suporte a `git worktree` (verifique com `git worktree list`).
-- Projeto com comandos de validação definidos (typecheck, testes, build). A skill não assume ferramentas específicas.
+Candidato não publicado (0.1.0-dev). Não fornece um scheduler, banco, executor de testes ou automação de merge próprios. A skill orienta agentes conforme capacidades reais; não garante concorrência, execução ou aprovação de checks sem evidência.
 
-## Limitações
-
-- Não substitui as regras do projeto alvo, que prevalecem.
-- Não executa validação manual; apenas registra que ela está pendente.
-- Os comandos de publicação de issues e PRs dependem das ferramentas disponíveis no cliente.
-
-## Status
-
-Em desenvolvimento (`0.1.0-dev`). Ainda precisa de smoke test de instalação nos clientes Codex e Claude Code antes de ser publicado.
+A validação estrutural do marketplace não prova execução da skill. Antes de publicar, execute os comandos de validação do repositório, avalie os cenários e verifique instalação/descoberta real em Codex e Claude Code. Release e publicação exigem autorização.

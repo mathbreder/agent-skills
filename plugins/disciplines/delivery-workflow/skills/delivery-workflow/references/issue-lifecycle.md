@@ -1,36 +1,21 @@
-# Ciclo de vida das issues
+# Ciclo de vida de issues
 
-## Rótulos sugeridos
+Use a política e taxonomia do repositório. O estado operacional da fila não é o estado da issue. Em GitHub, reutilize o fluxo e a reserva do github-workflow; GitHub é a fonte de verdade dos efeitos remotos.
 
-| Rótulo | Quando usar |
-|---|---|
-| `implementacao-pendente` | Código ainda não foi mesclado |
-| `validacao-manual-pendente` | Código pronto, falta teste em ambiente real |
-| `bloqueio` | Depende de outra issue, de decisão ou de recurso externo |
-| `decisao-necessaria` | Depende de aprovação do responsável |
-| `v1` / `v2` | Escopo de versão |
+## Estados e rótulos
 
-Use rótulos existentes do repositório quando já cobrirem o caso. Crie novos apenas se a taxonomia precisar.
+Mapeie conceitos para labels existentes, quando autorizadas: implementação pendente, validação manual pendente, bloqueado, decisão necessária e versão. Não crie taxonomia alternativa nem altere labels de revisão para esconder pendências. Se faltar permissão, relate sem simular atualização.
 
-## Dependências
+## Dependências e divisão
 
-- Escreva dependências com números reais de issues. Evite siglas ambíguas sem número.
-- Separe dependência de implementação (bloqueia código) de dependência de validação manual (bloqueia só o fechamento).
-- Atualize o corpo da issue quando a dependência mudar; não deixe texto obsoleto apontando para trabalho já substituído.
+- Identifique dependências por issue real e tipo (implementação, validação, decisão ou recurso externo). Use vínculo nativo quando disponível; não invente números ou relações.
+- Detecte ciclos. Um bloqueio de validação pode impedir fechamento sem impedir implementação; um gate obrigatório pode impedir merge/release.
+- Divida atividades grandes em partes com aceite próprio, contratos claros, risco manejável e integração verificável. Preserve a rastreabilidade da issue principal e subissues; não duplique execução ou feche filhas não atendidas.
 
-## Fechamento
+## Aceite e fechamento
 
-Feche uma issue somente quando:
-
-1. Todos os critérios de aceite estão atendidos e verificados; ou
-2. O escopo foi reduzido por decisão registrada, com justificativa no comentário de fechamento.
-
-Código mesclado, sozinho, não basta. Épicos fecham depois que as filhas fecharem.
-
-## Divisão de atividades grandes
-
-Divida uma issue grande quando ela não couber em uma worktree com validação completa. Cada parte deve ter critérios próprios, dependências explícitas e, se possível, poder ser mesclada sem as outras.
-
-## Comentários
-
-Ao concluir uma atividade, comente com: hash da mesclagem, o que foi entregue, o que ficou pendente e o que não foi verificado.
+- Antes de propor fechamento, mantenha matriz de critérios com evidência observada, estado e pendências. Merge não prova aceite.
+- Quando o aceite exigir validação manual ainda não executada, use referência não fechante no PR (por exemplo, Refs #101) em vez de Closes/Fixes/Resolves, inclusive em mensagens de commit que possam disparar fechamento automático. Verifique vínculos existentes e não remova vínculos alheios sem autorização.
+- Alteração de escopo exige aprovação registrada e justificativa; todos os critérios remanescentes continuam exigindo evidência. Não transforme escopo reduzido em dispensa automática de aceite.
+- Feche somente quando critérios aplicáveis, incluindo validação manual obrigatória, estiverem verificados e o fechamento autorizado. Épicos exigem filhos concluídos ou explicitamente retirados do escopo por decisão autorizada, mais aceite integrado.
+- Registre PR/SHA integrado, evidência, pendências e próxima ação; confirme atualização remota antes de registrar efeitos na fila.
