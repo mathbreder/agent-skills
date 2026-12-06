@@ -1,6 +1,6 @@
 # Compatibilidade automatizada
 
-O workflow Marketplace validation executa em push na main, pull_request e workflow_dispatch.
+O workflow Marketplace validation executa diretamente em pull_request e workflow_dispatch; em push/dispatch da main, Marketplace Pages chama a mesma suíte via workflow_call antes do deploy. O workflow independente Workflow lint usa actionlint v1.7.7 para verificar YAML, schemas e expressões de Actions (sem os linters opcionais ShellCheck/Pyflakes).
 Cada combinação usa um runner separado, sem fail-fast: uma falha não cancela as demais.
 
 | Sistema | Python | Escopo |

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from scripts.create_plugin import create_plugin
-from scripts.generate_marketplace import CONFIG, DESCRIPTOR, generate, render
+from scripts.generate_marketplace import CONFIG, DESCRIPTOR, generate, render, validate_managed
 from scripts.validate_marketplace import CLAUDE, CODEX, Invalid, validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,6 +144,66 @@ class GenerationTests(unittest.TestCase):
         self.edit(plugin / DESCRIPTOR, status="development")
         generate(self.root)
         self.assertEqual(validate(self.root), 0)
+
+    def test_all_managed_validated_but_only_public_written(self):
+        self.plugin("ready")
+        draft = self.plugin("draft", publish=False)
+        self.assertEqual(validate_managed(self.root), 2)
+        generate(self.root)
+        self.assertEqual(validate(self.root), 1)
+        before = self.snapshot()
+        skill = draft / "skills/draft/SKILL.md"
+        skill.unlink()
+        with self.assertRaises(Invalid):
+            generate(self.root)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_development_manifest_mismatch_and_missing_client(self):
+        draft = self.plugin("draft", publish=False)
+        manifest = draft / ".claude-plugin/plugin.json"
+        self.edit(manifest, description="different")
+        with self.assertRaisesRegex(Invalid, "description differs"):
+            validate_managed(self.root)
+        manifest.unlink()
+        with self.assertRaisesRegex(Invalid, "missing or invalid path"):
+            validate_managed(self.root)
+
+    def test_development_references_are_checked(self):
+        draft = self.plugin("draft", publish=False)
+        skill = draft / "skills/draft/SKILL.md"
+        with skill.open("a", encoding="utf-8") as stream:
+            stream.write("\n[Missing](references/missing.md)\n")
+        with self.assertRaisesRegex(Invalid, "missing or invalid path"):
+            validate_managed(self.root)
+
+    def test_published_cannot_depend_on_development(self):
+        first = self.plugin("first")
+        self.plugin("second", publish=False)
+        skill = first / "skills/first/SKILL.md"
+        with skill.open("a", encoding="utf-8") as stream:
+            stream.write("\nRead \x60second:skills/second/SKILL.md\x60.\n")
+        self.assertEqual(validate_managed(self.root), 2)
+        with self.assertRaisesRegex(Invalid, "unknown referenced plugin"):
+            render(self.root)
+
+    def test_development_requires_declared_client(self):
+        draft = self.plugin("draft", publish=False)
+        self.edit(draft / DESCRIPTOR, clients={})
+        with self.assertRaisesRegex(Invalid, "at least one declared client"):
+            validate_managed(self.root)
+
+    def test_managed_plugin_missing_descriptor_is_rejected(self):
+        draft = self.plugin("draft", publish=False)
+        (draft / DESCRIPTOR).unlink()
+        with self.assertRaisesRegex(Invalid, "requires publication metadata"):
+            validate_managed(self.root)
+
+    def test_invalid_development_client_policy(self):
+        draft = self.plugin("draft", publish=False)
+        self.edit(draft / DESCRIPTOR, clients={"codex": {"policy": {
+            "installation": "INVALID", "authentication": "ON_INSTALL"}}})
+        with self.assertRaisesRegex(Invalid, "unsupported installation policy"):
+            validate_managed(self.root)
 
     def test_bad_metadata(self):
         plugin = self.plugin()

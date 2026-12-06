@@ -27,7 +27,7 @@ O CI testa build, cobertura do catálogo e links locais/GitHub contra o checkout
 
 ## GitHub Pages — configuração inicial
 
-O workflow **Marketplace Pages** em `.github/workflows/marketplace-pages.yml` valida e gera o artefato em PRs, push na main e execução manual. Somente push/dispatch da main podem carregar e publicar o artefato. O job de build tem leitura; o deploy recebe apenas pages: write e id-token: write, no ambiente github-pages. As ações são fixadas por SHA. O smoke de navegador usa Ubuntu 24.04. O deploy depende das validações do próprio workflow (não aguarda automaticamente a matriz paralela de Marketplace validation; mantenha seus checks obrigatórios na proteção da main).
+O workflow **Marketplace Pages** em `.github/workflows/marketplace-pages.yml` valida e gera o artefato em PRs, push na main e execução manual. Somente push/dispatch da main podem carregar e publicar o artefato. O job de build tem leitura; o deploy recebe apenas pages: write e id-token: write, no ambiente github-pages. As ações são fixadas por SHA. O smoke de navegador usa Ubuntu 24.04. O deploy exige o build, a suíte completa reutilizável de Marketplace validation (mesmo SHA), o actionlint e a confirmação de Pages habilitado com Source=GitHub Actions. Os PRs continuam validando sem publicar. Se a configuração de Pages estiver ausente ou inacessível, o preflight falha com orientação, sem mascarar o problema. Mantenha os checks obrigatórios da main.
 
 A primeira ativação requer um administrador:
 
@@ -36,7 +36,7 @@ A primeira ativação requer um administrador:
 3. Em Settings → Environments, proteja o ambiente github-pages para permitir somente main (e revisores se desejado). Mantenha as proteções da main; não amplie permissões globais do token.
 4. Em [Actions](https://github.com/mathbreder/agent-skills/actions), abra Marketplace Pages, Run workflow, escolha main e execute. Pushes posteriores na main disparam o workflow automaticamente. Se o primeiro push falhar por Pages ainda desabilitado, execute novamente depois da configuração.
 
-URL esperada, **ainda não confirmada**: https://mathbreder.github.io/agent-skills/. O link no README só deve ser tornado um link de site publicado após a primeira execução verificada. Não foi configurado domínio personalizado; o verificador rejeita outra origem ou redirecionamentos.
+URL pública: https://mathbreder.github.io/agent-skills/. A [execução inicial verificada](https://github.com/mathbreder/agent-skills/actions/runs/47692462065) confirmou cinco arquivos públicos no commit 13b76a48de5eba339213b4fc10d886bad3528f92. Não foi configurado domínio personalizado; o verificador rejeita outra origem ou redirecionamentos.
 
 ## Validação e publicação
 
@@ -51,4 +51,4 @@ O job de PR não envia artefato de Pages nem possui permissões de publicação.
 - Para rollback, reverta via PR a alteração problemática na main, rode a validação e faça merge. O workflow reconstruirá a versão restaurada. Não publique branch antiga, force-push ou reaproveite artefato expirado.
 - Consulte [documentação oficial de workflows do Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
-A ativação de Pages e a primeira publicação não podem ser confirmadas somente pelo código. Não configure domínio próprio ou serviço pago sem aprovação.
+A configuração administrativa não é alterada pelos workflows; acompanhe os logs de cada publicação. Não configure domínio próprio ou serviço pago sem aprovação.

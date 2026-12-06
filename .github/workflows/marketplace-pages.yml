@@ -14,6 +14,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  full-validation:
+    name: Complete marketplace validation
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/marketplace-validation.yml
+    permissions:
+      contents: read
+
+  workflow-lint:
+    name: Workflow lint before publication
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/workflow-lint.yml
+    permissions:
+      contents: read
+
+  pages-preflight:
+    name: Confirm GitHub Pages configuration
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    steps:
+      - name: Require enabled GitHub Actions Pages source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! build_type="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)"; then
+            echo "::error::Cannot read Pages configuration. Enable GitHub Pages with GitHub Actions as Source and check Pages permissions."
+            exit 1
+          fi
+          if [ "$build_type" != "workflow" ]; then
+            echo "::error::Pages Source must be GitHub Actions (build_type=workflow)."
+            exit 1
+          fi
+
   build:
     name: Validate and build Pages artifact
     runs-on: ubuntu-24.04
@@ -60,7 +95,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: build
+    needs: [build, full-validation, workflow-lint, pages-preflight]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
