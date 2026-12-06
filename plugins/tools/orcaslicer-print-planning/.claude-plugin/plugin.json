@@ -1,0 +1,5 @@
+{
+  "name": "orcaslicer-print-planning",
+  "version": "0.1.0-dev",
+  "description": "Planejamento de mesas de impressao 3D no OrcaSlicer via MCP e verificacao de paredes em chaveiros OpenSCAD"
+}

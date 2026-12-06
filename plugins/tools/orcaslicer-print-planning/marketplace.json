@@ -1,0 +1,14 @@
+{
+  "status": "development",
+  "description": "Planejamento de mesas de impressao 3D no OrcaSlicer via MCP e verificacao de paredes em chaveiros OpenSCAD",
+  "category": "Developer Tools",
+  "clients": {
+    "codex": {
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      }
+    },
+    "claude": {}
+  }
+}
