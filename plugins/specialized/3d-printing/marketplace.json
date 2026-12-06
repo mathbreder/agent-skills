@@ -1,6 +1,6 @@
 {
   "status": "development",
-  "description": "Geração paramétrica de STL com OpenSCAD e criação, inspeção e validação de 3MF com OrcaSlicer e Bambu Studio.",
+  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning.",
   "category": "Developer Tools",
   "clients": {
     "codex": {

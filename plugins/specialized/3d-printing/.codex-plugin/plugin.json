@@ -1,12 +1,12 @@
 {
   "name": "3d-printing",
   "version": "0.1.0-dev",
-  "description": "Geração paramétrica de STL com OpenSCAD e criação, inspeção e validação de 3MF com OrcaSlicer e Bambu Studio.",
+  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning.",
   "skills": "./skills/",
   "requires_local_executor": true,
   "interface": {
     "displayName": "3D Printing",
-    "shortDescription": "STL paramétrico e projetos 3MF",
+    "shortDescription": "3D modelling, print planning and 3MF validation",
     "category": "Developer Tools"
   }
 }

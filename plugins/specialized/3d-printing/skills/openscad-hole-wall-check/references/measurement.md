@@ -53,4 +53,4 @@ If changing diameter, record nominal mating dimension, desired clearance, previo
 - [OpenSCAD projection documentation](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/3D_to_2D_Projection)
 - [OpenSCAD command-line manual](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Using_OpenSCAD_in_a_command_line_environment)
 
-This skill contains analysis instructions, not a bundled SVG-processing executable. Use the available verified tooling or implement a scoped parser with fixtures before automating measurements. If the separate 3d-printing plugin is installed, its openscad-stl skill can assist with typed parameters and STL validation; it does not measure bore walls.
+This skill contains analysis instructions, not a bundled SVG-processing executable. Use the available verified tooling or implement a scoped parser with fixtures before automating measurements. The sibling [openscad-stl skill](../../openscad-stl/SKILL.md) provides typed parameter rendering and STL validation; it does not measure bore walls.

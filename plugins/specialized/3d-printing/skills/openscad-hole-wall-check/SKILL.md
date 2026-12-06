@@ -27,7 +27,7 @@ Make bore diameter an explicit parameter when the source supports it. Use typed 
 
 For personalized models that derive clipping limits from geometry, a two-pass render can measure the untrimmed bounds before setting final clipping parameters. Do this only if the template actually defines those parameters and the first pass does not change the geometry being measured. Validate final dimensions and hole length independently; do not assume bounding-box extrema are valid hole endpoints.
 
-Generate STLs in a new output directory from the same approved source/parameters. Preserve Unicode names, original files and dependencies; validate exit status, nonempty meshes, dimensions, topology and intended hole geometry. Use a representative physical fit/strength test before claiming production suitability, then regenerate the approved batch.
+Use [openscad-stl](../openscad-stl/SKILL.md) and the shared renderer for typed parameters and mesh checks. These do not replace bore-wall measurements. Generate STLs in a new output directory from the same approved source/parameters. Preserve Unicode names, original files and dependencies; validate exit status, nonempty meshes, dimensions, topology and intended hole geometry. Use a representative physical fit/strength test before claiming production suitability, then regenerate the approved batch.
 
 ## Deliverable
 

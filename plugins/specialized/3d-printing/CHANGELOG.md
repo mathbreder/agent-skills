@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Consolidated the two English-language skills from PR #23 into this plugin: orcaslicer-print-planning for end-to-end production layouts and openscad-hole-wall-check for directional wall diagnosis and local repair. Preserved operation recipes, measurement references and behavioral acceptance scenarios; no live validation of these new workflows yet.
+
+- Suite de integração OpenSCAD real com fixtures sintéticas, parâmetros, texto Unicode, include relativo, falhas em lote e conversão para ambos os backends 3MF; job dedicado Ubuntu 24.04.
+
 - Backend Core opcional lib3mf 2.5.0, leitura estrita nativa e verificação independente de identidade e posicionamento. Testes reais da biblioteca na matriz; não equivale a validar um fatiador instalado.
 
 ## [0.1.0-dev] - candidate

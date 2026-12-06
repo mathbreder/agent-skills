@@ -7,6 +7,8 @@ description: "Plan, reorganize and verify multi-plate print jobs in OrcaSlicer u
 
 Use this skill for an end-to-end production layout, including batches of repeated or personalized parts. Do not assume a printer, model family, order structure or material.
 
+Start with [orca-mcp](../orca-mcp/SKILL.md) for connection and job handling. Use [orca-scene](../orca-scene/SKILL.md), [orca-multicolor](../orca-multicolor/SKILL.md) and [orca-slicing](../orca-slicing/SKILL.md) for domain-specific operations. This skill coordinates those steps into an end-to-end production plan.
+
 ## Before changing anything
 
 - Discover the live MCP tools and schemas (tool names and argument formats vary by build/client). Read app_state, plate_list, detailed object_list and filament_list. Record the executable/build if available, current printer/nozzle, bed shape and height, plate origins, locked plates, active project, unsaved changes, modified presets, running jobs and dialogs.
