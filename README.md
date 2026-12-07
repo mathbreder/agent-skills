@@ -11,7 +11,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 
 ## Site de descoberta
 
-Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. A URL pública ainda precisa ser confirmada.
+Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. Site publicado: [Agent Skills Marketplace](https://mathbreder.github.io/agent-skills/).
 
 ## Instalação
 
@@ -45,7 +45,7 @@ Ele cria um plugin candidato com manifestos, metadados de publicação, README, 
 
 ## Geração dos catálogos
 
-Os catálogos são arquivos gerados. A fonte de publicação é `marketplace/config.json` (cabeçalhos) e `plugins/<categoria>/<nome>/marketplace.json` (status, descrição, categoria e opções por cliente). Nome e caminho são derivados do diretório. Somente status `published` é publicado; ausência de metadados ou status `development` exclui o plugin. Os manifestos dos clientes precisam concordar com os metadados. Plugins de cliente único são permitidos; referências entre plugins são verificadas por cliente.
+Os catálogos são arquivos gerados. A fonte de publicação é `marketplace/config.json` (cabeçalhos) e `plugins/<categoria>/<nome>/marketplace.json` (status, descrição, categoria e opções por cliente). Nome e caminho são derivados do diretório. Somente status `published` é publicado. Plugins em `development` são validados em memória, mas não entram no catálogo. Diretórios não gerenciados ficam de fora; plugins com manifestos ou version.json precisam de metadados e ao menos um cliente declarado. Os manifestos dos clientes precisam concordar com os metadados. Plugins de cliente único são permitidos; referências entre plugins são verificadas por cliente.
 
 ```bash
 python -m pip install -r scripts/requirements-validation.txt
@@ -86,6 +86,6 @@ python -B scripts/validate_marketplace.py
 python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v
 ```
 
-Os seis checks **Validate manifests and catalogs (SO, Python)** (workflow Marketplace validation), em Windows, Linux e macOS com Python 3.10 e 3.13, rodam em PRs, push na main e execução manual. Falhas retornam código não zero, com arquivo ou campo identificado; não executa scripts de plugins nem usa credenciais de serviços. A proteção obrigatória da branch deve ser configurada por administrador, se autorizada.
+Os seis checks **Validate manifests and catalogs (SO, Python)** (workflow Marketplace validation), em Windows, Linux e macOS com Python 3.10 e 3.13, rodam em PRs e execução manual; push/dispatch da main executa a mesma suíte reutilizável como requisito para o deploy. O workflow independente Workflow lint verifica a sintaxe de todos os workflows com actionlint. Falhas retornam código não zero, com arquivo ou campo identificado; não executa scripts de plugins nem usa credenciais de serviços. A proteção obrigatória da branch deve ser configurada por administrador, se autorizada.
 
 O validador aplica o contrato local atual: fontes locais sob `plugins/`, nomes únicos, versões SemVer, coerência entre os dois catálogos e manifestos, entrypoints `SKILL.md` com frontmatter YAML e caminhos declarados de componentes suportados. Referências em links Markdown relativos e caminhos em código inline com prefixos `references/`, `scripts/`, `evals/`, `integrations/`, `skills/` ou `../` devem existir dentro do plugin. Para dependências explícitas entre plugins publicados, use `nome-do-plugin:caminho/relativo` com esses prefixos (ex.: `github-workflow:references/queue-policy.md`). Não verifica URLs externas, comandos executáveis em configurações, semântica completa dos schemas dos clientes ou instalação real. Consulte a [matriz de compatibilidade](docs/compatibility.md) para escopo, exceções e execução local. A estrutura legada não faz parte do catálogo validado.

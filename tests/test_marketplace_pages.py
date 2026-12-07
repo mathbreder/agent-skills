@@ -90,17 +90,28 @@ class PagesTests(unittest.TestCase):
         self.assertIn("workflow_dispatch", config["on"])
         jobs = config["jobs"]
         deploy = jobs["deploy"]
-        self.assertEqual(deploy["needs"], "build")
+        self.assertEqual(deploy["needs"], ["build", "full-validation", "workflow-lint", "pages-preflight"])
         self.assertEqual(deploy["environment"]["name"], "github-pages")
         self.assertEqual(deploy["permissions"], {"pages": "write", "id-token": "write"})
         self.assertEqual(jobs["verify"]["needs"], ["build", "deploy"])
         guard = "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"
         self.assertEqual(deploy["if"], guard)
+        for name, target in (("full-validation", "marketplace-validation.yml"),
+                             ("workflow-lint", "workflow-lint.yml")):
+            self.assertEqual(jobs[name]["uses"], "./.github/workflows/" + target)
+            self.assertEqual(jobs[name]["permissions"], {"contents": "read"})
+            self.assertEqual(jobs[name]["if"], guard)
+            called = yaml.load((ROOT / ".github/workflows" / target).read_text(encoding="utf-8"),
+                               Loader=yaml.BaseLoader)
+            self.assertIn("workflow_call", called["on"])
+            self.assertIn("pull_request", called["on"])
+        self.assertEqual(jobs["pages-preflight"]["if"], guard)
+        self.assertEqual(jobs["pages-preflight"]["permissions"], {"pages": "read"})
         upload = next(s for s in jobs["build"]["steps"] if "upload-pages-artifact" in s.get("uses", ""))
         self.assertEqual(upload["if"], guard)
         self.assertEqual(upload["with"]["path"], "$" + "{{ runner.temp }}/marketplace-pages")
         for job in jobs.values():
-            for step in job["steps"]:
+            for step in job.get("steps", []):
                 if "uses" in step:
                     self.assertRegex(step["uses"], r"@[a-f0-9]{40}$")
 

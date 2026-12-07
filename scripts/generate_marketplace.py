@@ -35,7 +35,7 @@ def headers(root):
     return data
 
 
-def discover(root):
+def discover(root, *, include_development=False):
     plugins = ordinary_dir(root / "plugins", root)
     seen = set()
     for category in sorted(plugins.iterdir()):
@@ -56,7 +56,11 @@ def discover(root):
             seen.add(identifier)
             path = plugin / DESCRIPTOR
             if not path.exists() and not path.is_symlink():
-                continue  # No explicit publication metadata means unpublished.
+                if include_development:
+                    require(not any((plugin / marker).exists() or (plugin / marker).is_symlink()
+                                    for marker in ("version.json", ".codex-plugin", ".claude-plugin")),
+                            path, "managed plugin requires publication metadata")
+                continue  # Unmanaged directories are not catalog entries.
             data = read_under(plugin, DESCRIPTOR, plugin, path)
             require(set(data) == {"status", "description", "category", "clients"}, path,
                     "expected status, description, category and clients")
@@ -65,23 +69,21 @@ def discover(root):
             label = nonempty(data["category"], f"{path}.category")
             clients = mapping(data["clients"], f"{path}.clients")
             require(set(clients) <= set(CLIENTS), path, "unknown client")
-            require(data["status"] != "published" or bool(clients), path,
-                    "published plugin requires at least one client")
+            require(bool(clients), path, "managed plugin requires at least one declared client")
             for client, options in clients.items():
                 options = mapping(options, f"{path}.clients.{client}")
                 require(not RESERVED.intersection(options), path,
                         "client options cannot override shared metadata or source")
                 if client == "codex":
                     require("policy" in options, path, "Codex publication requires policy")
-            if data["status"] == "published":
+            if include_development or data["status"] == "published":
                 yield identifier, plugin, description, label, clients
 
 
-def render(root):
-    root = Path(root).resolve()
+def catalog_data(root, *, include_development=False):
     config = headers(root)
     entries = {client: [] for client in CLIENTS}
-    for identifier, plugin, description, label, clients in sorted(discover(root)):
+    for identifier, plugin, description, label, clients in sorted(discover(root, include_development=include_development)):
         source = "./" + plugin.relative_to(root).as_posix()
         for client, options in clients.items():
             entry = {"name": identifier}
@@ -101,6 +103,23 @@ def render(root):
             entries[client].append(entry)
     codex = dict(config["codex"], plugins=entries["codex"])
     claude = dict(config["claude"], plugins=entries["claude"])
+    return codex, claude
+
+
+def validate_managed(root):
+    """Validate all declared clients, including unpublished development plugins.
+
+    The in-memory catalog is never written or exposed. Published dependencies
+    are independently checked against only the public catalog in render().
+    """
+    root = Path(root).resolve()
+    return validate_catalogs(root, *catalog_data(root, include_development=True))
+
+
+def render(root):
+    root = Path(root).resolve()
+    validate_managed(root)
+    codex, claude = catalog_data(root)
     validate_catalogs(root, codex, claude)
     return {CODEX: encode(codex), CLAUDE: encode(claude)}
 

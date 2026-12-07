@@ -7,6 +7,7 @@
 - Categorias iniciais: `tools`, `disciplines`, `specialized`. Outras categorias podem ser criadas quando fizerem sentido.
 - A categoria do catálogo é um rótulo independente da categoria de diretório; o padrão atual é `Developer Tools`. Defina em `marketplace.json` do plugin e mantenha o manifesto Codex coerente.
 - A versão vem de `version.json`; sincronize os manifestos Codex e Claude Code e siga a [política de versionamento](plugin-versioning.md). Os manifestos devem concordar em nome, descrição e versão. Cada skill tem seu próprio diretório com `SKILL.md`, nome igual ao diretório e descrição no frontmatter.
+- Todo plugin gerenciado deve declarar ao menos um cliente, mesmo em development. A geração valida em memória os manifestos e skills de todos os clientes declarados; apenas plugins published entram nos catálogos e no site. Dependências de plugins publicados continuam exigindo que o destino esteja publicado para o mesmo cliente.
 - Novos plugins começam em `0.1.0-dev`, com changelog Unreleased e documentação de requisitos, limitações e testes.
 
 ## Criar
