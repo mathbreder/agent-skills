@@ -21,13 +21,15 @@ Clone este repositório e abra-o em um cliente Codex compatível com marketplace
 
 ### Claude Code
 
+O identificador de instalação é `mathbreder-skills` (também usado pelo catálogo Codex); o repositório e o site continuam com o nome Agent Skills. `agent-skills` é reservado pela Anthropic, inclusive para catálogos locais. Se uma instalação anterior existir, preserve configurações e dados antes de migrar para o novo identificador; não remova automaticamente o catálogo antigo.
+
 ```text
 /plugin marketplace add mathbreder/agent-skills
-/plugin install github-workflow@agent-skills
-/plugin install project-quality-devops@agent-skills
+/plugin install github-workflow@mathbreder-skills
+/plugin install project-quality-devops@mathbreder-skills
 ```
 
-A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real.
+A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` permanece em desenvolvimento e não aparece no catálogo publicado. Para testá-lo em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
 
 ## Organização
 

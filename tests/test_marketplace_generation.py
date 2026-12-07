@@ -114,6 +114,19 @@ class GenerationTests(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "cannot override"):
             render(self.root)
 
+    def test_reserved_marketplace_header_preserves_outputs(self):
+        self.plugin()
+        generate(self.root)
+        before = self.snapshot()
+        config_path = self.root / CONFIG
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        for client in ("codex", "claude"):
+            config[client]["name"] = "agent-skills"
+        self.write(config_path, config)
+        with self.assertRaisesRegex(Invalid, "reserved Claude marketplace name"):
+            generate(self.root)
+        self.assertEqual(self.snapshot(), before)
+
     def test_stale_check_does_not_write(self):
         self.plugin()
         generate(self.root)

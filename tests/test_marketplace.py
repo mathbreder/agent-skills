@@ -110,6 +110,21 @@ class MarketplaceTests(unittest.TestCase):
         self.edit(CLAUDE, lambda d: d.update(name="other"))
         self.fails("marketplace names differ")
 
+    def test_reserved_claude_marketplace_name(self):
+        for identifier in ("agent-skills", "claude-plugins-official",
+                           "claude-plugin-directory", "inline", "constructor",
+                           "claudeai-example"):
+            with self.subTest(identifier=identifier):
+                # Both catalogs agree, so equality alone cannot catch this.
+                for path in (CODEX, CLAUDE):
+                    self.edit(path, lambda d: d.update(name=identifier))
+                self.fails("reserved Claude marketplace name")
+
+    def test_custom_marketplace_name(self):
+        for path in (CODEX, CLAUDE):
+            self.edit(path, lambda d: d.update(name="mathbreder-skills"))
+        self.assertEqual(validate(self.root), 1)
+
     def test_category_mismatch(self):
         self.edit(CLAUDE, lambda d: d["plugins"][0].update(category="Other"))
         self.fails("categories differ")
