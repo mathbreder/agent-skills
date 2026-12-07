@@ -34,6 +34,8 @@ python -B -m unittest discover -s plugins/specialized/3d-printing/tests -v
 ```
 A dedicated Ubuntu 24.04 job runs the real OpenSCAD integration suite and the optional native lib3mf writer. See the [OpenSCAD usage and local acceptance](skills/openscad-stl/references/usage.md). Native OpenSCAD on Windows/macOS and live slicer/MCP validation remain separate acceptance tasks.
 
+STL and 3MF inspection enforce documented input, XML and component-expansion limits. See [parser resource limits and trust boundary](skills/generate-3mf/references/sources.md#parser-resource-limits-and-trust-boundary); these checks are not a security sandbox.
+
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
 
 For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.

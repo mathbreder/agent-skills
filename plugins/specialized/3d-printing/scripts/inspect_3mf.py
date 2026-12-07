@@ -1,32 +1,166 @@
-"""Inspect core/production model resources and slicer plate metadata without extraction."""
+"""Bounded Core/Production 3MF inspection, without extracting or executing content."""
 import argparse
 import collections
 import json
 import math
 import posixpath
+import re
+import stat
 import sys
+import unicodedata
 import zipfile
-from pathlib import PurePosixPath
+from pathlib import Path
+from urllib.parse import unquote
 from xml.etree import ElementTree as ET
+from xml.parsers import expat
 
 CORE = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
 PROD = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}"
 REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 MODEL_REL = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
+MAX_ARCHIVE = 512 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
+MAX_MEMBER = 256 * 1024 * 1024
+MAX_MEMBERS = 4096
+MAX_XML = 64 * 1024 * 1024
+MAX_XML_ELEMENTS = 2_000_000  # across all parsed XML members
+MAX_XML_DEPTH = 64
+MAX_ATTRIBUTES = 64
+MAX_MODELS = 256
+MAX_OBJECTS = 50_000
+MAX_VERTICES = 1_500_000
+MAX_TRIANGLES = 1_000_000
+MAX_COMPONENTS = 100_000
+MAX_COMPONENT_DEPTH = 64
+MAX_EXPANDED_TRIANGLES = 10_000_000  # per resource AND all build items
+MAX_BUILD_ITEMS = 10_000
+MAX_PLATES = 1024
+MAX_PLATE_INSTANCES = 50_000
+ID = re.compile(r"[0-9]{1,10}\Z")
+BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
 
 
-def parse(archive, member):
-    data = archive.read(member)
-    if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
-        raise ValueError("DTD/entity declarations not supported")
+class Budget:
+    def __init__(self):
+        self.counts = collections.Counter()
+
+    def add(self, kind, limit, amount=1):
+        self.counts[kind] += amount
+        if self.counts[kind] > limit:
+            raise ValueError(f"{kind} limit exceeded")
+
+
+def reject_dtd(*_args):
+    raise ValueError("DTD/entity declarations not supported")
+
+
+def parse(archive, member, budget):
+    # A bounded, encoding-aware Expat preflight rejects DTDs before processing
+    # their internal/external subsets. No textual byte-pattern bypass via UTF-16.
+    info = archive.getinfo(member)
+    if info.file_size > MAX_XML:
+        raise ValueError("XML member size limit exceeded")
+    with archive.open(info) as stream:
+        data = stream.read(MAX_XML + 1)
+    if len(data) > MAX_XML or len(data) != info.file_size:
+        raise ValueError("XML member size limit exceeded or size mismatch")
+    parser = expat.ParserCreate()
+    depth = 0
+
+    def start(_name, attributes):
+        nonlocal depth
+        depth += 1
+        if depth > MAX_XML_DEPTH:
+            raise ValueError("XML depth limit exceeded")
+        if len(attributes) > MAX_ATTRIBUTES:
+            raise ValueError("XML attribute limit exceeded")
+        budget.add("XML element", MAX_XML_ELEMENTS)
+
+    def end(_name):
+        nonlocal depth
+        depth -= 1
+
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    parser.StartDoctypeDeclHandler = reject_dtd
+    parser.EntityDeclHandler = reject_dtd
+    parser.ExternalEntityRefHandler = reject_dtd
+    parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
+    try:
+        parser.Parse(data, True)
+    except expat.ExpatError as exc:
+        raise ValueError(f"invalid or unsupported XML in {member}: {exc}") from exc
     return ET.fromstring(data)
 
 
-def member_path(raw, current=""):
-    if not raw or "\\" in raw or ":" in raw or ".." in PurePosixPath(raw).parts:
+def safe_segments(raw, *, directory=False):
+    """Check literal and decoded URI path segments; do not alias or extract names."""
+    if not isinstance(raw, str) or not raw or len(raw) > 1024 or BAD_ESCAPE.search(raw):
         raise ValueError("unsafe package relationship path")
-    return raw.lstrip("/") if raw.startswith("/") else posixpath.join(posixpath.dirname(current), raw)
+    value = raw[:-1] if directory and raw.endswith("/") else raw
+    segments = value.split("/")
+    for part in segments:
+        try:
+            decoded = unquote(part, errors="strict")
+        except UnicodeError as exc:
+            raise ValueError("unsafe package relationship path") from exc
+        for candidate in (part, decoded):
+            if (not candidate or candidate in (".", "..")
+                    or any(char in candidate for char in "\\/:?#")
+                    or any(unicodedata.category(char) == "Cc" for char in candidate)):
+                raise ValueError("unsafe package relationship path")
+        # Reject encoded percent to avoid double-decoding ambiguity.
+        if "%" in decoded:
+            raise ValueError("unsafe package relationship path")
+    return value
+
+
+def member_path(raw, current=""):
+    if not isinstance(raw, str) or not raw:
+        raise ValueError("unsafe package relationship path")
+    absolute = raw.startswith("/")
+    relative = safe_segments(raw[1:] if absolute else raw)
+    return relative if absolute else posixpath.join(posixpath.dirname(current), relative)
+
+
+def archive_members(archive):
+    infos = archive.infolist()
+    if len(infos) > MAX_MEMBERS:
+        raise ValueError("archive member count limit exceeded")
+    names, aliases = set(), set()
+    total = 0
+    for info in infos:
+        name = info.filename
+        if info.orig_filename != name:
+            raise ValueError("unsafe archive member")
+        canonical = safe_segments(name, directory=info.is_dir())
+        alias = unicodedata.normalize("NFC", unquote(canonical)).casefold()
+        if name in names or alias in aliases:
+            raise ValueError("duplicate or ambiguous archive entries")
+        names.add(name)
+        aliases.add(alias)
+        mode = (info.external_attr >> 16) & 0xFFFF
+        kind = stat.S_IFMT(mode) if info.create_system == 3 else 0
+        if (kind not in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG)
+                or (info.is_dir() and info.file_size != 0)
+                or info.flag_bits & 1
+                or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+            raise ValueError("unsupported archive member type, encryption or compression")
+        if info.file_size > MAX_MEMBER:
+            raise ValueError("archive member size limit exceeded")
+        total += info.file_size
+        if total > MAX_TOTAL:
+            raise ValueError("archive size limit exceeded")
+    return names
+
+
+def object_id(raw):
+    if not isinstance(raw, str) or not ID.fullmatch(raw):
+        raise ValueError("invalid object id or reference")
+    value = int(raw)
+    if not 1 <= value <= 0xFFFFFFFF:
+        raise ValueError("invalid object id or reference")
+    return str(value)
 
 
 def transform(node):
@@ -39,70 +173,134 @@ def transform(node):
     return numbers
 
 
+def mesh_data(mesh, budget):
+    from mesh import bounds, checked_triangle
+    vertices = []
+    for vertex in mesh.iterfind(CORE+"vertices/"+CORE+"vertex"):
+        budget.add("vertex", MAX_VERTICES)
+        try:
+            coords = tuple(float(vertex.get(k)) for k in ("x", "y", "z"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid mesh vertex") from exc
+        if not all(map(math.isfinite, coords)):
+            raise ValueError("non-finite mesh vertex")
+        vertices.append(coords)
+    count = 0
+    for triangle in mesh.iterfind(CORE+"triangles/"+CORE+"triangle"):
+        budget.add("triangle", MAX_TRIANGLES)
+        try:
+            face = tuple(int(triangle.get(k)) for k in ("v1", "v2", "v3"))
+        except (ValueError, TypeError) as exc:
+            raise ValueError("invalid triangle indices") from exc
+        if len(set(face)) != 3 or any(i < 0 or i >= len(vertices) for i in face):
+            raise ValueError("invalid triangle indices")
+        checked_triangle(tuple(vertices[i] for i in face))
+        count += 1
+    if not vertices or not count:
+        raise ValueError("empty mesh")
+    return count, bounds(vertices)
+
+
+def resolve_resources(resources):
+    """Memoize count and longest depth; preserve repeated component multiplicity."""
+    cache, active = {}, set()
+
+    def visit(key, depth=1):
+        if depth > MAX_COMPONENT_DEPTH:
+            raise ValueError("component depth limit exceeded")
+        if key in active or key not in resources:
+            raise ValueError("cyclic or missing object/component reference")
+        if key in cache:
+            count, height = cache[key]
+            if depth + height - 1 > MAX_COMPONENT_DEPTH:
+                raise ValueError("component depth limit exceeded")
+            return count, height
+        active.add(key)
+        obj = resources[key]
+        count, height = obj["triangles"], 1
+        for child in obj["components"]:
+            child_count, child_height = visit(child, depth + 1)
+            count += child_count
+            if count > MAX_EXPANDED_TRIANGLES:
+                raise ValueError("expanded triangle limit exceeded")
+            height = max(height, child_height + 1)
+        if count > MAX_EXPANDED_TRIANGLES:
+            raise ValueError("expanded triangle limit exceeded")
+        active.remove(key)
+        cache[key] = count, height
+        return count, height
+
+    for key in resources:
+        visit(key)
+    return {key: result[0] for key, result in cache.items()}
+
+
 def inspect(path):
+    path = Path(path)
+    info = path.stat()
+    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_ARCHIVE:
+        raise ValueError("archive must be a regular file within compressed size limit")
+    budget = Budget()
     with zipfile.ZipFile(path) as archive:
-        infos = archive.infolist()
-        names = [i.filename for i in infos]
-        if len(set(names)) != len(names) or sum(i.file_size for i in infos) > MAX_TOTAL:
-            raise ValueError("duplicate entries or archive size limit exceeded")
-        if any(member_path(n) != n for n in names):
-            raise ValueError("unsafe archive member")
-        parse(archive, "[Content_Types].xml")
-        relationships = parse(archive, "_rels/.rels")
+        names = archive_members(archive)
+        parse(archive, "[Content_Types].xml", budget)
+        relationships = parse(archive, "_rels/.rels", budget)
         roots = [member_path(r.get("Target")) for r in relationships.findall(REL+"Relationship")
                  if r.get("Type") == MODEL_REL and r.get("TargetMode") != "External"]
         if len(roots) != 1:
             raise ValueError("expected exactly one root model relationship")
         root = roots[0]
+        parts = sorted(n for n in names if n.endswith(".model"))
+        if root not in parts:
+            raise ValueError("missing root model member")
+        if len(parts) > MAX_MODELS:
+            raise ValueError("model member count limit exceeded")
         resources = {}
-        models = {}
-        for part in sorted(n for n in names if n.endswith(".model")):
-            doc = parse(archive, part)
+        build = None
+        unit = None
+        for part in parts:
+            doc = parse(archive, part, budget)
             if doc.tag != CORE+"model":
                 raise ValueError(f"unsupported model namespace: {part}")
-            models[part] = doc
-            for obj in doc.findall(CORE+"resources/"+CORE+"object"):
-                oid = obj.get("id")
-                key = (part, oid)
-                if not oid or not oid.isdigit() or int(oid) <= 0 or key in resources:
+            if part == root:
+                unit = doc.get("unit", "millimeter")
+                build = doc.find(CORE+"build")
+            for obj in doc.iterfind(CORE+"resources/"+CORE+"object"):
+                budget.add("object", MAX_OBJECTS)
+                key = (part, object_id(obj.get("id")))
+                if key in resources:
                     raise ValueError("invalid or duplicate object id")
-                mesh, components = obj.find(CORE+"mesh"), obj.find(CORE+"components")
-                if (mesh is None) == (components is None):
+                meshes, components = obj.findall(CORE+"mesh"), obj.findall(CORE+"components")
+                if len(meshes) + len(components) != 1:
                     raise ValueError("expected mesh or components")
                 data = {"name": obj.get("name"), "triangles": 0, "bounds": None, "components": []}
-                if mesh is not None:
-                    vertices = [tuple(float(v.get(k)) for k in ("x","y","z"))
-                                for v in mesh.findall(CORE+"vertices/"+CORE+"vertex")]
-                    faces = [tuple(int(t.get(k)) for k in ("v1","v2","v3"))
-                             for t in mesh.findall(CORE+"triangles/"+CORE+"triangle")]
-                    if not vertices or not faces or any(not all(map(math.isfinite,v)) for v in vertices):
-                        raise ValueError("empty or non-finite mesh")
-                    if any(len(set(f)) != 3 or any(i < 0 or i >= len(vertices) for i in f) for f in faces):
-                        raise ValueError("invalid triangle indices")
-                    from mesh import bounds, checked_triangle
-                    for f in faces:
-                        checked_triangle(tuple(vertices[i] for i in f))
-                    data.update(triangles=len(faces), bounds=bounds(vertices))
+                if meshes:
+                    data["triangles"], data["bounds"] = mesh_data(meshes[0], budget)
                 else:
-                    for c in components.findall(CORE+"component"):
-                        target = member_path(c.get(PROD+"path"), part) if c.get(PROD+"path") else part
-                        data["components"].append((target, c.get("objectid")))
-                        transform(c)
+                    for component in components[0].iterfind(CORE+"component"):
+                        budget.add("component", MAX_COMPONENTS)
+                        raw = component.get(PROD+"path")
+                        target = member_path(raw, part) if raw is not None else part
+                        data["components"].append((target, object_id(component.get("objectid"))))
+                        transform(component)
                     if not data["components"]:
                         raise ValueError("empty component object")
                 resources[key] = data
-        def visit(key, stack=()):
-            if key in stack or key not in resources:
-                raise ValueError("cyclic or missing object/component reference")
-            obj = resources[key]
-            return obj["triangles"] + sum(visit(child, stack+(key,)) for child in obj["components"])
-        for key in resources:
-            visit(key)
+            # Retain only the root build subtree, not each complete model DOM.
+            del doc
+        counts = resolve_resources(resources)
         items = []
-        for item in models[root].findall(CORE+"build/"+CORE+"item"):
-            target = member_path(item.get(PROD+"path"), root) if item.get(PROD+"path") else root
-            key = (target, item.get("objectid"))
-            triangles = visit(key)
+        if build is None:
+            raise ValueError("no build items")
+        for item in build.iterfind(CORE+"item"):
+            budget.add("build item", MAX_BUILD_ITEMS)
+            raw = item.get(PROD+"path")
+            target = member_path(raw, root) if raw is not None else root
+            key = (target, object_id(item.get("objectid")))
+            if key not in counts:
+                raise ValueError("cyclic or missing object/component reference")
+            triangles = counts[key]
+            budget.add("expanded build triangle", MAX_EXPANDED_TRIANGLES, triangles)
             obj = resources[key]
             items.append({"id": key[1], "part": key[0], "name": obj["name"] or key[1],
                           "triangles": triangles, "local_bounds": obj["bounds"], "transform": transform(item)})
@@ -110,19 +308,20 @@ def inspect(path):
             raise ValueError("no build items")
         plates = []
         if "Metadata/model_settings.config" in names:
-            settings = parse(archive, "Metadata/model_settings.config")
-            for plate in settings.findall("plate"):
+            settings = parse(archive, "Metadata/model_settings.config", budget)
+            for plate in settings.iterfind("plate"):
+                budget.add("plate", MAX_PLATES)
                 meta = {m.get("key"): m.get("value") for m in plate.findall("metadata")}
                 instances = []
-                for instance in plate.findall("model_instance"):
+                for instance in plate.iterfind("model_instance"):
+                    budget.add("plate instance", MAX_PLATE_INSTANCES)
                     values = {m.get("key"): m.get("value") for m in instance.findall("metadata")}
                     instances.append({"object_id": values.get("object_id"), "instance_id": values.get("instance_id")})
                 plates.append({"id": meta.get("plater_id"), "name": meta.get("plater_name"), "print_sequence": meta.get("print_sequence"), "instances": instances})
-        # This is file metadata, not proof of slicer placement or successful slicing.
-        return {"unit": models[root].get("unit", "millimeter"), "items": items,
+        # File metadata is not proof of slicer placement or successful slicing.
+        return {"unit": unit, "items": items,
                 "plates_metadata": plates, "has_project_settings": "Metadata/project_settings.config" in names,
                 "gcode_entries": sorted(n for n in names if n.lower().endswith(".gcode"))}
-
 
 def compare(first, second):
     a, b = inspect(first), inspect(second)

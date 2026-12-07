@@ -1,10 +1,15 @@
 """Small, dependency-free STL reader and geometric checks (millimetres assumed)."""
+import io
 import math
+import stat
 import re
 import struct
 from pathlib import Path
 
 MAX_BYTES = 256 * 1024 * 1024
+MAX_TRIANGLES = 500_000
+MAX_BATCH_TRIANGLES = 1_000_000
+MAX_LINE = 4096
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 VERTEX = re.compile(r"vertex\s+(" + NUMBER + r")\s+(" + NUMBER + r")\s+(" + NUMBER + r")", re.I)
 
@@ -20,33 +25,59 @@ def checked_triangle(triangle):
     return tuple(tuple(v) for v in triangle)
 
 
+def ascii_lines(data):
+    """Read bounded nonempty lines without building an unbounded line list."""
+    with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline=None) as stream:
+        while True:
+            line = stream.readline(MAX_LINE + 1)
+            if not line:
+                break
+            if len(line) > MAX_LINE:
+                raise ValueError("ASCII STL line limit exceeded")
+            if line.strip():
+                yield line.strip()
+
+
 def read_stl(path):
     path = Path(path)
-    if path.stat().st_size > MAX_BYTES:
+    info = path.stat()
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("STL must be a regular file")
+    if info.st_size > MAX_BYTES:
         raise ValueError("STL exceeds size limit")
-    data = path.read_bytes()
+    with path.open("rb") as stream:
+        data = stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("STL exceeds size limit")
     triangles = []
     if len(data) >= 84 and 84 + 50 * struct.unpack_from("<I", data, 80)[0] == len(data):
+        count = struct.unpack_from("<I", data, 80)[0]
+        if count > MAX_TRIANGLES:
+            raise ValueError("STL triangle limit exceeded")
         for offset in range(84, len(data), 50):
             v = struct.unpack_from("<12f", data, offset)
             triangles.append(checked_triangle((v[3:6], v[6:9], v[9:12])))
     else:
-        text = data.decode("utf-8-sig", errors="strict")
-        lines = [line.strip() for line in text.splitlines() if line.strip()]
-        if not lines or not lines[0].lower().startswith("solid") or not lines[-1].lower().startswith("endsolid"):
+        lines = iter(ascii_lines(data))
+        if not next(lines, "").lower().startswith("solid"):
             raise ValueError("invalid or truncated STL")
-        facets = lines[1:-1]
-        if len(facets) % 7:
-            raise ValueError("incomplete ASCII STL facet")
-        for i in range(0, len(facets), 7):
-            f = facets[i:i+7]
+        for first in lines:
+            if first.lower().startswith("endsolid"):
+                if next(lines, None) is not None:
+                    raise ValueError("unexpected content after ASCII STL endsolid")
+                break
+            if len(triangles) >= MAX_TRIANGLES:
+                raise ValueError("STL triangle limit exceeded")
+            f = [first] + [next(lines, "") for _ in range(6)]
             if not (f[0].lower().startswith("facet normal ") and f[1].lower() == "outer loop"
                     and f[5].lower() == "endloop" and f[6].lower() == "endfacet"):
-                raise ValueError("invalid ASCII STL facet")
+                raise ValueError("invalid or incomplete ASCII STL facet")
             vertices = [VERTEX.fullmatch(line) for line in f[2:5]]
             if not all(vertices):
                 raise ValueError("invalid ASCII STL vertex")
-            triangles.append(checked_triangle([tuple(map(float, m.groups())) for m in vertices]))
+            triangles.append(checked_triangle([tuple(map(float, match.groups())) for match in vertices]))
+        else:
+            raise ValueError("invalid or truncated STL: missing endsolid")
     if not triangles:
         raise ValueError("empty STL")
     return triangles
@@ -70,6 +101,8 @@ def bounds(vertices):
         raise ValueError("empty mesh")
     lo = tuple(min(v[i] for v in vertices) for i in range(3))
     hi = tuple(max(v[i] for v in vertices) for i in range(3))
+    if not all(math.isfinite(hi[i] - lo[i]) for i in range(3)):
+        raise ValueError("mesh bounds overflow")
     return lo, hi
 
 

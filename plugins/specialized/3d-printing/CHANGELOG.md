@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).
+
 - Added mesh-segmentation: semantic/color splitting of fused meshes, reconstruction of hidden solids, adjustable FDM glue-fit joints, collision/assembly verification and export workflow. Instruction-only; live Blender and physical fit acceptance pending.
 
 - Added print-cost-estimation: Decimal-based production and pricing calculator, material and machine costs, maintenance/depreciation, failed-attempt reserve, labor, mixed-SKU allocation, sales fees and explicit margin targets, with documentation and offline regression tests (#37).
