@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Made the development candidate available in the marketplace for installation and evaluation. Version and candidate release status unchanged; no verified release or live slicer/Blender acceptance claimed.
+
 - Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.
 
 - Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).

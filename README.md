@@ -8,6 +8,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 |---|---|---|
 | [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
+| [3d-printing](plugins/specialized/3d-printing) | Specialized | 17 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
 
 ## Site de descoberta
 
@@ -27,9 +28,10 @@ O identificador de instalação é `breder-dev-skills` (também usado pelo catá
 /plugin marketplace add mathbreder/agent-skills
 /plugin install github-workflow@breder-dev-skills
 /plugin install project-quality-devops@breder-dev-skills
+/plugin install 3d-printing@breder-dev-skills
 ```
 
-A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` permanece em desenvolvimento e não aparece no catálogo publicado. Para testá-lo em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
+A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` está disponível como candidato experimental (`0.1.0-dev`), sem garantia de compatibilidade real com Blender/Orca/Bambu ou montagem física. Para testá-lo também em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
 
 ## Organização
 
