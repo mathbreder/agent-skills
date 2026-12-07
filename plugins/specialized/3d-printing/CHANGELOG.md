@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).
+
 - Added print-cost-estimation: Decimal-based production and pricing calculator, material and machine costs, maintenance/depreciation, failed-attempt reserve, labor, mixed-SKU allocation, sales fees and explicit margin targets, with documentation and offline regression tests (#37).
 
 - Consolidated the two English-language skills from PR #23 into this plugin: orcaslicer-print-planning for end-to-end production layouts and openscad-hole-wall-check for directional wall diagnosis and local repair. Preserved operation recipes, measurement references and behavioral acceptance scenarios; no live validation of these new workflows yet.
