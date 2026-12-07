@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added print-cost-estimation: Decimal-based production and pricing calculator, material and machine costs, maintenance/depreciation, failed-attempt reserve, labor, mixed-SKU allocation, sales fees and explicit margin targets, with documentation and offline regression tests (#37).
+
 - Consolidated the two English-language skills from PR #23 into this plugin: orcaslicer-print-planning for end-to-end production layouts and openscad-hole-wall-check for directional wall diagnosis and local repair. Preserved operation recipes, measurement references and behavioral acceptance scenarios; no live validation of these new workflows yet.
 
 - Suite de integração OpenSCAD real com fixtures sintéticas, parâmetros, texto Unicode, include relativo, falhas em lote e conversão para ambos os backends 3MF; job dedicado Ubuntu 24.04.
