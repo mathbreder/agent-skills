@@ -1,11 +1,12 @@
 # 3D Printing
 
-Development candidate (not yet in the public marketplace). Sixteen complementary skills:
+Development candidate (not yet in the public marketplace). Seventeen complementary skills:
 
 | Skill | Purpose |
 |---|---|
 | [openscad-stl](skills/openscad-stl/SKILL.md) | Trusted SCAD models to STL, typed parameters, batch variants and mesh checks |
 | [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md) | Cross-section bore-wall measurement, local reinforcement and fit validation |
+| [mesh-segmentation](skills/mesh-segmentation/SKILL.md) | Semantic/color mesh splitting, printable solids, calibrated assembly joints and glue fit |
 | [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, native slicer export, inspection/comparison and optional Orca MCP |
 | [bambu-3mf](skills/bambu-3mf/SKILL.md) | Bambu-specific profiles, presets, overrides and native project verification |
 | [orca-mcp](skills/orca-mcp/SKILL.md) | Connection, tool discovery, jobs and dialogs |
@@ -38,5 +39,7 @@ STL and 3MF inspection enforce documented input, XML and component-expansion lim
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
 
 For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.
+
+For fused or textured models, use [mesh-segmentation](skills/mesh-segmentation/SKILL.md). This instruction-only skill uses an existing local Blender/MCP or Blender Python environment; no geometry engine or automatic server setup is bundled. Real mesh, slicer and physical joint acceptance remain pending.
 
 Optional strict native export validation: see [layout plan and verification](skills/generate-3mf/references/native-layout.md). Actual native slicer interoperability remains pending.

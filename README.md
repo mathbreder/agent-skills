@@ -1,4 +1,4 @@
-# Agent Skills
+# breder.dev/skills
 
 Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://github.com/TheBushidoCollective/han).
 
@@ -11,23 +11,25 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 
 ## Site de descoberta
 
-Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. Site publicado: [Agent Skills Marketplace](https://mathbreder.github.io/agent-skills/).
+Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. Site publicado: [breder.dev/skills](https://mathbreder.github.io/agent-skills/).
 
 ## Instalação
 
 ### Codex
 
-Clone este repositório e abra-o em um cliente Codex compatível com marketplaces locais. O catálogo está em `.agents/plugins/marketplace.json`. Selecione Agent Skills e instale os plugins desejados. Para instalar em outro workspace, copie os plugins e adapte os caminhos relativos do catálogo, preservando entradas existentes. Consulte [a documentação](https://developers.openai.com/plugins/build/plugins). A instalação e descoberta precisam ser verificadas no cliente.
+Clone este repositório e abra-o em um cliente Codex compatível com marketplaces locais. O catálogo está em `.agents/plugins/marketplace.json`. Selecione breder.dev/skills e instale os plugins desejados. Para instalar em outro workspace, copie os plugins e adapte os caminhos relativos do catálogo, preservando entradas existentes. Consulte [a documentação](https://developers.openai.com/plugins/build/plugins). A instalação e descoberta precisam ser verificadas no cliente.
 
 ### Claude Code
 
+O identificador de instalação é `breder-dev-skills` (também usado pelo catálogo Codex); a marca é `breder.dev/skills`. O campo de identificação exige letras minúsculas, números e hífens, sem pontos ou barras. O repositório e a URL do GitHub Pages permanecem inalterados. `agent-skills` é reservado pela Anthropic, inclusive para catálogos locais. Se uma instalação anterior existir, preserve configurações e dados antes de migrar para o novo identificador; não remova automaticamente o catálogo antigo.
+
 ```text
 /plugin marketplace add mathbreder/agent-skills
-/plugin install github-workflow@agent-skills
-/plugin install project-quality-devops@agent-skills
+/plugin install github-workflow@breder-dev-skills
+/plugin install project-quality-devops@breder-dev-skills
 ```
 
-A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real.
+A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` permanece em desenvolvimento e não aparece no catálogo publicado. Para testá-lo em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
 
 ## Organização
 

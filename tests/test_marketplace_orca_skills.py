@@ -25,13 +25,14 @@ class OrcaSkillContractTests(unittest.TestCase):
         }
         self.assertEqual(validate_catalogs(ROOT, codex, claude), 1)
         names = {path.parent.name for path in (PLUGIN / "skills").glob("*/SKILL.md")}
-        self.assertTrue(set(["orca-mcp","orca-scene","orca-settings","orca-supports-modifiers","orca-multicolor","orca-slicing","orca-calibration","orca-cad","orca-automation","orca-plugin-development","openscad-stl","generate-3mf","bambu-3mf","orcaslicer-print-planning","openscad-hole-wall-check","print-cost-estimation"]).issubset(names))
+        self.assertTrue(set(["orca-mcp","orca-scene","orca-settings","orca-supports-modifiers","orca-multicolor","orca-slicing","orca-calibration","orca-cad","orca-automation","orca-plugin-development","openscad-stl","generate-3mf","bambu-3mf","orcaslicer-print-planning","openscad-hole-wall-check","print-cost-estimation","mesh-segmentation"]).issubset(names))
 
     def test_consolidated_print_planning_references(self):
         self.assertFalse((ROOT / "plugins/tools/orcaslicer-print-planning").exists())
         for skill, references in {
             "orcaslicer-print-planning": ("operations.md", "acceptance.md"),
             "openscad-hole-wall-check": ("measurement.md", "acceptance.md"),
+            "mesh-segmentation": ("joints.md", "acceptance.md"),
         }.items():
             directory = PLUGIN / "skills" / skill
             body = (directory / "SKILL.md").read_text(encoding="utf-8")

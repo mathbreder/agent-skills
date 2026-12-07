@@ -18,6 +18,19 @@ VERSION = re.compile(
 )
 CODEX = ".agents/plugins/marketplace.json"
 CLAUDE = ".claude-plugin/marketplace.json"
+# Third-party marketplace names reserved by Claude Code. This project only
+# generates lowercase kebab-case identifiers; other spellings are rejected by NAME.
+# Reference: https://code.claude.com/docs/en/plugins/marketplace-reference
+# Keep this snapshot current; the installed CLI remains the final authority.
+CLAUDE_RESERVED_MARKETPLACE_NAMES = frozenset({
+    "agent-skills", "anthropic-agent-skills", "anthropic-marketplace",
+    "anthropic-plugins", "anthropic-plugin-directory", "claude-code-marketplace",
+    "claude-code-plugins", "claude-community", "claude-plugins-community",
+    "claude-plugins-official", "claude-plugin-directory", "claude-for-legal",
+    "claude-for-financial-services", "claude-tag-plugins", "financial-services-plugins",
+    "first-party-plugins", "healthcare", "knowledge-work-plugins", "life-sciences",
+    "inline", "builtin", "skills-dir", "synced", "claude-plugin-test", "constructor",
+})
 LINK = re.compile(r"(?<!!)\[[^\]\n]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 REFERENCE = re.compile(
     r"\x60((?:[a-z0-9-]+:)?(?:\.\.?/|references/|scripts/|evals/|integrations/|skills/)"
@@ -106,6 +119,9 @@ def catalog(root, relative, codex, data=None):
         interface = mapping(data.get("interface"), f"{relative}.interface")
         nonempty(interface.get("displayName"), f"{relative}.interface.displayName")
     else:
+        require(marketplace_name not in CLAUDE_RESERVED_MARKETPLACE_NAMES
+                and not marketplace_name.startswith("claudeai-"),
+                f"{relative}.name", "reserved Claude marketplace name")
         owner = mapping(data.get("owner"), f"{relative}.owner")
         nonempty(owner.get("name"), f"{relative}.owner.name")
     plugins = data.get("plugins")
