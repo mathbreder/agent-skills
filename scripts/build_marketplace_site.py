@@ -88,19 +88,19 @@ def page(title, body, prefix=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Catálogo Agent Skills: plugins e skills para agentes de IA.">
-<title>{esc(title)} | Agent Skills</title>
+<meta name="description" content="Catálogo breder.dev/skills: plugins e skills para agentes de IA.">
+<title>{esc(title)} | breder.dev/skills</title>
 <link rel="stylesheet" href="{prefix}assets/style.css">
 <script src="{prefix}assets/search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <header class="header"><nav class="wrap nav" aria-label="Navegação principal">
-<a class="brand" href="{prefix}index.html"><span class="brand-icon" aria-hidden="true">AS</span> Agent Skills</a>
+<a class="brand" href="{prefix}index.html"><span class="brand-icon" aria-hidden="true">BD</span> breder.dev/skills</a>
 <div class="nav-links"><a href="{prefix}index.html#catalogo">Plugins</a><a href="{prefix}index.html#instalacao">Instalação</a><a href="{REPO}">GitHub ↗</a></div>
 </nav></header>
 <main id="main" class="wrap" tabindex="-1">{body}</main>
-<footer class="wrap footer">Agent Skills · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/issues", "Issues")}</footer>
+<footer class="wrap footer">breder.dev/skills · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/issues", "Issues")}</footer>
 </body></html>
 """
 

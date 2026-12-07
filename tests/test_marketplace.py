@@ -122,7 +122,7 @@ class MarketplaceTests(unittest.TestCase):
 
     def test_custom_marketplace_name(self):
         for path in (CODEX, CLAUDE):
-            self.edit(path, lambda d: d.update(name="mathbreder-skills"))
+            self.edit(path, lambda d: d.update(name="breder-dev-skills"))
         self.assertEqual(validate(self.root), 1)
 
     def test_category_mismatch(self):

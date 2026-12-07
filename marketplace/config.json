@@ -1,12 +1,12 @@
 {
   "codex": {
-    "name": "mathbreder-skills",
+    "name": "breder-dev-skills",
     "interface": {
-      "displayName": "Agent Skills"
+      "displayName": "breder.dev/skills"
     }
   },
   "claude": {
-    "name": "mathbreder-skills",
+    "name": "breder-dev-skills",
     "owner": {
       "name": "mathbreder"
     },
