@@ -1,6 +1,6 @@
 {
   "status": "development",
-  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning.",
+  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, mesh segmentation and assembly joints, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning.",
   "category": "Developer Tools",
   "clients": {
     "codex": {

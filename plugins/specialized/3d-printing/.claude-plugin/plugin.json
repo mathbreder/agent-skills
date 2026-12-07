@@ -1,5 +1,5 @@
 {
   "name": "3d-printing",
   "version": "0.1.0-dev",
-  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning."
+  "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, mesh segmentation and assembly joints, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning."
 }

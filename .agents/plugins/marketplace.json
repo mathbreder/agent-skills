@@ -1,7 +1,7 @@
 {
-  "name": "agent-skills",
+  "name": "breder-dev-skills",
   "interface": {
-    "displayName": "Agent Skills"
+    "displayName": "breder.dev/skills"
   },
   "plugins": [
     {
