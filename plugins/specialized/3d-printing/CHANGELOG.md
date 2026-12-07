@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.
+
 - Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).
 
 - Added mesh-segmentation: semantic/color splitting of fused meshes, reconstruction of hidden solids, adjustable FDM glue-fit joints, collision/assembly verification and export workflow. Instruction-only; live Blender and physical fit acceptance pending.

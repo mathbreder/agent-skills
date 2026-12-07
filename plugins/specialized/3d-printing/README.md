@@ -41,3 +41,5 @@ No automatic MCP registration, slicing, printer upload or overwrite. Native mult
 For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.
 
 For fused or textured models, use [mesh-segmentation](skills/mesh-segmentation/SKILL.md). This instruction-only skill uses an existing local Blender/MCP or Blender Python environment; no geometry engine or automatic server setup is bundled. Real mesh, slicer and physical joint acceptance remain pending.
+
+Optional strict native export validation: see [layout plan and verification](skills/generate-3mf/references/native-layout.md). Actual native slicer interoperability remains pending.

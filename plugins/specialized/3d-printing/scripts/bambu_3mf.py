@@ -174,7 +174,7 @@ def verify_project(path, report, applied, plate_names=None, sequence=None):
 def make_project(inputs, output, *, binary, machine, process, filaments,
                  expected_plates, expected_objects, preset=None, overrides=None,
                  arrange=False, orient=False, slice_all=False, assemble=None,
-                 plate_names=None, sequence=None, timeout=600):
+                 plate_names=None, sequence=None, timeout=600, expected_layout=None):
     validate_profile(machine, "machine")
     for path in filaments:
         validate_profile(path, "filament")
@@ -193,7 +193,7 @@ def make_project(inputs, output, *, binary, machine, process, filaments,
         return export(binary, inputs, output, settings=(machine, prepared), filaments=filaments,
                       arrange=arrange, orient=orient, ensure_on_bed=True, slice_all=slice_all,
                       assemble=assemble, expected_plates=expected_plates, expected_objects=expected_objects,
-                      timeout=timeout, verify=lambda path, report:
+                      timeout=timeout, expected_layout=expected_layout, verify=lambda path, report:
                       verify_project(path, report, applied, plate_names, required_sequence))
 
 
@@ -229,6 +229,7 @@ def main(argv=None):
     native.add_argument("--expected-objects", required=True, type=int)
     native.add_argument("--expect-plate-name", action="append")
     native.add_argument("--expect-sequence", choices=("by layer", "by object"))
+    native.add_argument("--expected-layout", type=Path, help="approved JSON layout plan")
     native.add_argument("--timeout", type=int, default=600)
     for command in (pre, native):
         command.add_argument("--preset", choices=PRESETS)
@@ -249,13 +250,16 @@ def main(argv=None):
                 publish(source, args.output)
             print(json.dumps({"output": str(args.output), "applied": applied}, ensure_ascii=False, indent=2))
         else:
+            from native_layout import load_plan
             result = make_project(args.inputs, args.output, binary=detect("bambu", args.executable),
                                   machine=args.machine, process=args.process, filaments=args.filament,
                                   expected_plates=args.expected_plates, expected_objects=args.expected_objects,
                                   preset=args.preset, overrides=overrides, arrange=args.arrange,
                                   orient=args.orient, slice_all=args.slice, assemble=args.assemble_list,
                                   plate_names=args.expect_plate_name, sequence=args.expect_sequence,
-                                  timeout=args.timeout)
+                                  timeout=args.timeout,
+                                  expected_layout=load_plan(args.expected_layout)
+                                  if args.expected_layout else None)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile, ET.ParseError) as exc:
