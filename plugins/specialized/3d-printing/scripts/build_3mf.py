@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from common import publish
-from mesh import read_stl, indexed, bounds, statistics
+from mesh import MAX_BATCH_TRIANGLES, read_stl, indexed, bounds, statistics
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 REL = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -55,10 +55,17 @@ def build(inputs, output, bed, gap=4, strict=False, *, backend="core"):
         raise ValueError("output must be a new .3mf file")
     if not inputs:
         raise ValueError("at least one STL is required")
+    from inspect_3mf import MAX_BUILD_ITEMS
+    if len(inputs) > MAX_BUILD_ITEMS:
+        raise ValueError("3MF build item limit exceeded")
     items = []
+    total_triangles = 0
     for filename in inputs:
         path = Path(filename)
         triangles = read_stl(path)
+        total_triangles += len(triangles)
+        if total_triangles > MAX_BATCH_TRIANGLES:
+            raise ValueError("3MF input triangle budget exceeded")
         stats = statistics(triangles)
         if strict and any(stats[k] for k in ("boundary_edges", "nonmanifold_edges", "orientation_conflicts")):
             raise ValueError(f"mesh edge checks failed: {path.name}")

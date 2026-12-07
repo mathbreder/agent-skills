@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).
+
 - Consolidated the two English-language skills from PR #23 into this plugin: orcaslicer-print-planning for end-to-end production layouts and openscad-hole-wall-check for directional wall diagnosis and local repair. Preserved operation recipes, measurement references and behavioral acceptance scenarios; no live validation of these new workflows yet.
 
 - Suite de integração OpenSCAD real com fixtures sintéticas, parâmetros, texto Unicode, include relativo, falhas em lote e conversão para ambos os backends 3MF; job dedicado Ubuntu 24.04.
