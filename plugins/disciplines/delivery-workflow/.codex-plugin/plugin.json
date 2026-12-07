@@ -1,0 +1,11 @@
+{
+  "name": "delivery-workflow",
+  "version": "0.1.0-dev",
+  "description": "Delivery orchestration in waves, isolated worktrees, traceable validation, and safe integration.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Delivery Workflow",
+    "shortDescription": "Delivery waves and safe integration",
+    "category": "Developer Tools"
+  }
+}
