@@ -5,6 +5,18 @@
   },
   "plugins": [
     {
+      "name": "3d-printing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/specialized/3d-printing"
+      },
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "github-workflow",
       "source": {
         "source": "local",

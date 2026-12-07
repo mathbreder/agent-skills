@@ -18,7 +18,7 @@ Os labels latest são móveis; consulte a versão real do SO, Git, Python e capa
 | Marketplace | Manifestos, geração, drift, versões, changelog, template, paths Unicode e colisões | Instalação real Codex/Claude |
 | github-workflow | Git real em repositórios descartáveis; worktrees, isolamento, dependências, links, rejeições, CRLF | GitHub remoto, Supabase, avaliações comportamentais das skills |
 | project-quality-devops | Contrato de manifesto e referências | Auditoria real em projetos |
-| 3d-printing (development) | STL/3MF, ida e volta real com lib3mf 2.5.0 (wheel obrigatório na matriz), perfis, bridge HTTP sintético, CLIs simuladas e referências de skills | Orca/Bambu reais, MCP live, impressão; OpenSCAD real Windows/macOS |
+| 3d-printing (candidato experimental) | STL/3MF, ida e volta real com lib3mf 2.5.0 (wheel obrigatório na matriz), perfis, bridge HTTP sintético, CLIs simuladas e referências de skills | Orca/Bambu reais, MCP live, impressão; OpenSCAD real Windows/macOS |
 
 O job adicional **OpenSCAD real integration (Ubuntu 24.04)** instala o pacote OpenSCAD da distribuição, DejaVu Sans e lib3mf 2.5.0; exige as seis verificações da suite de integração e registra a versão efetiva. A matriz geral não exige instalação do OpenSCAD. Consulte [instruções locais](../plugins/specialized/3d-printing/skills/openscad-stl/references/usage.md). A cobertura real depende do resultado desse job; não implica testes nativos Windows/macOS ou de fatiamento.
 
