@@ -43,6 +43,25 @@ class CostTests(unittest.TestCase):
         self.assertEqual(r["average_unit_cost"], "12.50")
         self.assertNotIn("pricing", r)
 
+    def test_maintenance_schedule_equivalent_to_hourly_rate(self):
+        d = fixture()
+        machine = d["machines"]["m"]
+        del machine["maintenance_per_hour"]
+        machine["maintenance_schedule"] = [
+            {"name": "Nozzle", "cost": 30, "interval_hours": 100},
+            {"name": "Service", "cost": 40, "interval_hours": 200},
+        ]
+        r = pc.calculate(d)
+        self.assertEqual(r["machine_rates_per_hour"]["m"]["maintenance"], "0.500000")
+        self.assertEqual(r["total_cost"], "25.00")
+        machine["maintenance_per_hour"] = "0.5"
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            pc.calculate(d)
+        del machine["maintenance_per_hour"]
+        machine["maintenance_schedule"][0]["interval_hours"] = 0
+        with self.assertRaisesRegex(ValueError, "positive"):
+            pc.calculate(d)
+
     def test_multiple_filaments_and_measured_energy(self):
         d = fixture()
         p = d["plates"][0]
@@ -117,7 +136,7 @@ class CostTests(unittest.TestCase):
     def test_missing_fields_and_invalid_rates(self):
         d = fixture()
         del d["machines"]["m"]["maintenance_per_hour"]
-        with self.assertRaisesRegex(ValueError, "missing"):
+        with self.assertRaisesRegex(ValueError, "exactly one"):
             pc.calculate(d)
         d = fixture()
         d["machines"]["m"]["residual_value"] = 1001

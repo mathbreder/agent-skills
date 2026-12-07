@@ -96,14 +96,28 @@ def load(path):
 
 
 def machine_rates(machine):
-    fields(machine, ("purchase_cost", "residual_value", "lifetime_hours",
-                     "maintenance_per_hour", "overhead_per_hour"), "machine")
+    fields(machine, ("purchase_cost", "residual_value", "lifetime_hours", "overhead_per_hour"),
+           "machine", ("maintenance_per_hour", "maintenance_schedule"))
+    require(("maintenance_per_hour" in machine) != ("maintenance_schedule" in machine),
+            "machine: choose exactly one of maintenance_per_hour or maintenance_schedule")
     purchase = number(machine["purchase_cost"], "purchase_cost")
     residual = number(machine["residual_value"], "residual_value")
     require(residual <= purchase, "residual_value exceeds purchase_cost")
     life = number(machine["lifetime_hours"], "lifetime_hours", positive=True)
+    maintenance = ZERO
+    if "maintenance_per_hour" in machine:
+        maintenance = number(machine["maintenance_per_hour"], "maintenance_per_hour")
+    else:
+        seen = set()
+        for service in entries(machine["maintenance_schedule"], "maintenance_schedule"):
+            fields(service, ("name", "cost", "interval_hours"), "maintenance item")
+            name = identifier(service["name"], "maintenance name")
+            require(name not in seen, "duplicate maintenance item")
+            seen.add(name)
+            maintenance += number(service["cost"], "maintenance cost") / number(
+                service["interval_hours"], "maintenance interval_hours", positive=True)
     return {"depreciation": (purchase - residual) / life,
-            "maintenance": number(machine["maintenance_per_hour"], "maintenance_per_hour"),
+            "maintenance": maintenance,
             "machine_overhead": number(machine["overhead_per_hour"], "overhead_per_hour")}
 
 
@@ -265,6 +279,8 @@ def _calculate(data):
               "planned_kwh": metric(totals["kwh"]),
               "planned_filament_grams": metric(totals["grams"]),
               "expected_attempts": metric(totals["expected_attempts"]),
+              "machine_rates_per_hour": {name: {key: metric(value) for key, value in rates.items()}
+                                         for name, rates in sorted(machines.items())},
               "costs": breakdown(total_components), "total_cost": money(total),
               "average_unit_cost": money(total / qty), "products": rows,
               "allocation_policy": "plate weights; shared order costs and fixed sales fee by saleable unit",

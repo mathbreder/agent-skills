@@ -8,8 +8,19 @@
       "purchase_cost": "3000",
       "residual_value": "300",
       "lifetime_hours": 6000,
-      "maintenance_per_hour": "0.25",
-      "overhead_per_hour": "0.20"
+      "overhead_per_hour": "0.20",
+      "maintenance_schedule": [
+        {
+          "name": "Nozzle (illustrative)",
+          "cost": "30",
+          "interval_hours": 300
+        },
+        {
+          "name": "Other service reserve (illustrative)",
+          "cost": "90",
+          "interval_hours": 600
+        }
+      ]
     }
   },
   "products": {
