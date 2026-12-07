@@ -38,3 +38,5 @@ STL and 3MF inspection enforce documented input, XML and component-expansion lim
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
 
 For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.
+
+Optional strict native export validation: see [layout plan and verification](skills/generate-3mf/references/native-layout.md). Actual native slicer interoperability remains pending.

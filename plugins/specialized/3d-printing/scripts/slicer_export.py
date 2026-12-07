@@ -38,7 +38,7 @@ def profile_list(paths):
 
 def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
            slice_all=False, assemble=None, expected_plates, expected_objects, timeout=600,
-           orient=False, ensure_on_bed=False, verify=None):
+           orient=False, ensure_on_bed=False, verify=None, expected_layout=None):
     output = Path(output).absolute()
     if output.exists() or output.is_symlink() or output.suffix.lower() != ".3mf":
         raise ValueError("output must be a new .3mf file")
@@ -96,11 +96,17 @@ def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
             raise ValueError("plate instance count differs from requested object count")
         if slice_all and not report["gcode_entries"]:
             raise ValueError("sliced export lacks G-code entries")
+        layout_result = None
+        if expected_layout is not None:
+            from native_layout import verify_file
+            layout_result = verify_file(target, expected_layout)
         if verify is not None:
             verify(target, report)
         publish(target, output)
     return {"output": str(output), "inspection": report,
-            "status": "structural checks passed; reopen in target slicer before printing"}
+            "layout_verification": layout_result,
+            "status": ("strict file layout verified; reopen in target slicer before printing"
+                       if layout_result else "structural/count checks only; exact plate membership unverified")}
 
 
 def main(argv=None):
@@ -116,14 +122,17 @@ def main(argv=None):
     parser.add_argument("--assemble-list", type=Path)
     parser.add_argument("--expected-plates", required=True, type=int)
     parser.add_argument("--expected-objects", required=True, type=int)
+    parser.add_argument("--expected-layout", type=Path, help="independent approved JSON layout plan")
     parser.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args(argv)
     try:
+        from native_layout import load_plan
         result = export(detect(args.slicer, args.executable), args.inputs, args.output,
                         settings=args.settings or (), filaments=args.filament, arrange=args.arrange,
                         slice_all=args.slice_all, assemble=args.assemble_list,
                         expected_plates=args.expected_plates, expected_objects=args.expected_objects,
-                        timeout=args.timeout)
+                        timeout=args.timeout, expected_layout=load_plan(args.expected_layout)
+                        if args.expected_layout else None)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, zipfile.BadZipFile, ET.ParseError) as exc:

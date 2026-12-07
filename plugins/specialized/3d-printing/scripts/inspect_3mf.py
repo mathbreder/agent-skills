@@ -1,6 +1,9 @@
 """Bounded Core/Production 3MF inspection, without extracting or executing content."""
 import argparse
 import collections
+import hashlib
+import itertools
+import struct
 import json
 import math
 import posixpath
@@ -173,9 +176,10 @@ def transform(node):
     return numbers
 
 
-def mesh_data(mesh, budget):
+def mesh_data(mesh, budget, *, detailed=False):
     from mesh import bounds, checked_triangle
     vertices = []
+    digest = hashlib.sha256(b"3mf-indexed-mesh-v1\0") if detailed else None
     for vertex in mesh.iterfind(CORE+"vertices/"+CORE+"vertex"):
         budget.add("vertex", MAX_VERTICES)
         try:
@@ -185,6 +189,8 @@ def mesh_data(mesh, budget):
         if not all(map(math.isfinite, coords)):
             raise ValueError("non-finite mesh vertex")
         vertices.append(coords)
+        if digest is not None:
+            digest.update(b'V' + struct.pack('>3d', *coords))
     count = 0
     for triangle in mesh.iterfind(CORE+"triangles/"+CORE+"triangle"):
         budget.add("triangle", MAX_TRIANGLES)
@@ -196,12 +202,40 @@ def mesh_data(mesh, budget):
             raise ValueError("invalid triangle indices")
         checked_triangle(tuple(vertices[i] for i in face))
         count += 1
+        if digest is not None:
+            digest.update(b'F' + struct.pack('>3I', *face))
     if not vertices or not count:
         raise ValueError("empty mesh")
-    return count, bounds(vertices)
+    return count, bounds(vertices), digest.hexdigest() if digest is not None else None
 
 
-def resolve_resources(resources):
+IDENTITY = (1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+
+def transformed_bounds(box, matrix):
+    """Conservative axis-aligned envelope under the 3MF row-vector convention."""
+    if box is None:
+        raise ValueError("missing component bounds")
+    matrix = IDENTITY if matrix is None else matrix
+    corners = []
+    for x, y, z in itertools.product(*zip(*box)):
+        point = tuple(x*matrix[i] + y*matrix[i+3] + z*matrix[i+6] + matrix[i+9]
+                      for i in range(3))
+        if not all(map(math.isfinite, point)):
+            raise ValueError("transformed bounds overflow")
+        corners.append(point)
+    from mesh import bounds
+    return bounds(corners)
+
+
+def union_bounds(first, second):
+    if first is None:
+        return second
+    return (tuple(min(a, b) for a, b in zip(first[0], second[0])),
+            tuple(max(a, b) for a, b in zip(first[1], second[1])))
+
+
+def resolve_resources(resources, *, detailed=False):
     """Memoize count and longest depth; preserve repeated component multiplicity."""
     cache, active = {}, set()
 
@@ -211,15 +245,23 @@ def resolve_resources(resources):
         if key in active or key not in resources:
             raise ValueError("cyclic or missing object/component reference")
         if key in cache:
-            count, height = cache[key]
+            count, height = cache[key][:2]
             if depth + height - 1 > MAX_COMPONENT_DEPTH:
                 raise ValueError("component depth limit exceeded")
-            return count, height
+            return cache[key]
         active.add(key)
         obj = resources[key]
         count, height = obj["triangles"], 1
-        for child in obj["components"]:
-            child_count, child_height = visit(child, depth + 1)
+        envelope = obj["bounds"] if detailed else None
+        fingerprint = obj.get("fingerprint")
+        digest = hashlib.sha256(b"3mf-component-list-v1\0") if detailed and obj["components"] else None
+        for index, child in enumerate(obj["components"]):
+            child_count, child_height, child_box, child_hash = visit(child, depth + 1)
+            if digest is not None:
+                matrix = obj["component_transforms"][index]
+                envelope = union_bounds(envelope, transformed_bounds(child_box, matrix))
+                digest.update(bytes.fromhex(child_hash))
+                digest.update(struct.pack(">12d", *(IDENTITY if matrix is None else matrix)))
             count += child_count
             if count > MAX_EXPANDED_TRIANGLES:
                 raise ValueError("expanded triangle limit exceeded")
@@ -227,15 +269,17 @@ def resolve_resources(resources):
         if count > MAX_EXPANDED_TRIANGLES:
             raise ValueError("expanded triangle limit exceeded")
         active.remove(key)
-        cache[key] = count, height
-        return count, height
+        if digest is not None:
+            fingerprint = digest.hexdigest()
+        cache[key] = count, height, envelope, fingerprint
+        return cache[key]
 
     for key in resources:
         visit(key)
-    return {key: result[0] for key, result in cache.items()}
+    return cache if detailed else {key: result[0] for key, result in cache.items()}
 
 
-def inspect(path):
+def inspect(path, *, detailed=False):
     path = Path(path)
     info = path.stat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_ARCHIVE:
@@ -262,6 +306,8 @@ def inspect(path):
             doc = parse(archive, part, budget)
             if doc.tag != CORE+"model":
                 raise ValueError(f"unsupported model namespace: {part}")
+            if detailed and doc.get("unit", "millimeter") != "millimeter":
+                raise ValueError("native layout verification requires millimeter model units")
             if part == root:
                 unit = doc.get("unit", "millimeter")
                 build = doc.find(CORE+"build")
@@ -273,22 +319,26 @@ def inspect(path):
                 meshes, components = obj.findall(CORE+"mesh"), obj.findall(CORE+"components")
                 if len(meshes) + len(components) != 1:
                     raise ValueError("expected mesh or components")
-                data = {"name": obj.get("name"), "triangles": 0, "bounds": None, "components": []}
+                data = {"name": obj.get("name"), "triangles": 0, "bounds": None, "components": [],
+                        "component_transforms": [], "fingerprint": None}
                 if meshes:
-                    data["triangles"], data["bounds"] = mesh_data(meshes[0], budget)
+                    data["triangles"], data["bounds"], data["fingerprint"] = mesh_data(
+                        meshes[0], budget, detailed=detailed)
                 else:
                     for component in components[0].iterfind(CORE+"component"):
                         budget.add("component", MAX_COMPONENTS)
                         raw = component.get(PROD+"path")
                         target = member_path(raw, part) if raw is not None else part
                         data["components"].append((target, object_id(component.get("objectid"))))
-                        transform(component)
+                        matrix = transform(component)
+                        if detailed:
+                            data["component_transforms"].append(matrix)
                     if not data["components"]:
                         raise ValueError("empty component object")
                 resources[key] = data
             # Retain only the root build subtree, not each complete model DOM.
             del doc
-        counts = resolve_resources(resources)
+        counts = resolve_resources(resources, detailed=detailed)
         items = []
         if build is None:
             raise ValueError("no build items")
@@ -299,29 +349,69 @@ def inspect(path):
             key = (target, object_id(item.get("objectid")))
             if key not in counts:
                 raise ValueError("cyclic or missing object/component reference")
-            triangles = counts[key]
+            triangles = counts[key][0] if detailed else counts[key]
             budget.add("expanded build triangle", MAX_EXPANDED_TRIANGLES, triangles)
             obj = resources[key]
             items.append({"id": key[1], "part": key[0], "name": obj["name"] or key[1],
                           "triangles": triangles, "local_bounds": obj["bounds"], "transform": transform(item)})
+            if detailed:
+                printable = item.get("printable", "1")
+                if printable not in ("0", "1", "false", "true"):
+                    raise ValueError("invalid build item printable value")
+                items[-1].update(geometry_sha256=counts[key][3],
+                                 world_bounds=transformed_bounds(counts[key][2], items[-1]["transform"]),
+                                 printable=printable in ("1", "true"))
         if not items:
             raise ValueError("no build items")
         plates = []
+        native_objects = {}
         if "Metadata/model_settings.config" in names:
             settings = parse(archive, "Metadata/model_settings.config", budget)
+
+            def metadata(node):
+                result = {}
+                for entry in node.iterfind("metadata"):
+                    key, value = entry.get("key"), entry.get("value")
+                    if detailed and (key is None or value is None or key in result):
+                        raise ValueError("missing or duplicate native metadata key")
+                    result[key] = value
+                return result
+
+            if detailed:
+                for obj in settings.iterfind("object"):
+                    budget.add("native object", MAX_OBJECTS)
+                    oid = object_id(obj.get("id"))
+                    if oid in native_objects:
+                        raise ValueError("duplicate native object metadata")
+                    values = metadata(obj)
+                    part_details = []
+                    for part in obj.iterfind("part"):
+                        budget.add("native part", MAX_COMPONENTS)
+                        part_values = metadata(part)
+                        part_details.append({"id": object_id(part.get("id")),
+                                             "name": part_values.get("name"),
+                                             "subtype": part.get("subtype"),
+                                             "extruder": part_values.get("extruder"),
+                                             "source_file": part_values.get("source_file")})
+                    native_objects[oid] = {"name": values.get("name"),
+                                           "extruder": values.get("extruder"),
+                                           "parts": part_details}
             for plate in settings.iterfind("plate"):
                 budget.add("plate", MAX_PLATES)
-                meta = {m.get("key"): m.get("value") for m in plate.findall("metadata")}
+                meta = metadata(plate)
                 instances = []
                 for instance in plate.iterfind("model_instance"):
                     budget.add("plate instance", MAX_PLATE_INSTANCES)
-                    values = {m.get("key"): m.get("value") for m in instance.findall("metadata")}
+                    values = metadata(instance)
                     instances.append({"object_id": values.get("object_id"), "instance_id": values.get("instance_id")})
                 plates.append({"id": meta.get("plater_id"), "name": meta.get("plater_name"), "print_sequence": meta.get("print_sequence"), "instances": instances})
         # File metadata is not proof of slicer placement or successful slicing.
-        return {"unit": unit, "items": items,
-                "plates_metadata": plates, "has_project_settings": "Metadata/project_settings.config" in names,
-                "gcode_entries": sorted(n for n in names if n.lower().endswith(".gcode"))}
+        result = {"unit": unit, "items": items,
+                  "plates_metadata": plates, "has_project_settings": "Metadata/project_settings.config" in names,
+                  "gcode_entries": sorted(n for n in names if n.lower().endswith(".gcode"))}
+        if detailed:
+            result.update(root_model=root, native_objects=native_objects)
+        return result
 
 def compare(first, second):
     a, b = inspect(first), inspect(second)

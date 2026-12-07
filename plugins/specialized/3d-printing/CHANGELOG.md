@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.
+
 - Hardened STL/3MF inspection with encoding-aware DTD/entity rejection, portable package path checks, bounded parsing and mesh budgets, memoized component expansion, depth and build limits, and synthetic adversarial regression tests (#28).
 
 - Added print-cost-estimation: Decimal-based production and pricing calculator, material and machine costs, maintenance/depreciation, failed-attempt reserve, labor, mixed-SKU allocation, sales fees and explicit margin targets, with documentation and offline regression tests (#37).
