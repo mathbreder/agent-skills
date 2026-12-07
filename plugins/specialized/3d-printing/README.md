@@ -1,6 +1,6 @@
 # 3D Printing
 
-Development candidate (not yet in the public marketplace). Fifteen complementary skills:
+Development candidate (not yet in the public marketplace). Sixteen complementary skills:
 
 | Skill | Purpose |
 |---|---|
@@ -15,6 +15,7 @@ Development candidate (not yet in the public marketplace). Fifteen complementary
 | [orca-supports-modifiers](skills/orca-supports-modifiers/SKILL.md) | Supports, modifiers and gizmos |
 | [orca-multicolor](skills/orca-multicolor/SKILL.md) | Material slots, colour mapping and purge |
 | [orca-slicing](skills/orca-slicing/SKILL.md) | Slicing, preview, estimates and artifact export |
+| [print-cost-estimation](skills/print-cost-estimation/SKILL.md) | Itemized production, machine, labor and material costs, batch allocation and optional pricing |
 | [orca-calibration](skills/orca-calibration/SKILL.md) | Calibration jobs and measured settings |
 | [orca-cad](skills/orca-cad/SKILL.md) | Editable Design-tab CAD |
 | [orca-automation](skills/orca-automation/SKILL.md) | Replays, scripts and development reproduction |
@@ -33,3 +34,5 @@ python -B -m unittest discover -s plugins/specialized/3d-printing/tests -v
 A dedicated Ubuntu 24.04 job runs the real OpenSCAD integration suite and the optional native lib3mf writer. See the [OpenSCAD usage and local acceptance](skills/openscad-stl/references/usage.md). Native OpenSCAD on Windows/macOS and live slicer/MCP validation remain separate acceptance tasks.
 
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
+
+For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.

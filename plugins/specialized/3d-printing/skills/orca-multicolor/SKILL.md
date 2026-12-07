@@ -20,7 +20,7 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 4. For requested optimization compare baseline and candidate slices with the same geometry, profiles and assignments. Change one relevant factor at a time. Report filament changes, model/support/flush/tower weights, time and warnings. Flushing into an object may change its visible colour; flushing into infill is not a universal substitute for a tower.
 5. Verify assignment per plate/part, filament list, preview colour transitions and purge estimates; retain a new project. Do not upload or start a print. A physical colour transition needs empirical calibration before claiming quality.
 
-Use [orca-slicing](../orca-slicing/SKILL.md) for comparable slice statistics.
+Use [orca-slicing](../orca-slicing/SKILL.md) for comparable slice statistics and [print-cost-estimation](../print-cost-estimation/SKILL.md) for per-material cost comparisons. Never add purge or tower mass to a total that already includes it.
 
 ## Source references
 

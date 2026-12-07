@@ -1,0 +1,77 @@
+{
+  "currency": "BRL",
+  "currency_decimals": 2,
+  "electricity_per_kwh": "1.00",
+  "labor_per_hour": "24.00",
+  "machines": {
+    "printer-a": {
+      "purchase_cost": "3000",
+      "residual_value": "300",
+      "lifetime_hours": 6000,
+      "overhead_per_hour": "0.20",
+      "maintenance_schedule": [
+        {
+          "name": "Nozzle (illustrative)",
+          "cost": "30",
+          "interval_hours": 300
+        },
+        {
+          "name": "Other service reserve (illustrative)",
+          "cost": "90",
+          "interval_hours": 600
+        }
+      ]
+    }
+  },
+  "products": {
+    "keychain": {
+      "finishing_minutes": 1,
+      "packaging": "0.30",
+      "accessories": "0.40"
+    }
+  },
+  "plates": [
+    {
+      "id": "plate-1",
+      "machine": "printer-a",
+      "runs": 2,
+      "hours": 3,
+      "energy": {
+        "average_watts": 120
+      },
+      "filaments": [
+        {
+          "slot": "PLA blue",
+          "grams": 100,
+          "price_per_kg": 80
+        },
+        {
+          "slot": "PLA white",
+          "grams": 20,
+          "price_per_kg": 100
+        }
+      ],
+      "outputs": [
+        {
+          "sku": "keychain",
+          "quantity": 10,
+          "allocation_weight": 1
+        }
+      ],
+      "labor_minutes": 10,
+      "consumables": "0.50",
+      "success_probability": "0.95",
+      "failed_attempt_cost_fraction": 1
+    }
+  ],
+  "order": {
+    "setup_minutes": 15,
+    "other_cost": 0
+  },
+  "pricing": {
+    "fee_rate": "0.10",
+    "tax_rate": "0.05",
+    "fixed_sales_fee": "2.00",
+    "target_margin": "0.30"
+  }
+}

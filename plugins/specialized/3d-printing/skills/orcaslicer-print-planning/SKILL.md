@@ -30,6 +30,8 @@ Start with [orca-mcp](../orca-mcp/SKILL.md) for connection and job handling. Use
 
 ## Report
 
+For a production cost or quote, pass verified plate statistics and saleable-unit mappings to [print-cost-estimation](../print-cost-estimation/SKILL.md). Preserve material slot totals and avoid counting purge twice.
+
 For each plate, report its name/index, expected and observed instance counts, source/colour grouping, placement status, slice state, estimated time and filament usage (when available), and unresolved warnings. Explicitly distinguish a verified layout, a sliced project and an untested physical print. If a tool or necessary measurement is missing, report the incomplete step rather than declaring success.
 
 Read [operation recipes](references/operations.md) for observed nightly behavior, [acceptance scenarios](references/acceptance.md) for verification, and the official [MCP command contract](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/docs/HLSD/mcp-tools.md). The connected server's schema and observed state take precedence over examples.
