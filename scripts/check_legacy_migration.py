@@ -1,7 +1,7 @@
 """Read-only legacy migration preflight; never reads queue contents or credentials."""
 import argparse
 import json
-import os
+import hashlib
 import re
 import stat
 import subprocess
@@ -49,6 +49,10 @@ def inventory(root=ROOT):
         require(item["target"] == prefix + "/" + relative, "invalid successor mapping")
         original = regular(root, relative)
         target = regular(root, item["target"])
+        # Normalize checkout line endings for the tracked text snapshot.
+        content = original.read_bytes().replace(b'\r\n', b'\n')
+        blob = hashlib.sha1(b'blob ' + str(len(content)).encode('ascii') + b'\0' + content).hexdigest()
+        require(blob == item['baseline_blob'], f'legacy snapshot changed: {relative}')
         # Canonical SQL must remain unchanged relative to the legacy snapshot.
         if relative in ("integrations/supabase/schema.sql", "integrations/supabase/smoke.sql"):
             require(original.read_bytes() == target.read_bytes(), "Supabase SQL contract drift")

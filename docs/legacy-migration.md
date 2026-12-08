@@ -2,7 +2,7 @@
 
 ## Inventário e situação atual
 
-O snapshot raiz `breder-github-workflow` 1.4.0 está congelado, não é fonte de novos desenvolvimentos e permanece disponível para compatibilidade. O [inventário versionado](../marketplace/legacy-inventory.json) registra 16 arquivos legados com destinos nos plugins canônicos, e os três pontos de entrada antigos. Alguns destinos evoluíram; igualdade de nomes não significa paridade de comportamento. Os dois SQLs de integração Supabase são idênticos no baseline 7b90d872. O changelog, histórico Git e documentos de licença devem permanecer disponíveis.
+O snapshot raiz `breder-github-workflow` 1.4.0 está congelado, não é fonte de novos desenvolvimentos e permanece disponível para compatibilidade. O [inventário versionado](../marketplace/legacy-inventory.json) registra 17 arquivos legados com destinos nos plugins canônicos, e os três pontos de entrada antigos. Alguns destinos evoluíram; igualdade de nomes não significa paridade de comportamento. Os dois SQLs de integração Supabase são idênticos no baseline 7b90d872. O changelog, histórico Git e documentos de licença devem permanecer disponíveis.
 
 | Instalação anterior | Destino |
 |---|---|

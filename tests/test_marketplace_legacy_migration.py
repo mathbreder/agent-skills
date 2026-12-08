@@ -31,7 +31,7 @@ class LegacyMigrationTests(unittest.TestCase):
 
     def test_inventory_and_sql_unchanged(self):
         report = migration.inventory()
-        self.assertGreaterEqual(report["mapped_files"], 16)
+        self.assertEqual(report["mapped_files"], 17)
         self.assertTrue(report["sql_files_equal"])
         self.assertTrue(report["legacy_snapshot_retained"])
 
