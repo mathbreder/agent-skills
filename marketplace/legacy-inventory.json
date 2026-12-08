@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "baseline": "7b90d872b4abe2942afc9e17cfff40c7e5b92db7",
+  "legacy_plugin": "breder-github-workflow",
+  "legacy_version": "1.4.0",
+  "marketplace": "breder-dev-skills",
+  "queue_path": "breder-github-workflow/queue.json",
+  "schema_name": "breder_queue",
+  "mappings": [
+    {
+      "legacy": "integrations/supabase/README.md",
+      "target": "plugins/tools/github-workflow/integrations/supabase/README.md",
+      "baseline_blob": "8eba92eb35a630df0166ce64100a8d789ede4c29",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "integrations/supabase/schema.sql",
+      "target": "plugins/tools/github-workflow/integrations/supabase/schema.sql",
+      "baseline_blob": "fa919dc1adc9f640f2ebcf5c9329a4053456fceb",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "integrations/supabase/smoke.sql",
+      "target": "plugins/tools/github-workflow/integrations/supabase/smoke.sql",
+      "baseline_blob": "9c476c47aa611ebf1750b767b721eb17d46e58ba",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "references/queue-policy.md",
+      "target": "plugins/tools/github-workflow/references/queue-policy.md",
+      "baseline_blob": "b4d567f5a8a02376fb2f8ac5de63de595b1ca048",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/git-worktree-manager/SKILL.md",
+      "target": "plugins/tools/github-workflow/skills/git-worktree-manager/SKILL.md",
+      "baseline_blob": "692b50c13c735f6dbfb2f19b3561dafbf103f7a6",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/git-worktree-manager/scripts/worktree.py",
+      "target": "plugins/tools/github-workflow/skills/git-worktree-manager/scripts/worktree.py",
+      "baseline_blob": "6f42ef84eecc882b2a0ef80de06f055547d13323",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/git-worktree-manager/tests/test_worktree.py",
+      "target": "plugins/tools/github-workflow/skills/git-worktree-manager/tests/test_worktree.py",
+      "baseline_blob": "81aa2a85faeb8e85eae85c5921da35876b0fd3c0",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/github-issue-to-pr/SKILL.md",
+      "target": "plugins/tools/github-workflow/skills/github-issue-to-pr/SKILL.md",
+      "baseline_blob": "d0cd8a28d8355637f00623516b68b05e90dd093a",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/github-pr-review-fix/SKILL.md",
+      "target": "plugins/tools/github-workflow/skills/github-pr-review-fix/SKILL.md",
+      "baseline_blob": "43b2924b5003a3d42802c42dfd37f76904a56ba5",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/github-pr-review/SKILL.md",
+      "target": "plugins/tools/github-workflow/skills/github-pr-review/SKILL.md",
+      "baseline_blob": "b83712fe1d10c3079616651a5cdd03ece3bb501a",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/github-pr-review/references/checklist.md",
+      "target": "plugins/tools/github-workflow/skills/github-pr-review/references/checklist.md",
+      "baseline_blob": "9b040ffc70f400dfdd5ded4a576d31387ec898ba",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "skills/github-pr-review/references/sources-and-calibration.md",
+      "target": "plugins/tools/github-workflow/skills/github-pr-review/references/sources-and-calibration.md",
+      "baseline_blob": "5c01344cec55dec3774bcddd43f3918561552fb6",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "skills/project-quality-devops/SKILL.md",
+      "target": "plugins/disciplines/project-quality-devops/skills/project-quality-devops/SKILL.md",
+      "baseline_blob": "c0330369c2563ccb0833a4a2cea2db0d81f1f855",
+      "baseline_relation": "evolved"
+    },
+    {
+      "legacy": "skills/project-quality-devops/evals/scenarios.md",
+      "target": "plugins/disciplines/project-quality-devops/skills/project-quality-devops/evals/scenarios.md",
+      "baseline_blob": "869cc3bf84632f88c97248467b6df8aa0591f810",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "skills/project-quality-devops/references/eslint-config.md",
+      "target": "plugins/disciplines/project-quality-devops/skills/project-quality-devops/references/eslint-config.md",
+      "baseline_blob": "aa8b1df98832fe76f9c67ab92f7ca62c70a96253",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "skills/project-quality-devops/references/implementation-checklist.md",
+      "target": "plugins/disciplines/project-quality-devops/skills/project-quality-devops/references/implementation-checklist.md",
+      "baseline_blob": "591562e3aa791cc482dae83be6c16d21b1c6096d",
+      "baseline_relation": "identical"
+    },
+    {
+      "legacy": "skills/project-quality-devops/references/mtg-values-baseline.md",
+      "target": "plugins/disciplines/project-quality-devops/skills/project-quality-devops/references/mtg-values-baseline.md",
+      "baseline_blob": "43050efe8a24427a15772d292519c9ec3abdc784",
+      "baseline_relation": "identical"
+    }
+  ],
+  "legacy_entrypoints": [
+    "plugin.json",
+    ".codex-plugin/plugin.json",
+    "marketplace.example.json"
+  ],
+  "retained_history": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "LICENSE-SCOPE.md"
+  ]
+}

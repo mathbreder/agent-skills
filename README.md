@@ -70,7 +70,9 @@ python -B scripts/sync_plugin_versions.py --check
 
 Consulte a [política de versionamento e releases](docs/plugin-versioning.md). A validação não publica releases; tags e releases exigem autorização explícita.
 
-## Migração
+## Migração — snapshot legado congelado
+
+Consulte o [plano de migração e retirada](docs/legacy-migration.md) antes de trocar de instalação. Não há remoção automática; o snapshot permanece até aceite real e autorização do mantenedor.
 
 A estrutura original permanece na raiz temporariamente para instalações legadas; não instale simultaneamente as cópias antigas e novas. O caminho da fila local e o schema Supabase não mudam. As cópias legadas são um snapshot de compatibilidade, não uma segunda fonte de desenvolvimento; futuras alterações devem ocorrer em `plugins/`. Não há migração automática de configurações ou credenciais. O plugin legado `breder-github-workflow` passa a se chamar `github-workflow` no marketplace; desabilite a instalação antiga e habilite a nova. O caminho de estado `breder-github-workflow/queue.json` no Git dir comum é preservado deliberadamente para não perder filas existentes.
 
