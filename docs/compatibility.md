@@ -48,3 +48,7 @@ See [client smoke tests](client-smoke.md) for version-recorded installation, res
 ## Behavioral evaluation
 
 See [behavioral evaluations](behavioral-evals.md): deterministic synthetic trace grading in the existing offline matrix; independent agent trials are opt-in and require separately captured evidence.
+
+## Legacy migration
+
+See [legacy migration](legacy-migration.md). The offline matrix checks the snapshot inventory, identical SQL and synthetic queue/config continuity in disposable Git clones and worktrees. Real client and central-backend migration acceptance remains pending.

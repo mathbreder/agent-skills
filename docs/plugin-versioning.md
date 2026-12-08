@@ -62,4 +62,4 @@ Não force tags nem declare release verificada sem evidências. Para corrigir um
 
 ## Migração legada
 
-O histórico original continua no [changelog legado](../CHANGELOG.md). O plugin github-workflow conserva a versão 1.4.0 e a nova identidade do marketplace; project-quality-devops conserva 1.0.0. Ambos são candidatos até verificação. Desative a instalação antiga antes de habilitar a nova. Não renomeie nem apague `breder-github-workflow/queue.json` no diretório Git comum; preserve a configuração privada e o schema Supabase.
+O histórico original continua no [changelog legado](../CHANGELOG.md). As versões atuais dos plugins canônicos vêm de seus respectivos version.json; o snapshot legado permanece em 1.4.0. Consulte o [plano de migração e retirada](legacy-migration.md). Ambos são candidatos até verificação. Desative a instalação antiga antes de habilitar a nova. Não renomeie nem apague `breder-github-workflow/queue.json` no diretório Git comum; preserve a configuração privada e o schema Supabase.

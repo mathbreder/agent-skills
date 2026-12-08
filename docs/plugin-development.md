@@ -57,3 +57,5 @@ Não adicione ao manifesto campos de componentes sem confirmar o formato suporta
 3. Em `marketplace.json` do plugin, mantenha descrição/categoria coerentes com os manifestos, configure `clients` e altere `status` de `development` para `published` somente após revisão. Remova a chave de um cliente não suportado. Para retirar um plugin de publicação, volte a `development`. Rode `python -B scripts/generate_marketplace.py` e revise os dois catálogos gerados; não edite suas entradas manualmente.
 4. Execute `python -m pip install -r scripts/requirements-validation.txt`, `python -B scripts/sync_plugin_versions.py --check`, `python -B scripts/generate_marketplace.py --check`, `python -B scripts/validate_marketplace.py` e `python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v`.
 5. Abra PR, verifique o CI e faça smoke de instalação nos clientes declarados. Não confunda aprovação estrutural com execução verificada. A publicação/release requer revisão e autorização.
+
+A estrutura legada na raiz está congelada. Desenvolva apenas nos plugins canônicos; consulte o [plano de migração](legacy-migration.md) antes de qualquer retirada.
