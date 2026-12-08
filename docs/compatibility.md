@@ -41,3 +41,6 @@ python -B scripts/check_test_environment.py --clean-checkout
 ```
 
 Use checkout limpo para o último comando. CI desativa bytecode, força UTF-8 e usa configuração Git global/system isolada, sem credenciais persistidas ou prompts de rede. Não usa secrets, serviços Supabase ou impressoras. Não altera o protocolo de fila. A proteção obrigatória dos seis checks depende de decisão administrativa; a matriz não modifica rulesets.
+## Real client installation (opt-in)
+
+See [client smoke tests](client-smoke.md) for version-recorded installation, resource integrity, and explicit discovery evidence. The manual main-only workflow is not a required PR/Pages check. Offline harness tests do not establish real client compatibility.
