@@ -99,3 +99,7 @@ Para testar instalações reais em clientes isolados, consulte [client smoke tes
 Consulte [avaliações comportamentais das skills](docs/behavioral-evals.md) para cenários reproduzíveis, avaliação de ações e coleta independente de evidências. Testes sintéticos do avaliador não comprovam desempenho real dos agentes.
 
 O [planejamento de releases por plugin](docs/release-planning.md) verifica versão, changelog, SHA, CI e conflitos de tags, mantendo a publicação manual e explicitamente autorizada.
+
+## Licenciamento e contribuições
+
+A licença geral do repositório ainda não foi escolhida. A visibilidade pública e a disponibilidade no catálogo não equivalem a uma licença open source. Consulte a [decisão de licenciamento](docs/licensing.md), o [inventário de procedência](docs/third-party-provenance.md) e a [política provisória de contribuições](CONTRIBUTING.md). A escolha da licença e a confirmação dos direitos dependem de autorização explícita do mantenedor.
