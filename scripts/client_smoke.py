@@ -8,6 +8,9 @@ import hashlib
 import json
 import os
 import platform
+import queue
+import threading
+import time
 import re
 import shutil
 import subprocess
@@ -85,8 +88,9 @@ def stage(root, target, client, candidates=False):
         rel = Path(source)
         plugin = root / rel
         manifest = read_json(plugin / ("." + client + "-plugin/plugin.json"))
-        names = sorted(read_skill(path)[0] for path in
-                       skill_paths(manifest, plugin, client == "codex", str(plugin)))
+        skills = {read_skill(path)[0]: path.relative_to(plugin).as_posix() for path in
+                  skill_paths(manifest, plugin, client == "codex", str(plugin))}
+        names = sorted(skills)
         hashes = {}
         for raw in tracked:
             if not raw or not Path(raw).is_relative_to(rel):
@@ -113,7 +117,7 @@ def stage(root, target, client, candidates=False):
                             ("hooks", ".mcp.json", "mcp.json", ".app.json", ".lsp.json", "package.json",
                              "plugin.json", "commands", "agents", "monitors")),
                 "plugin has active or unsupported components; requires separate reviewed test")
-        expected[entry["name"]] = {"skills": names, "hashes": hashes, "source": rel.as_posix()}
+        expected[entry["name"]] = {"skills": names, "skill_paths": skills, "hashes": hashes, "source": rel.as_posix()}
     require(expected, "no plugins for requested client")
     return data["name"], expected
 
@@ -165,6 +169,84 @@ def verify_inventory(raw, names):
                 f"Claude inventory missing skill: {name}")
 
 
+def codex_skill_list(executable, cwd, env):
+    """Read the actual app-server discovery inventory without starting a turn."""
+    inbox = queue.Queue()
+    with subprocess.Popen([str(executable), "app-server", "--listen", "stdio://"],
+                          cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                          errors="replace", bufsize=1) as proc:
+        def read():
+            for line in proc.stdout:
+                inbox.put(line)
+            inbox.put(None)
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+
+        def send(message):
+            proc.stdin.write(json.dumps(message) + "\n")
+            proc.stdin.flush()
+
+        def response(identifier):
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline:
+                try:
+                    line = inbox.get(timeout=max(0.001, deadline - time.monotonic()))
+                except queue.Empty:
+                    break
+                require(line is not None, "Codex app-server exited before response")
+                message = json.loads(line)
+                if message.get("id") == identifier and "method" not in message:
+                    require("error" not in message and "result" in message,
+                            "Codex app-server request failed")
+                    return message["result"]
+                # No server-initiated approvals, auth or tool calls are accepted.
+                require("id" not in message or "method" not in message,
+                        "unexpected server request")
+            raise ValueError("Codex app-server discovery timed out")
+
+        try:
+            send({"id": 1, "method": "initialize", "params": {
+                "clientInfo": {"name": "marketplace-smoke", "version": "1.0.0"}}})
+            response(1)
+            send({"method": "initialized"})
+            send({"id": 2, "method": "skills/list", "params": {
+                "cwds": [str(cwd)], "forceReload": True}})
+            return response(2)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+            reader.join(timeout=5)
+
+
+def verify_codex_inventory(result, cwd, qualified, location, expected):
+    data = result.get("data")
+    require(isinstance(data, list) and len(data) == 1, "unsupported Codex skills/list response")
+    entry = data[0]
+    require(Path(entry["cwd"]).resolve() == cwd.resolve() and entry.get("errors") == [],
+            "Codex skill discovery returned errors or wrong workspace")
+    skills = entry.get("skills")
+    require(isinstance(skills, list), "missing Codex skill inventory")
+    prefix = qualified.split("@", 1)[0] + ":"
+    matches = [skill for skill in skills if skill.get("pluginId") == qualified
+               or str(skill.get("name", "")).startswith(prefix)]
+    wanted = {prefix + name for name in expected["skills"]}
+    require(len(matches) == len(wanted) and {s.get("name") for s in matches} == wanted,
+            "Codex skill inventory differs")
+    for skill in matches:
+        require(skill.get("enabled") is True and skill.get("pluginId") == qualified,
+                "Codex skill not enabled or wrong plugin identity")
+        name = skill["name"][len(prefix):]
+        path = Path(location).resolve() / expected["skill_paths"][name]
+        require(Path(skill["path"]).resolve(strict=True) == path.resolve(strict=True),
+                "Codex skill path differs from installed package")
+
+
 def smoke(root, client, executable, candidates=False):
     # This is config isolation, not an OS security boundary. System-wide managed
     # configuration and keychains are outside this script's control.
@@ -198,6 +280,7 @@ def smoke(root, client, executable, candidates=False):
                else cmd("plugin", "list", "--json"))
         rows = installed_rows(raw, client)
         results = []
+        inventory = codex_skill_list(executable, cwd, env) if client == "codex" else None
         for name, data in expected.items():
             qualified = name + "@" + market
             row = installed_row(rows, client, qualified)
@@ -205,10 +288,12 @@ def smoke(root, client, executable, candidates=False):
             count = verify_resources(location, sandbox, data)
             if client == "claude":
                 verify_inventory(cmd("plugin", "details", qualified), data["skills"])
+            else:
+                verify_codex_inventory(inventory, cwd, qualified, location, data)
             results.append({"id": qualified, "installed_enabled": True,
                             "resource_files_verified": count, "expected_skills": data["skills"],
                             "skill_discovery": "client component inventory passed" if client == "claude"
-                            else "not verified; session-level skill discovery required"})
+                            else "app-server skills/list identity, enabled state and installed path passed"})
         return {"client": client, "version": version, "platform": platform.platform(),
                 "candidate_catalog": candidates, "marketplace": market, "plugins": results,
                 "status": "installation/resource checks passed; no skill execution or model calls"}

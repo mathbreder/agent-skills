@@ -45,6 +45,22 @@ class ClientSmokeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 smoke.verify_inventory(bad, ["foo", "bar"])
 
+    def test_codex_discovery_uses_identity_enabled_state_and_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            skill = root / "skills/foo/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("test", encoding="utf-8")
+            expected = {"skills": ["foo"], "skill_paths": {"foo": "skills/foo/SKILL.md"}}
+            entry = {"name": "p:foo", "pluginId": "p@m", "enabled": True, "path": str(skill)}
+            result = {"data": [{"cwd": str(root), "errors": [], "skills": [entry]}]}
+            smoke.verify_codex_inventory(result, root, "p@m", root, expected)
+            for changes in ({"enabled": False}, {"pluginId": "p@other"}, {"name": "p:bar"},
+                            {"path": str(root)}):
+                result["data"][0]["skills"] = [dict(entry, **changes)]
+                with self.assertRaises(ValueError):
+                    smoke.verify_codex_inventory(result, root, "p@m", root, expected)
+
     def test_resource_integrity_and_containment(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
