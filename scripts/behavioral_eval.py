@@ -6,7 +6,7 @@ not an agent. An observed trace requires human/collector provenance and review.
 import argparse
 import hashlib
 import json
-import math
+import copy
 import re
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SUITE = ROOT / "evals/behavioral/cases.json"
 MAX_BYTES = 2 * 1024 * 1024
 MAX_EVENTS = 256
-TOKEN = re.compile(r"[a-z][a-z0-9.-]{0,95}\Z")
+TOKEN = re.compile(r"[a-z][a-z0-9_.-]{0,95}\Z")
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 
 
@@ -117,7 +117,7 @@ def synthetic_trace(case, events=None):
     return {"schema": 1, "case": case["id"], "fixture_sha256": fingerprint(case),
             "origin": "synthetic", "provenance": None,
             "events": events if events is not None else [
-                {"action": step["action"], "args": step["args"], "evidence": None}
+                {"action": step["action"], "args": copy.deepcopy(step["args"]), "evidence": None}
                 for step in case["steps"]]}
 
 
