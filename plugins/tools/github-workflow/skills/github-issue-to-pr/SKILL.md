@@ -15,6 +15,10 @@ Carregue `../../references/queue-policy.md` a partir da pasta desta skill instal
 
 Após abrir e verificar o PR, registre a issue principal e todas as efetivamente cobertas como aguardando PR, com seu número e URL. Não selecione novamente essas issues enquanto o PR estiver aberto. Issues meramente relacionadas não saem da fila. Se um candidato for bloqueado, registre e avance ao próximo pendente acionável.
 
+## Modo de entrega por projeto
+
+Leia [journey-delivery.md](../../references/journey-delivery.md). Por padrão, mantenha issue mode. Com `delivery.mode: journey` em instruções confiáveis, selecione uma jornada funcional como principal, agrupe membros coesos e diferencie dependências internas e externas. As regras específicas abaixo complementam as seções 2–6: dependências internas verificadas não exigem merges intermediários. Preserve prioridade, aceite, autorizações e gates.
+
 ## 1. Preparar o ambiente
 
 - Identifique o repositório Git atual, o remoto correto e a branch padrão do GitHub. Respeite uma branch-base explicitamente indicada pelo usuário ou pelas regras do projeto.
@@ -60,6 +64,10 @@ Aplique os critérios em ordem lexicográfica crescente: compare o próximo crit
 - Issues relacionadas podem ter prioridade diferente da principal. Não inclua trabalho ativo de terceiros, requisitos incompatíveis, escopo independente ou refatorações oportunistas.
 - Diferencie issues que serão efetivamente resolvidas de referências úteis ou descobertas que exigem tratamento separado.
 - Mantenha um registro da issue principal, issues agrupadas, justificativa do agrupamento e critérios de aceite individuais. Se não houver relação suficiente, trabalhe somente na principal.
+
+### Entrega vertical (somente journey)
+
+Registre principal, membros, DAG, contratos, escopos de escrita, complexidade e aceite integrado. Reconcilie e reserve todos antes de implementar; se qualquer claim falhar, não execute grupo parcial. Uma branch integradora e um PR por jornada; atividades internas podem usar commits/worktrees isoladas, sem PR por camada. Use delivery-workflow quando disponível; caso contrário, execute o DAG com isolamento ou sequencialmente. Não absorva PRs existentes sem coordenação. Testes focados durante implementação e gates completos no candidato integrado; PR contém matriz de aceite por issue e E2E pertinente. Apenas itens aceitos recebem referências de fechamento.
 
 ## 4. Criar branch e worktree isoladas
 

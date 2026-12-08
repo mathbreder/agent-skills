@@ -13,6 +13,10 @@ Carregue `../../references/queue-policy.md` a partir da pasta desta skill instal
 
 A unidade de revisão é PR + HEAD + contexto material de base, feedback e CI. Registre o parecer publicado e aguarde uma mudança que possa afetar a decisão; não repita o mesmo review. Priorize checks sem pendências apenas entre candidatos pendentes acionáveis; preserve a exceção de CI condicionado à aprovação.
 
+## Modo de entrega por projeto
+
+Leia [journey-delivery.md](../../references/journey-delivery.md). Em journey mode, revise resultado integrado, contratos e aceite por issue, sem exigir PRs intermediários. Preserve todos os gates. A exceção P3 abaixo aplica-se somente com opt-in explícito de follow-ups na política confiável.
+
 ## 1. Identificar alvo, regras e acesso
 
 - Use o repositório e número/URL informados pelo usuário. Sem alvo explícito, identifique o repositório atual e consulte todos os PRs abertos com paginação; aplique os filtros de elegibilidade e a ordenação por checks descrita abaixo, nunca a data de atualização.
@@ -92,6 +96,10 @@ Marque separadamente natureza (`correctness`, `security`, `data-integrity`, `con
 - `APPROVE`: nenhum P0/P1/P2 acionável, aceite satisfeito, evidência suficiente; CI satisfatório, condicionado à aprovação ou falha exclusivamente ambiental comprovada conforme seção 4. Todo P3 acionável deve estar previamente registrado em issue aberta. Publique aprovação limpa, citando somente as referências das issues para os P3, sem threads inline de P3 nem pedidos de alteração. Informe separadamente eventual bloqueio ambiental. Aprovação técnica não equivale a prontidão de merge.
 - `COMMENT`: revisão inconclusiva (acesso, cobertura, execução necessária, CI independente pendente ou falha relevante de causa desconhecida, conflito de requisito), sem defeito comprovado que justifique mudanças; também quando o registro obrigatório de P3 não pôde ser confirmado ou a ação formal não é permitida. Não use APPROVE para simular certeza.
 - Não aprove o próprio PR, não contorne branch protection ou regras do projeto. Para revisão de PR próprio, ofereça avaliação sem aprovação formal; se GitHub negar evento solicitado, publique comentário somente se autorizado, deixando clara a diferença.
+
+### Exceção de journey com follow-ups opcionais
+
+Somente com `delivery.mode: journey` e `review_optional_followups: true` na política confiável, esta regra prevalece sobre as regras P3 das seções 5, 7 e 8: P3 é não bloqueante mesmo junto de P0–P2. Registre/reaproveite issues conforme seção 8 e confirme cobertura antes de APPROVE. Em REQUEST_CHANGES cite P3 separadamente como follow-up, nunca como alteração obrigatória; se registro falhar, preserve o bloqueio material e registre a publicação pendente. P4 é sugestão opcional sem issue obrigatória. Não rebaixe defeito material nem reabra revisão só por P3 opcional. Feedback obrigatório anterior só muda por decisão explícita do revisor. Sem opt-in, mantenha as regras de issue existentes.
 
 ### Encaminhamento obrigatório de P3
 
