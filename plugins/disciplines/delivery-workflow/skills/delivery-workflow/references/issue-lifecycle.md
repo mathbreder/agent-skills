@@ -12,6 +12,8 @@ Map concepts to existing labels when authorized: implementation pending, manual 
 - Detect cycles. A validation blocker may prevent closure without preventing implementation; a mandatory gate may prevent merge/release.
 - Split large activities into parts with their own acceptance criteria, clear contracts, manageable risk, and verifiable integration. Preserve traceability between the parent issue and subissues; do not duplicate execution or close incomplete children.
 
+In journey mode, group a primary and coherent subissues into one PR; retain per-issue acceptance and reserve all members. Internal dependencies become activity edges rather than separate merges. Do not close children merely because the parent PR merged; use non-closing references for incomplete criteria. Preserve existing PRs unless consolidation is coordinated with owners.
+
 ## Acceptance and closure
 
 - Before proposing closure, maintain a criteria matrix with observed evidence, status, and outstanding items. A merge does not prove acceptance.

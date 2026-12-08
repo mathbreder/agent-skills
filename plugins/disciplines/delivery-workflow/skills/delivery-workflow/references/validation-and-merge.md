@@ -15,6 +15,8 @@ Identify the commands and checks actually required by the project's instructions
 
 Use synthetic data, trusted dependencies, and separate environments; preserve locks, logs, and useful artifacts without secrets. Do not use commands that hide exit codes, disabled hooks, or silent autofix. Inspect changes produced by gates. If a gate fails, classify the cause and record the smallest recovery action; do not claim that an environmental outage proves approval.
 
+In journey mode, run focused checks on intermediate activity commits and full required checks on the integrated candidate, including applicable E2E and negative paths. Do not require separate full PR cycles for internal activities. Existing mandatory hooks, remote gates and exact-SHA validation remain binding; changing their placement requires independent authorization and evidence. Reviewers distinguish blocking findings and optional followups using trusted policy.
+
 ## 2. Prepare the candidate
 
 1. Confirm the remote, target branch and actual remote SHA, activity HEAD, valid reservation, clean worktree, and diff scope. Do not rely on stale local references.

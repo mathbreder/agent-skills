@@ -18,3 +18,8 @@ See the [skill](skills/delivery-workflow/SKILL.md), [evaluation scenarios](skill
 Unpublished candidate (0.1.0-dev). The plugin does not provide its own scheduler, database, test runner, or merge automation. The skill guides agents according to their actual capabilities; it does not guarantee concurrency, execution, or passing checks without evidence.
 
 Structural marketplace validation does not prove that the skill works in practice. Before publication, run the repository's validation commands, evaluate the scenarios, and verify actual installation and discovery in Codex and Claude Code. Release and publication require authorization.
+
+
+## Journey delivery (optional)
+
+Projects may opt into `delivery.mode: journey` in trusted instructions. See `github-workflow:references/journey-delivery.md`. Keep full required checks and existing authorization; default issue mode is unchanged. Candidate policy; behavioral validation pending.

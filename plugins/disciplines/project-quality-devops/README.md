@@ -11,3 +11,8 @@ Consulte [a skill](skills/project-quality-devops/SKILL.md).
 - Acesso autorizado ao projeto e às ferramentas de auditoria aplicáveis.
 - Para operações vinculadas a issues ou PRs, github-workflow e sua reserva existente.
 - Auditorias avulsas não requerem github-workflow. Confirme dependências específicas do projeto e execução no cliente.
+
+
+## Journey delivery (optional)
+
+Projects may opt into `delivery.mode: journey` in trusted instructions. See `github-workflow:references/journey-delivery.md`. Keep full required checks and existing authorization; default issue mode is unchanged. Candidate policy; behavioral validation pending.

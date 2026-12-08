@@ -7,6 +7,11 @@
 - Adapt integration to protected branches, merge strategies, verifiable SHAs, and failure recovery.
 - Define acceptance, automatic issue closure safeguards, evidence, safe cleanup, and evaluation scenarios.
 
+## [0.2.0-dev] - candidate
+
+- Optional journey-mode internal waves, grouped reservations and integrated validation.
+- Behavioral scenarios added; execution/client validation pending.
+
 ## [0.1.0-dev] - candidate
 
 - Initial version of the delivery-workflow skill and its references.
