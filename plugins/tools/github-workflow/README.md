@@ -72,3 +72,7 @@ Todas as worktrees novas ficam em `.ai/worktrees/<nome-exclusivo>` na raiz princ
 ## Journey delivery (optional)
 
 See [journey policy](references/journey-delivery.md) for opt-in, grouping, reservations and review. Default issue mode is unchanged. Candidate policy; behavioral validation pending.
+
+## License
+
+[Apache-2.0](LICENSE) for original material within the [license scope](LICENSE-SCOPE.md). Third-party terms and unresolved rights remain subject to their own review.

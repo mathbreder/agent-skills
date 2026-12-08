@@ -16,3 +16,7 @@ Consulte [a skill](skills/project-quality-devops/SKILL.md).
 ## Journey delivery (optional)
 
 Projects may opt into `delivery.mode: journey` in trusted instructions. See `github-workflow:references/journey-delivery.md`. Keep full required checks and existing authorization; default issue mode is unchanged. Candidate policy; behavioral validation pending.
+
+## License
+
+[Apache-2.0](LICENSE) for original material within the [license scope](LICENSE-SCOPE.md). Third-party terms and unresolved rights remain subject to their own review.

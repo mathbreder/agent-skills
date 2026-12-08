@@ -93,6 +93,9 @@ def render_files(name, category, description, catalog_category):
         if target.endswith(".json"):
             json.loads(content)
         rendered[target] = content
+    # License documents are copied verbatim, not treated as string templates.
+    for filename in ("LICENSE", "LICENSE-SCOPE.md"):
+        rendered[filename] = (TEMPLATE_ROOT / filename).read_text(encoding="utf-8")
     return rendered
 
 
