@@ -97,3 +97,5 @@ O validador aplica o contrato local atual: fontes locais sob `plugins/`, nomes �
 Para testar instalações reais em clientes isolados, consulte [client smoke tests](docs/client-smoke.md). A execução manual exige versões explícitas; a validação estrutural não comprova descoberta de skills.
 
 Consulte [avaliações comportamentais das skills](docs/behavioral-evals.md) para cenários reproduzíveis, avaliação de ações e coleta independente de evidências. Testes sintéticos do avaliador não comprovam desempenho real dos agentes.
+
+O [planejamento de releases por plugin](docs/release-planning.md) verifica versão, changelog, SHA, CI e conflitos de tags, mantendo a publicação manual e explicitamente autorizada.

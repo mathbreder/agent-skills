@@ -45,6 +45,8 @@ O modo --check não escreve. Sem --plugin, a sincronização percorre todos os p
 
 ## Release autorizada
 
+Use o [planejador de releases](release-planning.md) para gerar o plano por plugin, verificar o SHA remoto e os bloqueios e revalidar a autorização pelo digest. A ferramenta não cria tags ou releases; a publicação continua uma ação explícita do mantenedor.
+
 - Convenção: tag `<nome-do-plugin>/v<versão>` (ex.: `github-workflow/v1.4.0`); título `<nome-do-plugin> v<versão>`. Tags apontam para o commit completo do monorepo, mas a release descreve apenas aquele plugin.
 - Confirme CI, testes de instalação/execução nos clientes e plataformas anunciados, alterações incompatíveis, migração, versão e evidências. Se insuficientes, permaneça candidate. Para release verificada, registre a evidência no changelog e altere release_status para verified no PR.
 - Após revisão e merge, valide o SHA exato da main, confirme que a tag não existe e obtenha autorização explícita para publicar. Não crie tags ou releases automaticamente no CI.
