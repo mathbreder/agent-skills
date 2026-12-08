@@ -44,3 +44,7 @@ Use checkout limpo para o último comando. CI desativa bytecode, força UTF-8 e 
 ## Real client installation (opt-in)
 
 See [client smoke tests](client-smoke.md) for version-recorded installation, resource integrity, and explicit discovery evidence. The manual main-only workflow is not a required PR/Pages check. Offline harness tests do not establish real client compatibility.
+
+## Behavioral evaluation
+
+See [behavioral evaluations](behavioral-evals.md): deterministic synthetic trace grading in the existing offline matrix; independent agent trials are opt-in and require separately captured evidence.
