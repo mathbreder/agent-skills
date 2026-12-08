@@ -100,7 +100,7 @@ def page(title, body, prefix=""):
 <div class="nav-links"><a href="{prefix}index.html#catalogo">Plugins</a><a href="{prefix}index.html#instalacao">Instalação</a><a href="{REPO}">GitHub ↗</a></div>
 </nav></header>
 <main id="main" class="wrap" tabindex="-1">{body}</main>
-<footer class="wrap footer">breder.dev/skills · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/issues", "Issues")}</footer>
+<footer class="wrap footer">breder.dev/skills · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/blob/main/LICENSE", "Apache-2.0")} · {link(REPO + "/blob/main/LICENSE-SCOPE.md", "Escopo da licença")} · {link(REPO + "/issues", "Issues")}</footer>
 </body></html>
 """
 

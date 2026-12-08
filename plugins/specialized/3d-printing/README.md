@@ -45,3 +45,7 @@ For production estimates and quotes, use [print-cost-estimation](skills/print-co
 For fused or textured models, use [mesh-segmentation](skills/mesh-segmentation/SKILL.md). This instruction-only skill uses an existing local Blender/MCP or Blender Python environment; no geometry engine or automatic server setup is bundled. Real mesh, slicer and physical joint acceptance remain pending.
 
 Optional strict native export validation: see [layout plan and verification](skills/generate-3mf/references/native-layout.md). Actual native slicer interoperability remains pending.
+
+## License
+
+[Apache-2.0](LICENSE) for original material within the [license scope](LICENSE-SCOPE.md). Third-party terms and unresolved rights remain subject to their own review.

@@ -102,4 +102,4 @@ O [planejamento de releases por plugin](docs/release-planning.md) verifica vers�
 
 ## Licenciamento e contribuições
 
-A licença geral do repositório ainda não foi escolhida. A visibilidade pública e a disponibilidade no catálogo não equivalem a uma licença open source. Consulte a [decisão de licenciamento](docs/licensing.md), o [inventário de procedência](docs/third-party-provenance.md) e a [política provisória de contribuições](CONTRIBUTING.md). A escolha da licença e a confirmação dos direitos dependem de autorização explícita do mantenedor.
+A licença selecionada pelo mantenedor é **[Apache 2.0](LICENSE)** (SPDX: Apache-2.0) para o material original sobre o qual os licenciantes têm autoridade. Consulte o [escopo](LICENSE-SCOPE.md), a [decisão de licenciamento](docs/licensing.md), o [inventário de procedência](docs/third-party-provenance.md) e a [política de contribuições](CONTRIBUTING.md). Direitos históricos e permissões de terceiros ainda exigem confirmação; esta escolha não altera as licenças externas.
