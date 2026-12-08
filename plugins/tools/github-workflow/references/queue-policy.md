@@ -6,6 +6,14 @@ Obrigatório para todas as skills do plugin quando selecionam ou executam itens 
 
 Quando um projeto Supabase dedicado estiver configurado e validado, use `../integrations/supabase/README.md` a partir desta referência como contrato operacional. A fila central é prioritária sobre o JSON local e as mensagens; restaure e reconcilie por SQL, use as funções transacionais de reserva e finalização, e preserve o histórico. A skill de worktrees usa a reserva da chamadora. Não use o backend antes da instalação e dos testes confirmados. Se o backend central ativo ficar indisponível, não migre silenciosamente para uma fila local concorrente; reporte o último estado e interrompa novas reservas até recuperação ou coordenação explícita de agente único.
 
+## Reservas de jornada (opt-in)
+
+O [modo journey](journey-delivery.md) reutiliza issue-to-pr sem novo schema ou fila. Reconcilie grupo, dependências externas, membros, aceite e conflitos antes da seleção. Distinga membros internos de candidatas principais: agentes journey não selecionam membros como jornadas separadas. Coordene atualização de todos os agentes antes de alterar elegibilidade; não reclassifique trabalho reservado ou com PR aberto.
+
+No Supabase use claim da principal e claim_related(repo, primary_item_id, token, member_numbers) para todos os demais na mesma transação quando possível. Se o cliente exigir chamadas separadas, a principal não autoriza implementação: claim_related deve reservar todos os demais atomicamente ou falhar sem reserva parcial. Em falha, reconcilie e finalize/replaneje a principal. Não contorne pending/eligible do SQL; reconcilie legitimamente a elegibilidade de membros internos para o grupo, sem liberar dependências externas. Verifique commit, tokens/revisões individuais e cobertura remota antes de implementar. Para fila local reserve todos sob o mesmo lock/atualização atômica. Sem exclusão confirmada, não inicie concorrência.
+
+Registre principal, membros, dependências, base e aceite em metadados suportados. Finalize cada membro com seu token/revisão e resultado, preferencialmente na mesma transação após confirmar PR/aceite. Membros cobertos aguardam o mesmo PR; não cobertos não são marcados entregues. Preserve histórico e filas irmãs. Em interrupção, reconcilie antes de repetir.
+
 ## 1. Restaurar antes de selecionar
 - Identifique o servidor e repositório canônicos (host/owner/repo). Nunca misture IDs de repositórios ou de workflows.
 - Antes da primeira seleção, restaure o registro mais recente, incluindo o histórico desta conversa e as entregas já confirmadas no GitHub. Se houver contexto de execução anterior, recupere-o antes de pesquisar novamente.

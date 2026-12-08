@@ -15,6 +15,10 @@ Orchestrate incremental deliveries with verifiable evidence while preserving the
 - If project-quality-devops is available, use it to identify gates and audit quality; do not change CI configuration or project criteria just to pass validation. Independent review belongs to github-pr-review or the reviewer required by the project.
 - If a Git executor, subagents, remote access, or test resources are unavailable, adapt the plan to actual capabilities. Do not claim worktree creation, parallel execution, or validation that did not occur.
 
+## Project delivery mode
+
+Read the trusted project's `delivery.mode` declaration and the installed github-workflow reference `github-workflow:references/journey-delivery.md` for GitHub work. Default to issue mode. In journey mode, the DAG describes internal activities of one functional delivery, not mandatory separate PRs. Reserve the full group via the calling queue; publish one integrated PR per journey by default. Internal edges are satisfied by verified intermediate commits/contracts on the journey branch. External dependencies and mandatory gates remain binding. If the journey policy is unavailable, stop journey-mode GitHub work rather than improvise reservations.
+
 ## 2. Plan delivery waves
 
 Build a directed acyclic graph (DAG) of activities with IDs, objectives, acceptance criteria, dependencies, shared contracts, write scopes/resources, risk, complexity, and gates. Detect cycles and external dependencies before execution. Separate cross-cutting contracts into dedicated steps.

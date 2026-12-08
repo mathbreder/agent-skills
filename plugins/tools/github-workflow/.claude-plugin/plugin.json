@@ -1,5 +1,5 @@
 {
   "name": "github-workflow",
   "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }

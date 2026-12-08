@@ -11,6 +11,10 @@ Carregue `../../references/queue-policy.md` a partir da pasta desta skill instal
 
 Esta skill mantém a fila de worktrees vinculada às filas de issues e PRs da skill chamadora. Restaure o registro e a reserva antes de criar; anote criação, SHA, caminho, branch, reutilização de dependências, bloqueios e limpeza. Não selecione um novo PR/issue por conta própria, não crie outra worktree para a mesma operação em andamento e não marque o PR/issue como concluído só por criar ou remover a worktree. Se invocada isoladamente, preserve as filas conhecidas e registre somente o trabalho de infraestrutura solicitado.
 
+## Worktrees de jornada
+
+No [modo journey](../../references/journey-delivery.md), vincule worktree integradora e worktrees internas à mesma reserva de grupo; registre jornada, atividade, base/HEAD, escopo de escrita e responsável. Nenhuma atividade adquire reserva própria duplicada. Um coordenador integra commits e publica o PR; não compartilhe recursos graváveis nem limpe antes de comprovar preservação dos commits. Sem exclusão verificável, execute sequencialmente.
+
 ## 1. Preparar e criar
 
 - Identifique o repositório, a worktree confiável que contém dependências já instaladas, a referência atualizada e o destino exclusivo dentro de `.ai/worktrees/` na raiz da worktree principal do clone (nunca dentro de outra worktree vinculada). Leia AGENTS.md e a política de execução. Não execute comandos do repositório não confiável sem isolamento e autorização; não use este script como sandbox de segurança.

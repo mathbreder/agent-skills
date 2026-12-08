@@ -4,6 +4,11 @@
 
 - Sem alterações registradas.
 
+## [1.1.0] - candidate
+
+- Optional journey-oriented incremental validation, complete candidate gates and throughput measurements; existing controls preserved.
+- Runtime/client validation pending.
+
 ## [1.0.0] - candidate
 
 - Separação da skill `project-quality-devops` em plugin independente no marketplace (PR #3).

@@ -17,6 +17,10 @@ Before launching activities, record the delivery identifier, repository, target,
 
 Activity states do not replace the official GitHub queue states. Record transitions, reasons, and confirmed effects before proceeding. Do not mark an activity integrated until the target confirms it.
 
+## Journey-mode waves
+
+Distinguish internal edges (verified intermediate commit/contract on the journey branch), external implementation edges (verified authorized base), validation-only dependencies and decisions. Do not turn layer boundaries into separate PRs by default. Pin the base and reserve the entire group; integrate internal commits serially into the journey branch, then validate the combination. Prefer two independent activities only where justified; no rigid two-task wave. Record one integrator, member acceptance and resources. Invalidate evidence on contract changes; block unmet external hard dependencies.
+
 ## Example DAG
 
 - Wave 1: A (shared contract), B (independent documentation).

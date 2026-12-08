@@ -11,6 +11,10 @@ The database is not yet provisioned. Do not switch an existing queue to this bac
 7. Use the v1.2 queue protocol for eligibility, ordering and material fingerprint computation: issue ranks [priority,draft,type,evidence], review ranks [check_group], fix ranks [0]. Number is a separate ascending tie breaker. Persist the actual GitHub HEAD and feedback IDs in result metadata. The SQL backend does not independently verify GitHub or decide whether new evidence is material.
 8. If the central database is unavailable after central mode is enabled, do not start new work in local fallback while other agents may be operating. Report the last known queue and stop until reconciled or explicitly coordinated single-agent fallback. Always retain the message fallback described in the queue policy when persistence cannot be verified.
 
+## Journey mode
+
+The optional [journey policy](../../references/journey-delivery.md) reuses claim and claim_related(p_repo,p_primary,p_token,p_numbers); no migration. Reserve primary and all members in one transaction when supported, otherwise commit primary then claim remaining members atomically before implementation. On failure reconcile and finish/replan primary. Verify exact members, shared token, revisions and remote coverage; finish individual outcomes, preferably in one transaction. Coordinate all agents before enabling; legacy clients cannot distinguish internal members from independent candidates. SQL does not evaluate the DAG or project policy.
+
 Use SQL parameters where supported; when calling raw SQL via MCP, quote values safely as data (never concatenate untrusted issue bodies, comments, titles or identifiers into executable SQL). Only store minimal sanitized metadata. Do not give repository contents or credentials to the queue.
 
 Limitations of this candidate: no automated GitHub sync worker, no end-user authentication/RLS policies, no automatic reservation expiry, no public dashboard, no hosted database validation yet.

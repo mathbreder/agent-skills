@@ -15,6 +15,10 @@ Leia `references/mtg-values-baseline.md` para evidências e diferenças entre do
 
 Ao executar esta configuração como implementação de issue ou correção/revisão de PR, localize o plugin `github-workflow` instalado e carregue sua referência `github-workflow:references/queue-policy.md` (caminho relativo à raiz do plugin github-workflow) e a skill correspondente (se indisponíveis, interrompa o fluxo vinculado até que sejam acessíveis; não crie uma fila alternativa); use a reserva existente da chamadora, sem duplicar item ou criar nova fila. Se o Supabase central estiver ativo, as reservas transacionais e regras de indisponibilidade continuam obrigatórias. Use `git-worktree-manager` para checkout isolado, respeitando `.ai/worktrees/` na raiz principal. Auditoria ou configuração avulsa sem seleção de issue/PR não cria item fictício de fila. Não publique, faça merge ou altere regras administrativas apenas por invocar esta skill; siga a autorização e os gates do fluxo chamador.
 
+## Validação de jornadas funcionais
+
+Quando a política confiável declarar `delivery.mode: journey`, aplique `github-workflow:references/journey-delivery.md` em fluxos GitHub. Use testes focados e checks rápidos durante implementação; execute suíte obrigatória, E2E aplicável e build no candidato integrado antes de revisão/merge, respeitando hooks existentes. Não converta validação parcial em gate integral nem altere gates sem autorização específica. Prefira testes determinísticos e dados temporários. Registre tempos e resultados para comparar throughput com baseline. No modo issue, preserve a política atual.
+
 ## 1. Diagnóstico obrigatório
 
 Antes de editar qualquer arquivo:
@@ -124,6 +128,6 @@ Meça baseline (idealmente 3 execuções frias e 3 quentes comparáveis, mesmo r
 
 ## 11. Implementação incremental e aceite
 
-Ordem padrão: inventário/baseline → manifests e scripts → lint/tipos/testes/build → ambiente integrado e cobertura → CI integral → ruleset → métricas/Sonar → pre-push avançado → revisão/otimização opcionais. Agrupe em PRs pequenos, com testes de regressão e rollback; não adicione funcionalidade de produto incidental. Atualize `AGENTS.md` de forma aditiva com convenções pertinentes; preserve idioma de UI, contratos e convenções do alvo. Não renomeie APIs ou banco em massa para copiar o padrão inglês do MTG Values.
+Ordem padrão: inventário/baseline → manifests e scripts → lint/tipos/testes/build → ambiente integrado e cobertura → CI integral → ruleset → métricas/Sonar → pre-push avançado → revisão/otimização opcionais. Agrupe em PRs coesos, com testes de regressão e rollback; no modo journey prefira uma entrega operacional completa, decomposta internamente, sem impor PR por etapa; não adicione funcionalidade de produto incidental. Atualize `AGENTS.md` de forma aditiva com convenções pertinentes; preserve idioma de UI, contratos e convenções do alvo. Não renomeie APIs ou banco em massa para copiar o padrão inglês do MTG Values.
 
 Antes de concluir, execute controles e cenários negativos da checklist. Emita relatório com SHA, arquivos alterados, comandos e resultados reais, gates obrigatórios versus informativos, regras administrativas verificadas ou pendentes, riscos/rollback e próximos passos. Use status `passou`, `falhou`, `não executado` e `não aplicável` com justificativa. Não invente resultados, credenciais, runners, deploys ou instalação global da skill.

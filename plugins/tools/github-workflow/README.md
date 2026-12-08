@@ -67,3 +67,8 @@ Integração opt-in em [`integrations/supabase/README.md`](integrations/supabase
 ## Local obrigatório das worktrees (v1.3.1)
 
 Todas as worktrees novas ficam em `.ai/worktrees/<nome-exclusivo>` na raiz principal do clone. O `.gitignore` deve conter `/.ai/worktrees/`; o script cria/atualiza o arquivo quando necessário, preserva suas demais regras e verifica o ignore efetivo. Caminhos externos, aninhamento em outra worktree, links/junctions e arquivos rastreados no diretório são recusados. Worktrees antigas não são movidas automaticamente. Em PRs de implementação/correção, persista a regra quando ela faltar no checkout de entrega; em revisão, não faça commit.
+
+
+## Journey delivery (optional)
+
+See [journey policy](references/journey-delivery.md) for opt-in, grouping, reservations and review. Default issue mode is unchanged. Candidate policy; behavioral validation pending.

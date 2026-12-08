@@ -15,6 +15,10 @@ Carregue `../../references/queue-policy.md` a partir da pasta desta skill instal
 
 A label é um critério remoto, não uma ordem para repetir trabalho. Depois de publicar correções ou verificar que todo o feedback já foi atendido, registre HEAD e IDs dos apontamentos e mova o PR para espera de nova revisão, mesmo se a label permanecer. Seu próprio push não é feedback novo. Reative somente por feedback acionável novo ou mudança material que reabra um apontamento. Não altere labels para contornar a fila.
 
+## Modo de entrega por projeto
+
+Leia [journey-delivery.md](../../references/journey-delivery.md). Em journey mode, corrija conjuntamente os bloqueios da jornada no PR existente e valide a integração completa. P3 explicitamente não bloqueante sob política confiável e P4 não exigem correção. Feedback anteriormente obrigatório permanece assim até reclassificação explícita do revisor; não rebaixe findings nem misture novas jornadas.
+
 ## 1. Preparar o ambiente
 
 - Identifique o repositório, o remoto, o acesso ao GitHub e as permissões de leitura e escrita. Use `git`, `gh` ou ferramentas equivalentes com acesso real.

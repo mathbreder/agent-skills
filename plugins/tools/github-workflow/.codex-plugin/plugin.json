@@ -1,6 +1,6 @@
 {
   "name": "github-workflow",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
   "skills": "./skills/",
   "requires_local_executor": true,

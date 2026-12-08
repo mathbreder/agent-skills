@@ -4,6 +4,11 @@
 
 - Sem alterações registradas.
 
+## [1.5.0] - candidate
+
+- Optional journey delivery, internal DAG, grouped claims, one PR and risk-based optional followups.
+- Existing issue mode and SQL schema preserved; behavioral/client validation pending.
+
 ## [1.4.0] - candidate
 
 - Migração do plugin legado `breder-github-workflow` para `github-workflow` no marketplace (PR #3).
