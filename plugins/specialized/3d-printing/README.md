@@ -1,6 +1,6 @@
 # 3D Printing
 
-Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Seventeen complementary skills:
+Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Eighteen complementary skills:
 
 | Skill | Purpose |
 |---|---|
@@ -12,6 +12,7 @@ Experimental development candidate (available in the marketplace; live compatibi
 | [orca-mcp](skills/orca-mcp/SKILL.md) | Connection, tool discovery, jobs and dialogs |
 | [orca-scene](skills/orca-scene/SKILL.md) | Objects, instances, assemblies, plates and mesh repair |
 | [orcaslicer-print-planning](skills/orcaslicer-print-planning/SKILL.md) | End-to-end production batches, multi-plate layouts, colour changes and verification |
+| [orca-fine-detail-printing](skills/orca-fine-detail-printing/SKILL.md) | Fine lettering, narrow features, calibrated process tuning and verified two-color relief slicing |
 | [orca-settings](skills/orca-settings/SKILL.md) | Presets, scoped settings and process tuning |
 | [orca-supports-modifiers](skills/orca-supports-modifiers/SKILL.md) | Supports, modifiers and gizmos |
 | [orca-multicolor](skills/orca-multicolor/SKILL.md) | Material slots, colour mapping and purge |
@@ -22,7 +23,7 @@ Experimental development candidate (available in the marketplace; live compatibi
 | [orca-automation](skills/orca-automation/SKILL.md) | Replays, scripts and development reproduction |
 | [orca-plugin-development](skills/orca-plugin-development/SKILL.md) | Embedded Python plugins, permissions and test lifecycle |
 
-For live Orca workflows start with [orca-mcp](skills/orca-mcp/SKILL.md). The eleven Orca skills are instruction-only, use the locally configured MCP server, and do not register a server or grant permissions automatically. See [pinned source map](skills/orca-mcp/references/source-map.md). Live tests are pending. For end-to-end batch preparation use [orcaslicer-print-planning](skills/orcaslicer-print-planning/SKILL.md); for bore-wall diagnosis use [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md). The latter requires suitable section/SVG analysis tooling; no dedicated SVG measurement executable is bundled.
+For live Orca workflows start with [orca-mcp](skills/orca-mcp/SKILL.md). The twelve Orca skills are instruction-only, use the locally configured MCP server, and do not register a server or grant permissions automatically. See [pinned source map](skills/orca-mcp/references/source-map.md). Live tests are pending. For end-to-end batch preparation use [orcaslicer-print-planning](skills/orcaslicer-print-planning/SKILL.md); for bore-wall diagnosis use [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md). The latter requires suitable section/SVG analysis tooling; no dedicated SVG measurement executable is bundled.
 
 Python 3.10+ standard library for the default backend; optional `lib3mf==2.5.0` for Core generation and strict read-back (see [usage](skills/generate-3mf/references/usage.md)); OpenSCAD, OrcaSlicer or Bambu Studio installed separately for their backends. Executable lookup supports PATH, environment variables and common Windows/macOS paths; on Linux use PATH or explicit AppImage path. No printer model or profiles are bundled. Windows/Linux/macOS native execution and live integration must be verified before marking the release verified. Do not run untrusted SCAD, slicer profiles or assemble lists without isolation.
 
