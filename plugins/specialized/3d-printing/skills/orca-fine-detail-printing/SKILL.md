@@ -1,0 +1,27 @@
+---
+name: orca-fine-detail-printing
+description: "Optimize and validate an active OrcaSlicer plate through MCP for FDM fine text, embossed lettering, logos, thin walls, tiny openings and layer-based two-color keychains. Compare actual slices, preserve calibrated profiles and prepare an editable project without starting a printer."
+---
+
+# Orca Fine Detail Printing
+
+Use for fine positive/negative features and small text where legibility and dimensional fidelity outweigh speed. This is a tuning workflow, not a universal printer preset.
+
+Start with [orca-mcp](../orca-mcp/SKILL.md), [orca-settings](../orca-settings/SKILL.md), [orca-scene](../orca-scene/SKILL.md), [orca-multicolor](../orca-multicolor/SKILL.md), and [orca-slicing](../orca-slicing/SKILL.md). Use [orca-calibration](../orca-calibration/SKILL.md) for physical measurements and [print planning](../orcaslicer-print-planning/SKILL.md) for repeated parts.
+
+## Workflow
+
+1. Discover live MCP capabilities, schemas and active build. Record project/plate identity, unsaved changes, printer/nozzle, bed/exclusions, object/part/instance IDs, orientation, actual geometry dimensions, positive stroke and negative opening sizes, material assignments, feed topology, calibrated values and existing layer events. Never infer a material from its display color. Preserve original geometry, quantity, layout constraints and source project. Work on a copy when authorized; do not discard unsaved work or overwrite presets.
+2. Obtain a successful baseline slice, or record why unavailable. Record layer heights, material/feature assignments, time, model/purge/tower/support usage, actual warnings and visible small-feature continuity. Distinguish seam markers from missing extrusion. Use preview evidence or toolpaths only if exposed; do not pretend to inspect unavailable views.
+3. Choose a compatible layer schedule. For uniform subsequent height h and first height f, base boundary B must satisfy B=f+n*h and relief R=m*h (nonnegative integer n and positive integer m). If incompatible, consider supported height ranges or report approximation; actual slice is authoritative. For flat supported embossing keep text up, base on bed, supports off only if geometry permits; avoid unnecessary brim. Preserve material assignments and use explicit verified layer events or part mapping, not both blindly.
+4. Discover process settings and valid types/scopes through live metadata. Prefer Arachne and conservative widths, speed and acceleration for narrow contours. Review small perimeter threshold semantics, minimum feature size vs minimum wall width, resolution, seam placement and cooling. Inspect actual line widths; a retained thin positive feature may be widened and close an adjacent negative opening. A finer Z layer alone cannot restore lost XY detail. Keep fuzzy skin and ironing off on fine lettering initially. Do not assume precise-wall options are effective with every wall generator.
+5. Keep verified per-material flow, pressure advance, temperature and retraction results. Otherwise use compatible starting points within manufacturer limits, label them experimental and recommend physical calibration. Respect hardware limits and firmware-specific jerk/SCV behavior; do not edit firmware or machine start/end G-code to force a setting. Use [KE example](references/ender-3-v3-ke-pla.md) only for matching hardware/material assumptions.
+6. Apply supported changes at the narrowest suitable scope; read back effective values and note refusals or inherited overrides. Re-slice after each meaningful change. Compare one variable at a time, typically nominal outer width, minimum wall width, minimum feature size and small-perimeter speed. Stop when no meaningful improvement is visible or when remaining detail requires geometry/nozzle changes. Do not reduce flow to mask geometric oversizing; do not change geometry or nozzle without authorization.
+7. Verify actual first colored relief layer and preceding base layer, slot order and transition count. A single nozzle with multiple slots is not necessarily an automatic material changer. Verify existing pause/change mechanism and firmware compatibility without executing hardware commands. Do not remove purge/prime tower unless a viable alternative has been confirmed; do not optimize purge solely from preview.
+8. Check all expected glyphs, counters, fine strokes, symbols, holes, contours and top surfaces. Compare layer/line-width/feature/color views where supported. Check bed fit, warnings, continuous extrusion and unintended assignments. Report missing evidence, not inferred success. If requested, save a new editable native 3MF and named derived presets; verify saved paths and current slice. Export G-code only on explicit request.
+
+## Deliverable and safety
+
+Report original vs chosen settings, exact discovered keys/types/units, read-back values, rejected/unsupported options, candidate comparisons, layer/color transition, time and material estimates (no double-counting), visual evidence and remaining physical tests. Mark status separately: settings applied, slice verified, saved artifact, physical acceptance pending. If MCP unavailable, stop live edits and report blocker; do not simulate calls. Never upload, start, heat, move, pause or otherwise control a printer; never change firmware or discard work. Leave the target preview visible if supported.
+
+See [acceptance scenarios](references/acceptance.md).
