@@ -26,6 +26,7 @@ description: "Connect, diagnose and safely operate the local OrcaSlicer MCP serv
 |---|---|
 | End-to-end production batches and multi-plate planning | [orcaslicer-print-planning](../orcaslicer-print-planning/SKILL.md) |
 | Import, arrange, plate membership, transformations, repair | [orca-scene](../orca-scene/SKILL.md) |
+| Fine lettering, tiny openings and embossed two-color detail | [orca-fine-detail-printing](../orca-fine-detail-printing/SKILL.md) |
 | Settings, profiles, process tuning | [orca-settings](../orca-settings/SKILL.md) |
 | Support, modifiers and mesh editing gizmos | [orca-supports-modifiers](../orca-supports-modifiers/SKILL.md) |
 | Filaments, colours, purge and painting | [orca-multicolor](../orca-multicolor/SKILL.md) |
