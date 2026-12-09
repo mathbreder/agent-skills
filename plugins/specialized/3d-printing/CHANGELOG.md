@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added orca-fine-detail-printing: MCP-driven fine text and narrow-feature tuning, comparative slicing, layer-aligned two-color relief, experimental KE/PLA reference and behavioral acceptance scenarios. Live and physical acceptance pending.
+
 - Made the development candidate available in the marketplace for installation and evaluation. Version and candidate release status unchanged; no verified release or live slicer/Blender acceptance claimed.
 
 - Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.
