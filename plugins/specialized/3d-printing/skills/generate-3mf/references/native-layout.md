@@ -20,3 +20,5 @@ Pass the independently approved plan to either native export command with --expe
 ## Live acceptance (pending)
 
 On each actual Orca/Bambu build, create a disposable project with two named plates, repeated instances, a multi-part model and different material slots. Record app version, actual plate origins, model and part identities, transforms, effective assignments and warnings from the GUI or the read-only MCP tools. Save a reference, independently approve the plan, then export and reopen the candidate in that exact build. Verify exact plate membership, material/part assignment, placement and slice preview separately. Record differences and unsupported dialects; do not weaken the plan to make a bad candidate pass. Do not send a job or start a printer. Automated tests use synthetic packages and mocked CLI output; no installed slicer reopening has been executed in this change.
+
+For sliced exports, [per-plate G-code verification](sliced-gcode.md) is mandatory even without an expected layout. It verifies the package's observed associations, not the independent intended layout.

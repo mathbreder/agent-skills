@@ -86,7 +86,7 @@ def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
                      timeout, cwd=tmp)
         if result.returncode or not target.is_file():
             raise ValueError(f"slicer export failed (exit {result.returncode}); output not published")
-        report = inspect(target)
+        report = inspect(target, verify_sliced=slice_all)
         if not report["has_project_settings"]:
             raise ValueError("native project settings not found")
         plates = report["plates_metadata"]
@@ -94,8 +94,6 @@ def export(binary, inputs, output, *, settings=(), filaments=(), arrange=False,
             raise ValueError("exported plate or object count differs from requested count")
         if sum(len(p["instances"]) for p in plates) != expected_objects:
             raise ValueError("plate instance count differs from requested object count")
-        if slice_all and not report["gcode_entries"]:
-            raise ValueError("sliced export lacks G-code entries")
         layout_result = None
         if expected_layout is not None:
             from native_layout import verify_file

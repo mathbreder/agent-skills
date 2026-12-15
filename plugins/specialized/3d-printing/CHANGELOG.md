@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require source-derived per-plate G-code associations, slice-info indices, internal relationships and bounded text/CRC checks for sliced native exports (#52). Reject missing, duplicate and orphaned payloads before publication. Live slicer acceptance remains pending.
+
 - Made the development candidate available in the marketplace for installation and evaluation. Version and candidate release status unchanged; no verified release or live slicer/Blender acceptance claimed.
 
 - Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.

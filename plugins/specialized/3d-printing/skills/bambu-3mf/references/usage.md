@@ -27,3 +27,5 @@ Use --orient and --arrange only when needed. --expect-plate-name (repeat in orde
 Inspect output with the shared inspector and reopen in the target slicer. For already-saved projects, the generic slicer adapter can export with existing settings; this specialized helper requires explicit profiles to avoid guessing or silently replacing settings.
 
 For strict native layout checks, supply --expected-layout with an independently approved plan; see [native layout verification](../../generate-3mf/references/native-layout.md). The supported dialect is source-derived from OrcaSlicer and not yet demonstrated in a real Bambu Studio session.
+
+Sliced exports additionally require [per-plate G-code verification](../../generate-3mf/references/sliced-gcode.md), including native metadata, relationships and text block integrity. Unsliced exports are unchanged.
