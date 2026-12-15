@@ -374,6 +374,8 @@ def inspect(path, *, detailed=False, verify_sliced=False):
         sliced_plates = []
         if "Metadata/model_settings.config" in names:
             settings = parse(archive, "Metadata/model_settings.config", budget)
+            if verify_sliced and settings.tag != "config":
+                raise ValueError("unsupported sliced model settings root")
 
             def metadata(node):
                 result = {}

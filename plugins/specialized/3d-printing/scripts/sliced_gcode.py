@@ -76,10 +76,11 @@ def read_gcode(archive, name):
             if md5 is not None:
                 md5.update(raw)
             try:
-                line = raw.decode("utf-8").strip()
+                decoded = raw.decode("utf-8")
+                line = decoded.strip()
             except UnicodeError as exc:
                 raise ValueError(f"invalid UTF-8 G-code: {name}") from exc
-            require(not any(ord(c) < 32 and c not in "\t\r\n" or ord(c) == 127 for c in raw.decode("utf-8")),
+            require(not any(ord(c) < 32 and c not in "\t\r\n" or ord(c) == 127 for c in decoded),
                     f"invalid control character in G-code: {name}")
             if line in MARKERS:
                 before, after = MARKERS[line]

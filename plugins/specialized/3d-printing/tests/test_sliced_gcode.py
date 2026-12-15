@@ -1,5 +1,6 @@
 """Synthetic sliced package regressions; no slicer or printer required."""
 import hashlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -137,6 +138,24 @@ class SlicedGcodeTests(unittest.TestCase):
         for data in (GCODE + b"; CONFIG_BLOCK_START\n; example\n; CONFIG_BLOCK_END\n",
                      GCODE.replace(b"; EXECUTABLE_BLOCK_START", b"; CONFIG_BLOCK_START\n; example\n; CONFIG_BLOCK_END\n; EXECUTABLE_BLOCK_START")):
             self.assertEqual(len(self.verify(payloads={FIRST: data, SECOND: GCODE})["plates"]), 2)
+
+    def test_corrupt_zip_payload_crc_is_rejected(self):
+        # Use a stored member so flipping one byte damages its CRC without
+        # depending on deflate implementation or recomputing the directory.
+        self.make(self.candidate)
+        stored = self.root / "stored.3mf"
+        with zipfile.ZipFile(self.candidate) as source, zipfile.ZipFile(stored, "w") as dest:
+            for member in source.infolist():
+                dest.writestr(member.filename, source.read(member), compress_type=zipfile.ZIP_STORED)
+        with zipfile.ZipFile(stored) as archive:
+            offset = archive.getinfo(SECOND).header_offset
+        data = bytearray(stored.read_bytes())
+        name_size, extra_size = struct.unpack_from("<HH", data, offset + 26)
+        start = offset + 30 + name_size + extra_size
+        data[start + 3] ^= 1
+        stored.write_bytes(data)
+        with self.assertRaisesRegex(zipfile.BadZipFile, "CRC"):
+            inspector.inspect(stored, verify_sliced=True)
 
     def test_unsliced_mode_preserves_old_behavior(self):
         self.make(self.candidate, refs=(FIRST, None), payloads={FIRST: b""}, include_rels=False)
