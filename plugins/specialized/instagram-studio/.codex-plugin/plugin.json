@@ -1,0 +1,11 @@
+{
+  "name": "instagram-studio",
+  "version": "0.1.0-dev",
+  "description": "Configurable Instagram editorial strategy, research, carousel writing, art direction, production and quality review.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Instagram Studio",
+    "shortDescription": "Configurable editorial and carousel workflows",
+    "category": "Developer Tools"
+  }
+}
