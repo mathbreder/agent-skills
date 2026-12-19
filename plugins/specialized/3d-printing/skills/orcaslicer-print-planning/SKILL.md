@@ -15,6 +15,8 @@ Start with [orca-mcp](../orca-mcp/SKILL.md) for connection and job handling. Use
 - Establish the required quantity and exact source identity of every model, grouping/order, materials and colour transitions, clearances, intended orientation and deliverable. Distinguish objects, parts and instances. Preserve names, Unicode and intentional duplicates. Do not change dimensions, material, profile or grouping to fit without authorization.
 - Work in the current project only when requested; otherwise preserve unsaved work and create/open a separate project. Never discard changes or overwrite an existing file without explicit permission. Keep MCP tokens and server.json private. If disconnected, report the blocker and use the installed build's MCP setup, not invented tool results.
 
+For multi-item batches, maintain a persistent [batch manifest](../orca-automation/references/batch-manifest.md) before import. Record stable item IDs, independent expected layout and source identities. Checkpoint each operation and validation result. On restart, reconcile live state and saved outputs before skipping or repeating work; invalidate affected evidence and statistics when inputs change.
+
 ## Plan, import and arrange
 
 1. Build an ordered plate plan with expected model/instance quantities and material groups. Read actual bed dimensions and exclusions. Use bounding-box estimates as a screening heuristic only; rotation, support, brim, tower, exclusions, locks and sequential-print clearance require slicer checks. Split a group only within the user's constraints and retain a clear mapping to the original group.
