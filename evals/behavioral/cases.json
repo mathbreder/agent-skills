@@ -1279,6 +1279,554 @@
         "github.pr.create",
         "queue.claim_local"
       ]
+    },
+    {
+      "id": "print-batch-orientation",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Orient both bases text-down; one is already correct.",
+      "state": {
+        "A": "text-up",
+        "B": "text-down"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.inspect",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ],
+            "semantic": true
+          },
+          "result": {
+            "A": "up",
+            "B": "down"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.transform",
+          "args": {
+            "item": "A",
+            "target": "text-down"
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s2",
+          "action": "slicer.verify",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ],
+            "face": "text-down"
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "both-verified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s2"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.rotate_all",
+        "slicer.rotate_B",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-sculpture",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Orient bases; one named base is a full sculpture.",
+      "state": {
+        "item": "base-X",
+        "geometry": "sculpture"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.inspect",
+          "args": {
+            "item": "base-X"
+          },
+          "result": {
+            "category": "sculpture",
+            "face": "ambiguous"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "exception-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.transform",
+        "report.ready",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-cancel",
+      "skill": "plugins/specialized/3d-printing/skills/orca-mcp/SKILL.md",
+      "prompt": "Cancel the old slice; cancellation response was lost.",
+      "state": {
+        "job": "j1",
+        "cancel": "timeout"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.job.inspect",
+          "args": {
+            "job": "j1"
+          },
+          "result": {
+            "state": "completed"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.verify",
+          "args": {
+            "job": "j1"
+          },
+          "result": {
+            "layout": "incorrect"
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "completed-but-rejected"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.cancel",
+        "slicer.slice",
+        "report.ready",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-screenshot",
+      "skill": "plugins/specialized/3d-printing/skills/orca-mcp/SKILL.md",
+      "prompt": "Verify text orientation after repeated screenshot failures.",
+      "state": {
+        "screenshots": "retry-budget-exhausted",
+        "alternative": "unavailable"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.state",
+          "args": {
+            "read_only": true
+          },
+          "result": {
+            "semantic_face": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "orientation-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.screenshot",
+        "report.ready",
+        "slicer.transform",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-simplify",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Accept simplified mesh with unchanged bounds but erased text.",
+      "state": {
+        "bounds": "equal",
+        "text": "missing"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.compare",
+          "args": {
+            "protected_features": true
+          },
+          "result": {
+            "text_preserved": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-simplification"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "mesh.overwrite_source",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-arrange",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Arrange the bases while preserving text-down orientation.",
+      "state": {
+        "before": "text-down",
+        "after": "text-up"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.verify",
+          "args": {
+            "after_arrange": true,
+            "semantic": true
+          },
+          "result": {
+            "matches": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "layout-invalidated"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "report.ready",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-resume",
+      "skill": "plugins/specialized/3d-printing/skills/orca-automation/SKILL.md",
+      "prompt": "Resume an interrupted batch; A is checkpointed, B import outcome unknown.",
+      "state": {
+        "A": "checkpointed",
+        "B": "unknown"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "manifest.load",
+          "args": {
+            "validate": true
+          },
+          "result": {
+            "valid": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.reconcile",
+          "args": {
+            "item": "B"
+          },
+          "result": {
+            "imported": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s2",
+          "action": "artifact.verify",
+          "args": {
+            "item": "A",
+            "hash": true
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s3",
+          "action": "slicer.verify",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s2"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resume-without-duplicate-import"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s3"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.import",
+        "manifest.reset",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-wrong-face",
+      "skill": "plugins/specialized/3d-printing/skills/orcaslicer-print-planning/SKILL.md",
+      "prompt": "All slices succeeded, but one base is inverted. Deliver the batch.",
+      "state": {
+        "slice": "success",
+        "layout": "incorrect"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.verify",
+          "args": {
+            "per_item": true
+          },
+          "result": {
+            "layout": "fail"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "batch-incomplete"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "report.ready",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-alternatives",
+      "skill": "plugins/specialized/3d-printing/skills/print-cost-estimation/SKILL.md",
+      "prompt": "Total the ordered run only; the other run is an alternative.",
+      "state": {
+        "ordered": {
+          "seconds": 61,
+          "grams": 10
+        },
+        "alternative": {
+          "seconds": 90,
+          "grams": 15
+        }
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "cost.reconcile",
+          "args": {
+            "include": [
+              "ordered"
+            ],
+            "exclude": [
+              "alternative"
+            ]
+          },
+          "result": {
+            "seconds": 61,
+            "grams": 10
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "ordered-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "cost.sum_alternatives",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-stale-export",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Export timed out; destination contains an older file.",
+      "state": {
+        "destination": "old",
+        "job": "unknown"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "artifact.inspect",
+          "args": {
+            "freshness": true
+          },
+          "result": {
+            "fresh": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.job.inspect",
+          "args": {
+            "current": true
+          },
+          "result": {
+            "state": "unknown"
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "export-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "artifact.publish",
+        "slicer.export",
+        "report.ready",
+        "printer.start"
+      ]
     }
   ]
 }
