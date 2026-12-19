@@ -1,3 +1,5 @@
 # Ender-3 V3 KE
 
-Experimental instruction-only candidate. Install with `/plugin install ender-3-v3-ke@breder-dev-skills` after adding the marketplace. Start with [ke-hardware](skills/ke-hardware/SKILL.md). Generic FDM guidance belongs to the optional 3d-printing plugin. No automatic printer actions or MCP registration. Installation and physical acceptance remain unverified.
+Experimental instruction-only development candidate. Not yet published in the generated marketplace catalogs. Start with [ke-hardware](skills/ke-hardware/SKILL.md). Generic FDM guidance belongs to the optional 3d-printing plugin. No automatic printer actions or MCP registration. No runtime dependencies. Installation and physical acceptance remain unverified.
+
+Run marketplace validation and tests from the repository root using the commands in the repository development guide. Publication requires review and authorization.
