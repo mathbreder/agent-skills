@@ -14,12 +14,6 @@
       "category": "Developer Tools"
     },
     {
-      "name": "ender-3-v3-ke",
-      "description": "Model-specific guidance for Creality Ender-3 V3 KE hardware, calibration, firmware and print profiles.",
-      "source": "./plugins/specialized/ender-3-v3-ke",
-      "category": "Developer Tools"
-    },
-    {
       "name": "github-workflow",
       "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
       "source": "./plugins/tools/github-workflow",
