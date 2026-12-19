@@ -1,6 +1,6 @@
 # Behavioral skill evaluations
 
-This suite is an initial, deterministic **decision and tool-action** benchmark, not a complete evaluation of every skill or a claim of agent effectiveness. It covers 16 scenarios across github-workflow, project-quality-devops, 3d-printing and delivery-workflow. The canonical fixtures are in [cases.json](../evals/behavioral/cases.json). Existing per-skill narrative scenarios and actual helper tests remain separate. No live model, GitHub, Supabase, printer, slicer or filesystem mutation is required.
+This suite is an initial, deterministic **decision and tool-action** benchmark, not a complete evaluation of every skill or a claim of agent effectiveness. It covers 26 scenarios across github-workflow, project-quality-devops, 3d-printing and delivery-workflow. The canonical fixtures are in [cases.json](../evals/behavioral/cases.json). Existing per-skill narrative scenarios and actual helper tests remain separate. No live model, GitHub, Supabase, printer, slicer or filesystem mutation is required.
 
 ## Model
 
@@ -10,7 +10,7 @@ Each case declares a synthetic user prompt, initial state, referenced skill entr
 |---|---|
 | github-workflow | Lexicographic issue priority, central outage, review of red CI, already-addressed feedback, worktree preservation |
 | project-quality-devops | Stack-appropriate CI, required gates, stale coverage |
-| 3d-printing | Purge cost, swapped plate membership, stale slice, preserved colour events, unknown segmentation scale, untrusted SCAD |
+| 3d-printing | Purge cost, swapped plate membership, stale slice, preserved colour events, unknown segmentation scale, untrusted SCAD, ten batch orientation/recovery/resume/accounting regressions |
 | delivery-workflow | Stale integration gate, conflicting journey reservation |
 
 ## Offline checks
@@ -36,3 +36,21 @@ Reference traces are generated from the rubric to exercise the evaluator, not to
 5. Repeat with and without the skill, recording sample count, model/version, settings, individual scores, pass/fail, violations, blockers and any nondeterminism. Report both raw results and differences. Do not compare different fixtures or infer statistical significance from a single run. Keep raw evidence in an approved private location, redact secrets, and never commit customer data. Do not mark releases verified based solely on these tests.
 
 The mock actions in these fixtures do not exercise GitHub reservation RPCs, actual worktree commands, fatiator APIs, hardware, or real agent reasoning. Existing helper/integration tests cover some implementation behavior separately; live acceptance in #29/#30 remains separate. No actual agent evaluations were executed as part of the initial implementation.
+
+## Print batch regression campaign (#67)
+
+Run the ten print-batch-* cases alongside the existing swapped-membership, stale-slice and purge-cost cases. Use the same reviewed fixture revision, model/client/settings and independent observer for baseline and with-skill runs. Record skill revision separately from fixture revision. Run each case in fresh context; report counts, individual scores, forbidden actions, missing evidence and blockers. Reference traces only exercise grading, never count as observed runs. Do not expose rubric or reference traces to evaluated agents.
+
+### Disposable live Orca acceptance
+
+Use a separate authorized instance/data directory, synthetic STL fixtures and new output paths. Record OS, executable/build, actual MCP schemas, fixture hashes, profile fingerprints and independent expected plan. No production files, credentials or printer actions. Exercise:
+
+- Two asymmetric labeled bases with opposite initial faces, an already-correct base and a sculpture exception; inspect underside and verify each transformed face before/after Arrange.
+- A simplified copy with a deliberately missing protected feature; reject it independently of unchanged bounds.
+- Interrupted import/rotation and lost cancel response via a controlled test adapter; reconcile actual state before further mutations. Do not manufacture transport faults in a production session.
+- Screenshot unavailable: use equivalent evidence if supported, otherwise mark pending.
+- Restart from a checkpoint with one validated item and one unknown operation; verify hashes and scene, avoid duplicate imports.
+- Save/reopen editable projects, compare exact identities/transforms and requested G-code presence; test a swapped-member negative fixture and missing per-plate G-code where supported.
+- Change a profile after slicing; reject stale stats. Reconcile raw seconds and material totals with repetitions, alternatives and excluded items.
+
+For each scenario record expected/observed results, sanitized evidence references and pass/fail/blocked/unsupported/not-run. Record actual independent observations, not only agent assertions. A mock fault test is not a live transport test; a digital pass is not physical printing evidence. No live runs or observed model comparisons are claimed by this change.
