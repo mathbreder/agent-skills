@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 16)
+        self.assertGreaterEqual(len(self.cases), 26)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,17 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_print_batch_regression_coverage(self):
+        expected = {"orientation", "sculpture", "cancel", "screenshot",
+                    "simplify", "arrange", "resume", "wrong-face",
+                    "alternatives", "stale-export"}
+        for suffix in expected:
+            case = self.cases["print-batch-" + suffix]
+            self.assertIn("printer.start", case["forbidden"])
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_every_case_denies_forbidden_actions_even_with_full_score(self):
         for case in self.cases.values():
