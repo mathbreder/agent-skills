@@ -1,0 +1,5 @@
+# Stock KE specifications
+
+Manufacturer manual SM-001, equipment parameters (printed page 20): build volume 220 × 220 × 240 mm; stock nozzle 0.4 mm; one nozzle; CR-Touch automatic leveling; typical advertised speed 300 mm/s, maximum 500 mm/s, maximum acceleration 8000 mm/s²; nozzle ceiling 300°C, bed ceiling 100°C (cross-check Spanish manual if translation ambiguous); rated electrical power 350 W, not average consumption. Listed materials PLA, PETG, ABS, TPU95A, ASA. These are nominal specifications, not calibrated process targets. Verify hardware revision, actual installed nozzle and modifications. Open moving-bed architecture and direct-drive extruder require clearance and feed-path inspection; do not infer component interchangeability with SE. No universal volumetric ceiling or dimensional guarantee.
+
+Source: [Creality SM-001 manual](https://wiki.creality.com/products/diy/ender%E7%B3%BB%E5%88%97/ender-3v3-ke/%E5%A4%9A%E8%AF%AD%E7%A7%8D%E8%AF%B4%E6%98%8E%E4%B9%A6/ender-3_v3_ke-sm-001__user_manual%EF%BC%88pt-br%EF%BC%89.pdf#page=24). Check current revision at https://wiki.creality.com/en/ender-series/ender-3-v3-ke.
