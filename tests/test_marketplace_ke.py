@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.generate_marketplace import catalog_data, validate_managed
+from scripts.validate_marketplace import CODEX, CLAUDE
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/specialized/ender-3-v3-ke"
@@ -18,9 +19,13 @@ class EnderKECandidateTests(unittest.TestCase):
 
     def test_publication_matches_descriptor(self):
         descriptor = json.loads((PLUGIN / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(descriptor["status"], "development")
         for catalog in catalog_data(ROOT):
-            names = {p["name"] for p in catalog["plugins"]}
-            self.assertEqual(PLUGIN.name in names, descriptor["status"] == "published")
+            self.assertNotIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
+        for relative in (CODEX, CLAUDE):
+            with self.subTest(catalog=relative):
+                catalog = json.loads((ROOT / relative).read_text(encoding="utf-8"))
+                self.assertNotIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
 
     def test_independent_manifests(self):
         for client in ("codex", "claude"):

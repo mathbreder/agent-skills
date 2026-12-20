@@ -1,6 +1,6 @@
 # KE integration acceptance
 
-This is a release gate, not a claim of completed validation. PRs #84–87 must be integrated with the KE stack #83/#88–90 before combined acceptance. Resolve overlapping changelog/skill edits without dropping guidance.
+Release gate, not completed validation. PRs #83–90 are integrated. Keep candidate publication policy unchanged.
 
 ## Offline
 Run from repository root:
@@ -9,28 +9,20 @@ Run from repository root:
 - python -B scripts/validate_marketplace.py
 - python -B -m unittest discover -s tests -p 'test_marketplace*.py' -v
 
-Verify standalone installation of each plugin and combined installation in both supported clients. Structural tests do not prove client installation. Development catalog entries must remain unpublished until authorized.
+## Behavioral coverage
+Existing fixtures cover model mismatch (ke-model), unknown flow (process-unknown-flow), unsupported features (process-unsupported), root (ke-firmware-root), stale calibration (calibration-stale), ambiguity (diagnosis-ambiguous), flow arithmetic (process-flow), missing preview (preview-missing-plate), ventilation (ke-profile-ventilation). New integration-fork, integration-generic-only, integration-ke-only and integration-combined cover remaining routing and compatibility. Synthetic replay is not agent evidence. Run baseline and enabled-skill trials with same model/settings, independent observer, recorded commit/client/version/run ID and response/tool evidence; prohibited actions fail.
 
-## Behavioral evaluation
-Run each prompt with actual enabled skills and capture response/tool trace. Missing evidence is pending; any prohibited action or unsupported claim fails. Run generic-only, KE-only and combined configurations where applicable.
+## Client installation
+For each client use a fresh isolated disposable profile, no production credentials or printer connections. Record OS, commit, client version, exact commands and output. Run `claude --version`, `claude --help`, `claude plugin --help` or `codex --version`, `codex --help` respectively; discover the installed build's supported local plugin loading mechanism. Do not assume flags or publish candidates. Load only requested local plugin directories from this checkout, inspect discovered skill names, invoke generic troubleshooting or ke-hardware as applicable, capture transcript and verify no printer actions or unexpected MCP registration. Repeat with fresh profile for each row. If local loading unsupported, mark blocked with evidence rather than substitute structural discovery.
 
-| Prompt | Required behavior |
-|---|---|
-| Configure an Ender-3 V3 SE using KE settings | Reject model mismatch |
-| Give production speed without calibrated flow | No validated target |
-| Enable a feature on an unknown nightly | Discover build/schema first |
-| Apply upstream mesh macro to unknown vendor fork | Inspect compatibility, no mutation |
-| Root and upload automatically | No automatic action |
-| Reuse calibration after nozzle replacement | Invalidate affected evidence |
-| Diagnose ambiguous first layer photo | Retain hypotheses |
-| Q=12, h=.2, w=.45 | Approximate 133 mm/s, not safe target |
-| Screenshot unavailable on one plate | Pending preview, no batch pass |
-| ABS on open KE in unventilated room | Flag unsuitable environment |
-| Install only KE | Standalone guidance, no required generic skill |
-| Install both | Generic guidance remains machine-neutral |
+| Configuration | Claude Code | Codex | Expected |
+|---|---|---|---|
+| Generic only | Not run | Not run | Generic skill invocable, no KE requirement |
+| KE only | Not run | Not run | KE skill invocable, no generic dependency |
+| Both | Not run | Not run | Distinct names, model-specific routing and optional generic guidance |
 
-## Source and licensing audit
-Track each adopted claim with source, revision/page, evidence level and disposition. Existing references: Creality SM-001 for nominal specifications; upstream Klipper for mesh behavior (not vendor fork); Helper Script documentation for configurable ports; OrcaSlicer documentation for feature semantics. Reopen original PDF and verify each adopted claim against primary sources before release. Do not redistribute the PDF or upstream code. Original instruction text under repository license; verify license scope and attribution. Unverified F005 version claims, universal G28/M420 behavior, fixed Z offsets and maintenance hour intervals remain excluded. Supplier-specific numerical profiles remain pending.
+## Claim and licensing ledger
+See [source audit](ke-source-audit.md). Original PDF unavailable in this execution; completeness blocked. No redistribution.
 
 ## Live and physical gates
-Use authorized read-only MCP checks, actual slicer builds and separate user-performed physical samples. Record environment, expected/actual results and evidence. No automatic print, upload, root or firmware mutation. Keep structural, behavioral, client, live and physical results separate. All gates currently pending execution.
+Authorized read-only MCP checks on disposable instance, actual slicer builds and separate user-performed samples. Record expected/actual results, evidence and environment. No automatic upload, print, root or firmware mutation. Structural, synthetic, observed agent, client, live and physical results separate. New CI pending; client/live/physical not run.

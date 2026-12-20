@@ -15,6 +15,22 @@ Start with [orca-mcp](../orca-mcp/SKILL.md) for connection and job handling. Use
 - Establish the required quantity and exact source identity of every model, grouping/order, materials and colour transitions, clearances, intended orientation and deliverable. Distinguish objects, parts and instances. Preserve names, Unicode and intentional duplicates. Do not change dimensions, material, profile or grouping to fit without authorization.
 - Work in the current project only when requested; otherwise preserve unsaved work and create/open a separate project. Never discard changes or overwrite an existing file without explicit permission. Keep MCP tokens and server.json private. If disconnected, report the blocker and use the installed build's MCP setup, not invented tool results.
 
+For multi-item batches, maintain a persistent [batch manifest](../orca-automation/references/batch-manifest.md) before import. Record stable item IDs, independent expected layout and source identities. Checkpoint each operation and validation result. On restart, reconcile live state and saved outputs before skipping or repeating work; invalidate affected evidence and statistics when inputs change.
+
+## Mandatory batch gates
+
+For a batch, maintain an explicit expected plan independent of the observed slicer scene. A gate passes only with evidence for its scope; missing evidence is pending, not success. Apply the following in order to affected items:
+
+1. **Inventory:** assign stable item IDs and map source identity, component roles, requested quantities, intentional duplicates, kits and mutually exclusive alternatives. Reconcile expected deliverables; alternatives are not ordered units unless explicitly requested.
+2. **Preflight:** inspect each source's dimensions, geometry and intended functional orientation (including the required contact face, text or mating features where relevant). Establish mandatory material, profile, grouping, clearance and output requirements. Ask for unresolved mandatory requirements; block only affected work. Do not infer semantic orientation from thickness alone.
+3. **Production plan:** record expected per-item components, instances, plate membership, functional orientation, profiles and output kind before mutation. Do not derive expected values from the resulting scene.
+4. **Pilot:** for a multi-item batch, validate representative items from each distinct geometry/orientation category and exceptional processing path before scaling that category. Use the requested output scope (do not slice an explicitly unsliced deliverable merely to pass a pilot). A failed or ambiguous pilot blocks that category until resolved; unrelated categories may proceed. A pilot never substitutes for per-item checks.
+5. **Execution:** follow the approved plan; after import, transform and arrangement, verify every item's actual membership, quantity, functional orientation and placement against the independent plan. Isolate exceptions; do not silently substitute, simplify, regroup or redo already validated unrelated items.
+6. **Individual acceptance:** use the [validation states](../orca-slicing/SKILL.md#validation-states) for every item and requested plate/artifact. Recheck evidence invalidated by changes. A successful slice with a wrong contact face fails layout acceptance regardless of job status.
+7. **Delivery:** reconcile all expected items with accepted, failed, blocked or pending items. Only declare the batch complete when every mandatory gate for every requested deliverable passes. Clearly identify partial outputs and missing evidence; never count alternatives or unvalidated items as accepted production units.
+
+For quality, strength or productivity optimization, establish hard requirements and compare controlled variants using [process engineering](../orca-settings/references/process-engineering.md). Do not infer physical performance from slicing alone.
+
 ## Plan, import and arrange
 
 1. Build an ordered plate plan with expected model/instance quantities and material groups. Read actual bed dimensions and exclusions. Use bounding-box estimates as a screening heuristic only; rotation, support, brim, tower, exclusions, locks and sequential-print clearance require slicer checks. Split a group only within the user's constraints and retain a clear mapping to the original group.

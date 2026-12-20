@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from urllib.parse import urlsplit, unquote
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,10 +18,17 @@ class KERegressionTests(unittest.TestCase):
     def check_skill_links(self, plugin):
         for path in plugin.rglob("*.md"):
             for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
-                target = link.split("#", 1)[0]
-                if not target or ":" in target:
+                parts = urlsplit(link)
+                if parts.scheme in ("https", "http", "mailto"):
                     continue
-                self.assertTrue((path.parent / target).exists(), (path, target))
+                self.assertFalse(parts.scheme or parts.netloc, (path, link))
+                target = (path.parent / unquote(parts.path)).resolve() if parts.path else path.resolve()
+                self.assertTrue(target.is_relative_to(plugin.resolve()), (path, link))
+                self.assertTrue(target.exists(), (path, link))
+                if parts.fragment and target.suffix == ".md":
+                    headings = re.findall(r"^#{1,6}\\s+(.+)$", target.read_text(encoding="utf-8"), re.M)
+                    anchors = {re.sub(r"[^\\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                    self.assertIn(unquote(parts.fragment), anchors, (path, link))
 
     def test_ke_standalone_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -34,18 +42,18 @@ class KERegressionTests(unittest.TestCase):
                 self.assertFalse(manifest.get("mcpServers"))
 
     def test_no_executable_ke_presets(self):
-        for path in (KE / "skills").rglob("*"):
+        for path in KE.rglob("*"):
             if path.is_file():
-                self.assertEqual(path.suffix, ".md", path)
+                self.assertTrue(path.suffix == ".md" or path.relative_to(KE).as_posix() in {".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "LICENSE"}, path)
 
     def test_generic_does_not_require_ke(self):
-        for path in GENERIC.glob("skills/*/SKILL.md"):
+        for path in GENERIC.rglob("*.md"):
             content = path.read_text(encoding="utf-8")
             self.assertNotRegex(content, r"\]\([^)]*ender-3-v3-ke/")
 
     def test_distinct_skill_names(self):
         def names(plugin):
-            return {p.parent.name for p in plugin.glob("skills/*/SKILL.md")}
+            return {re.search(r"^name:\\s*(.+)$", p.read_text(encoding="utf-8"), re.M).group(1).strip() for p in plugin.glob("skills/*/SKILL.md")}
         self.assertFalse(names(KE) & names(GENERIC))
 
 

@@ -2,7 +2,12 @@
 
 ## Unreleased
 
+- Add integrated offline routing and structural regressions, client acceptance matrix and inherited source audit ledger (#82); independent source/PDF, client and physical acceptance pending.
+
+- Add revision-aware hardware, maintenance, first-layer guidance and ten synthetic regressions (#79); physical acceptance pending.
+- Add firmware and connectivity audit, mesh compatibility, read-only diagnosis and twelve synthetic regressions (#80); live acceptance pending.
+- Add material qualification and Quality/Balanced/Productivity reference strategies with sixteen synthetic regressions (#81); physical acceptance pending.
+
+## [0.1.0-dev] - candidate
+
 - Initial candidate manifests and model identification skill.
-- Add manufacturer-sourced nominal specifications, maintenance and first-layer diagnosis (#79).
-- Add firmware and connectivity audit, mesh compatibility and read-only diagnosis (#80).
-- Add material reference profiles and qualification workflow for PLA, PETG, TPU95A, ABS and ASA (#81).

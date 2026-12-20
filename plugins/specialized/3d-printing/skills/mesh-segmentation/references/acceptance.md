@@ -27,4 +27,17 @@ These are behavioral acceptance scenarios for an instruction-only skill, not aut
 | Missing Blender/MCP, texture or slicer | No invented commands, region labels or successful validations; state blocked steps and offer manual/local fallback |
 | Build-volume split | Show seams, key orientation, bounding boxes and actual oriented slicer fit, not merely model dimensions |
 
+## Orientation and preservation regressions
+
+| Scenario | Expected evidence |
+|---|---|
+| Two flat parts with opposite text faces | Independent semantic face evidence; only incorrect part rotated |
+| Thin axis matches but face is inverted | Reject orientation despite correct bounds |
+| Full sculpture named as a base | Inspect geometry and classify separately; no blanket rotation |
+| Arrange changes a required face or yaw | Detect changed transform and revalidate or restore permitted orientation |
+| Simplification preserves bounds but erases lettering | Reject candidate using protected-region views and surface checks |
+| Open mesh with unreliable signed volume | Volume marked unavailable; no equivalence claim |
+| Surface sampling misses a small feature | Sampling limitations disclosed; protected feature checked independently |
+| Reader triangle limit exceeded | Preserve source; use supported bounded alternative or mark pending |
+
 A candidate skill must pass repository structural checks and representative real Blender and slicer acceptance before being described as verified. Physical fit requires printed evidence. No automatic dependency setup, model upload, printer control or source overwrite.

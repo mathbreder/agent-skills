@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Add integrated offline routing and structural regressions, client acceptance matrix and inherited source audit ledger (#82); independent source/PDF, client and physical acceptance pending.
+
+- Add generic FDM troubleshooting, safety escalation, preset provenance, dependency invalidation and ten synthetic behavioral regressions; physical acceptance pending.
+
+- Add geometry-based support and adhesion decisions, per-plate preview quality gates, pinned source evidence and twelve synthetic behavioral regressions.
+
+- Add generic FDM process engineering, controlled comparisons, pinned feature evidence and ten synthetic behavioral regressions; live and physical acceptance pending.
+
+- Add dependency-aware measured calibration, method-specific flow arithmetic and ten synthetic behavioral regressions; physical acceptance pending.
+
+- Require source-derived per-plate G-code associations, slice-info indices, internal relationships and bounded text/CRC checks for sliced native exports (#52). Reconcile an independent expected printable inventory before publication; reject silently disabled plates, missing, duplicate and orphaned payloads. Live slicer acceptance remains pending.
+
+- Added orca-fine-detail-printing: MCP-driven fine text and narrow-feature tuning, comparative slicing, layer-aligned two-color relief, experimental KE/PLA reference and behavioral acceptance scenarios. Live and physical acceptance pending.
+
 - Made the development candidate available in the marketplace for installation and evaluation. Version and candidate release status unchanged; no verified release or live slicer/Blender acceptance claimed.
 
 - Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.

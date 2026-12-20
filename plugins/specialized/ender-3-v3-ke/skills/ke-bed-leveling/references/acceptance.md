@@ -1,4 +1,6 @@
-# Acceptance specifications (not executed)
+# Acceptance specifications
+
+Matching ke-* synthetic fixtures exercise the rubric, not observed agent or physical behavior.
 
 - SE model: reject KE-specific guidance.
 - Nominal 500 mm/s: not a calibrated target.
