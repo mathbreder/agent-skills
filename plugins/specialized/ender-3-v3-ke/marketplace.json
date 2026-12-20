@@ -1,5 +1,5 @@
 {
-  "status": "development",
+  "status": "published",
   "description": "Model-specific guidance for Creality Ender-3 V3 KE hardware, calibration, firmware and print profiles.",
   "category": "Developer Tools",
   "clients": {

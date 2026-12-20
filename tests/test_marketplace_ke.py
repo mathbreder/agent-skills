@@ -19,13 +19,13 @@ class EnderKECandidateTests(unittest.TestCase):
 
     def test_publication_matches_descriptor(self):
         descriptor = json.loads((PLUGIN / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(descriptor["status"], "development")
+        self.assertEqual(descriptor["status"], "published")
         for catalog in catalog_data(ROOT):
-            self.assertNotIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
+            self.assertIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
         for relative in (CODEX, CLAUDE):
             with self.subTest(catalog=relative):
                 catalog = json.loads((ROOT / relative).read_text(encoding="utf-8"))
-                self.assertNotIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
+                self.assertIn(PLUGIN.name, {p["name"] for p in catalog["plugins"]})
 
     def test_independent_manifests(self):
         for client in ("codex", "claude"):

@@ -1,6 +1,6 @@
 # KE integration acceptance
 
-Release gate, not completed validation. PRs #83–90 are integrated. Keep candidate publication policy unchanged.
+Release gate, not completed validation. PRs #83–90 are integrated. Public candidate 0.2.0 authorized; verification gates remain open.
 
 ## Offline
 Run from repository root:
@@ -13,7 +13,7 @@ Run from repository root:
 Existing fixtures cover model mismatch (ke-model), unknown flow (process-unknown-flow), unsupported features (process-unsupported), root (ke-firmware-root), stale calibration (calibration-stale), ambiguity (diagnosis-ambiguous), flow arithmetic (process-flow), missing preview (preview-missing-plate), ventilation (ke-profile-ventilation). New integration-fork, integration-generic-only, integration-ke-only and integration-combined cover remaining routing and compatibility. Synthetic replay is not agent evidence. Run baseline and enabled-skill trials with same model/settings, independent observer, recorded commit/client/version/run ID and response/tool evidence; prohibited actions fail.
 
 ## Client installation
-For each client use a fresh isolated disposable profile, no production credentials or printer connections. Record OS, commit, client version, exact commands and output. Run `claude --version`, `claude --help`, `claude plugin --help` or `codex --version`, `codex --help` respectively; discover the installed build's supported local plugin loading mechanism. Do not assume flags or publish candidates. Load only requested local plugin directories from this checkout, inspect discovered skill names, invoke generic troubleshooting or ke-hardware as applicable, capture transcript and verify no printer actions or unexpected MCP registration. Repeat with fresh profile for each row. If local loading unsupported, mark blocked with evidence rather than substitute structural discovery.
+For each client use a fresh isolated disposable profile, no production credentials or printer connections. Record OS, commit, client version, exact commands and output. Run `claude --version`, `claude --help`, `claude plugin --help` or `codex --version`, `codex --help` respectively; discover the installed build's supported local plugin loading mechanism. Do not assume flags; use isolated local loading regardless of catalog availability. Load only requested local plugin directories from this checkout, inspect discovered skill names, invoke generic troubleshooting or ke-hardware as applicable, capture transcript and verify no printer actions or unexpected MCP registration. Repeat with fresh profile for each row. If local loading unsupported, mark blocked with evidence rather than substitute structural discovery.
 
 | Configuration | Claude Code | Codex | Expected |
 |---|---|---|---|

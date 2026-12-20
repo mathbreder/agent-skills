@@ -1,7 +1,7 @@
 {
-  "name": "breder-dev-skills",
+  "name": "mathbreder-plugins",
   "interface": {
-    "displayName": "breder.dev/skills"
+    "displayName": "mathbreder-plugins"
   },
   "plugins": [
     {
@@ -17,10 +17,46 @@
       "category": "Developer Tools"
     },
     {
+      "name": "delivery-workflow",
+      "source": {
+        "source": "local",
+        "path": "./plugins/disciplines/delivery-workflow"
+      },
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "ender-3-v3-ke",
+      "source": {
+        "source": "local",
+        "path": "./plugins/specialized/ender-3-v3-ke"
+      },
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "github-workflow",
       "source": {
         "source": "local",
         "path": "./plugins/tools/github-workflow"
+      },
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "instagram-studio",
+      "source": {
+        "source": "local",
+        "path": "./plugins/specialized/instagram-studio"
       },
       "policy": {
         "authentication": "ON_INSTALL",

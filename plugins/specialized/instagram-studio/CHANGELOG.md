@@ -4,6 +4,10 @@
 
 - No changes recorded.
 
+## [0.2.0] - candidate
+
+- Public availability authorized; installation, renderer and behavioral acceptance pending.
+
 ## [0.1.0-dev] - candidate
 
 - Introduce ten configurable Instagram editorial skills and shared references, including a neutral brand profile template.

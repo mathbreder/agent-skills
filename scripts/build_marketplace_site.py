@@ -88,19 +88,19 @@ def page(title, body, prefix=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Catálogo breder.dev/skills: plugins e skills para agentes de IA.">
-<title>{esc(title)} | breder.dev/skills</title>
+<meta name="description" content="Catálogo mathbreder-plugins: plugins e skills para agentes de IA.">
+<title>{esc(title)} | mathbreder-plugins</title>
 <link rel="stylesheet" href="{prefix}assets/style.css">
 <script src="{prefix}assets/search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <header class="header"><nav class="wrap nav" aria-label="Navegação principal">
-<a class="brand" href="{prefix}index.html"><span class="brand-icon" aria-hidden="true">BD</span> breder.dev/skills</a>
+<a class="brand" href="{prefix}index.html"><span class="brand-icon" aria-hidden="true">BD</span> mathbreder-plugins</a>
 <div class="nav-links"><a href="{prefix}index.html#catalogo">Plugins</a><a href="{prefix}index.html#instalacao">Instalação</a><a href="{REPO}">GitHub ↗</a></div>
 </nav></header>
 <main id="main" class="wrap" tabindex="-1">{body}</main>
-<footer class="wrap footer">breder.dev/skills · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/blob/main/LICENSE", "Apache-2.0")} · {link(REPO + "/blob/main/LICENSE-SCOPE.md", "Escopo da licença")} · {link(REPO + "/issues", "Issues")}</footer>
+<footer class="wrap footer">mathbreder-plugins · Catálogo gerado a partir dos manifestos. {link(REPO + "/blob/main/docs/compatibility.md", "Escopo dos testes")} · {link(REPO + "/blob/main/LICENSE", "Apache-2.0")} · {link(REPO + "/blob/main/LICENSE-SCOPE.md", "Escopo da licença")} · {link(REPO + "/issues", "Issues")}</footer>
 </body></html>
 """
 
@@ -152,12 +152,12 @@ def index(plugins):
     return page("Marketplace", body)
 
 
-def details(plugin):
+def details(plugin, marketplace_name):
     skill_list = "".join(f"<li><h3>{link(s['url'], s['name'])}</h3><p>{esc(s['description'])}</p></li>" for s in plugin["skills"])
     req = "".join(f"<li>{esc(x)}</li>" for x in plugin["requirements"])
     install = ""
     if "claude" in plugin["clients"]:
-        install += f"<h3>Claude Code</h3><pre><code>/plugin marketplace add mathbreder/agent-skills\n/plugin install {esc(plugin['name'])}@agent-skills</code></pre>"
+        install += f"<h3>Claude Code</h3><pre><code>/plugin marketplace add mathbreder/agent-skills\n/plugin install {esc(plugin['name'])}@{esc(marketplace_name)}</code></pre>"
     if "codex" in plugin["clients"]:
         install += f"<h3>Codex</h3><p>Abra o repositório em um cliente compatível com marketplaces locais e selecione <code>{esc(plugin['name'])}</code>. Siga {link(REPO + '/blob/main/README.md', 'as instruções oficiais do projeto')}.</p>"
     return page(plugin["display"], f"""<p class="breadcrumb"><a href="../../index.html#catalogo">← Todos os plugins</a></p>
@@ -178,8 +178,9 @@ def build(root, output):
     require(not output.exists() and not output.is_symlink(), output, "output must not exist")
     require(output.parent.is_dir(), output, "output parent must exist")
     plugins = collect(root)
+    marketplace_name = read_under(root, "marketplace/config.json", root, "marketplace config")["claude"]["name"]
     pages = {"index.html": index(plugins)}
-    pages.update({f"plugins/{p['name']}/index.html": details(p) for p in plugins})
+    pages.update({f"plugins/{p['name']}/index.html": details(p, marketplace_name) for p in plugins})
     assets = {f"assets/{name}": (ASSETS / name).read_bytes() for name in ("style.css", "search.js")}
     output.mkdir()
     for relative, content in pages.items():

@@ -1,5 +1,5 @@
 {
-  "name": "breder-dev-skills",
+  "name": "mathbreder-plugins",
   "owner": {
     "name": "mathbreder"
   },
@@ -9,14 +9,32 @@
   "plugins": [
     {
       "name": "3d-printing",
-      "description": "Parametric OpenSCAD STL generation, bore-wall diagnosis, mesh segmentation and assembly joints, Core 3MF, Bambu Studio projects, and OrcaSlicer MCP print planning.",
+      "description": "OpenSCAD and mesh modeling, 3MF validation, OrcaSlicer MCP planning, calibration, fine details, supports, materials, troubleshooting and print costs.",
       "source": "./plugins/specialized/3d-printing",
+      "category": "Developer Tools"
+    },
+    {
+      "name": "delivery-workflow",
+      "description": "Delivery orchestration in waves, isolated worktrees, traceable validation, and safe integration.",
+      "source": "./plugins/disciplines/delivery-workflow",
+      "category": "Developer Tools"
+    },
+    {
+      "name": "ender-3-v3-ke",
+      "description": "Model-specific guidance for Creality Ender-3 V3 KE hardware, calibration, firmware and print profiles.",
+      "source": "./plugins/specialized/ender-3-v3-ke",
       "category": "Developer Tools"
     },
     {
       "name": "github-workflow",
       "description": "Fluxo GitHub: issues, revisão e correção de PRs e worktrees isoladas.",
       "source": "./plugins/tools/github-workflow",
+      "category": "Developer Tools"
+    },
+    {
+      "name": "instagram-studio",
+      "description": "Configurable Instagram editorial strategy, research, carousel writing, art direction, production and quality review.",
+      "source": "./plugins/specialized/instagram-studio",
       "category": "Developer Tools"
     },
     {

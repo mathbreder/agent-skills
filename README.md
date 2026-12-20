@@ -1,4 +1,4 @@
-# breder.dev/skills
+# mathbreder-plugins
 
 Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://github.com/TheBushidoCollective/han).
 
@@ -8,30 +8,36 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 |---|---|---|
 | [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
-| [3d-printing](plugins/specialized/3d-printing) | Specialized | 18 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
+| [3d-printing](plugins/specialized/3d-printing) | Specialized | 20 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
+| [delivery-workflow](plugins/disciplines/delivery-workflow) | Disciplines | Orquestração de entregas |
+| [ender-3-v3-ke](plugins/specialized/ender-3-v3-ke) | Specialized | Hardware, firmware, manutenção, nivelamento, materiais e Orca |
+| [instagram-studio](plugins/specialized/instagram-studio) | Specialized | Estratégia editorial e produção |
 
 ## Site de descoberta
 
-Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. Site publicado: [breder.dev/skills](https://mathbreder.github.io/agent-skills/).
+Gere o catálogo web estático com `python -B scripts/build_marketplace_site.py --output site-dist` após instalar as dependências de validação. Consulte [build, preview e publicação](docs/marketplace-site.md). O workflow Marketplace Pages prepara a publicação automática pela main; a [configuração inicial](docs/marketplace-site.md) requer acesso administrativo. Site publicado: [mathbreder-plugins](https://mathbreder.github.io/agent-skills/).
 
 ## Instalação
 
 ### Codex
 
-Clone este repositório e abra-o em um cliente Codex compatível com marketplaces locais. O catálogo está em `.agents/plugins/marketplace.json`. Selecione breder.dev/skills e instale os plugins desejados. Para instalar em outro workspace, copie os plugins e adapte os caminhos relativos do catálogo, preservando entradas existentes. Consulte [a documentação](https://developers.openai.com/plugins/build/plugins). A instalação e descoberta precisam ser verificadas no cliente.
+Clone este repositório e abra-o em um cliente Codex compatível com marketplaces locais. O catálogo está em `.agents/plugins/marketplace.json`. Selecione mathbreder-plugins e instale os plugins desejados. Para instalar em outro workspace, copie os plugins e adapte os caminhos relativos do catálogo, preservando entradas existentes. Consulte [a documentação](https://developers.openai.com/plugins/build/plugins). A instalação e descoberta precisam ser verificadas no cliente.
 
 ### Claude Code
 
-O identificador de instalação é `breder-dev-skills` (também usado pelo catálogo Codex); a marca é `breder.dev/skills`. O campo de identificação exige letras minúsculas, números e hífens, sem pontos ou barras. O repositório e a URL do GitHub Pages permanecem inalterados. `agent-skills` é reservado pela Anthropic, inclusive para catálogos locais. Se uma instalação anterior existir, preserve configurações e dados antes de migrar para o novo identificador; não remova automaticamente o catálogo antigo.
+O identificador de instalação é `mathbreder-plugins` (também usado pelo catálogo Codex); a marca é `mathbreder-plugins`. O campo de identificação exige letras minúsculas, números e hífens, sem pontos ou barras. O repositório e a URL do GitHub Pages permanecem inalterados. `agent-skills` é reservado pela Anthropic, inclusive para catálogos locais. Se uma instalação anterior de `breder-dev-skills` existir, preserve configurações e dados antes de migrar para o novo identificador; não remova automaticamente o catálogo antigo.
 
 ```text
 /plugin marketplace add mathbreder/agent-skills
-/plugin install github-workflow@breder-dev-skills
-/plugin install project-quality-devops@breder-dev-skills
-/plugin install 3d-printing@breder-dev-skills
+/plugin install github-workflow@mathbreder-plugins
+/plugin install project-quality-devops@mathbreder-plugins
+/plugin install 3d-printing@mathbreder-plugins
+/plugin install delivery-workflow@mathbreder-plugins
+/plugin install ender-3-v3-ke@mathbreder-plugins
+/plugin install instagram-studio@mathbreder-plugins
 ```
 
-A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` está disponível como candidato experimental (`0.1.0-dev`), sem garantia de compatibilidade real com Blender/Orca/Bambu ou montagem física. Para testá-lo também em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
+A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` está disponível como candidato experimental (`0.2.0`), sem garantia de compatibilidade real com Blender/Orca/Bambu ou montagem física. Para testá-lo também em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
 
 ## Organização
 

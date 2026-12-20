@@ -29,7 +29,7 @@ Python 3.10+ standard library for the default backend; optional `lib3mf==2.5.0` 
 
 See [Bambu Studio presets](skills/bambu-3mf/references/usage.md), [OpenSCAD examples](skills/openscad-stl/references/usage.md), [3MF examples](skills/generate-3mf/references/usage.md), [MCP configuration](skills/generate-3mf/references/orca-mcp.md), [references](skills/generate-3mf/references/sources.md), [version](version.json) and [changelog](CHANGELOG.md).
 
-Install the candidate in Claude Code with `/plugin install 3d-printing@breder-dev-skills` after adding the marketplace. Use only trusted models and independently validate outputs; availability is not a verified release.
+Install the candidate in Claude Code with `/plugin install 3d-printing@mathbreder-plugins` after adding the marketplace. Use only trusted models and independently validate outputs; availability is not a verified release.
 
 Run regression tests from marketplace root:
 ```bash
