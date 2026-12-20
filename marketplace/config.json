@@ -1,12 +1,12 @@
 {
   "codex": {
-    "name": "breder-dev-skills",
+    "name": "mathbreder-plugins",
     "interface": {
-      "displayName": "breder.dev/skills"
+      "displayName": "mathbreder-plugins"
     }
   },
   "claude": {
-    "name": "breder-dev-skills",
+    "name": "mathbreder-plugins",
     "owner": {
       "name": "mathbreder"
     },
