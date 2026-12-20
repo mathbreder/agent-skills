@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- No changes recorded.
+
+## [0.2.0] - candidate
+
+- Public availability authorized; client and behavioral acceptance pending.
 - Strengthen DAG-based planning, indirect conflict detection, isolation, and sequential execution when subagents are unavailable.
 - Integrate the github-workflow reservation protocol and project-quality-devops gates without duplicating queues.
 - Adapt integration to protected branches, merge strategies, verifiable SHAs, and failure recovery.
