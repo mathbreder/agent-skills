@@ -3,4 +3,4 @@ PETG often provides greater toughness and heat tolerance than ordinary PLA, but 
 
 Calibrate temperature and volumetric flow, then pressure advance only if supported, flow ratio and retraction. Moisture, excessive temperature, travel and nozzle buildup can contribute to stringing; dry as specified before tuning. Cooling trades bridging/detail against interlayer bonding; use supplier baseline and test. Avoid universal fan or retraction values. Check first layer, support release, blobs and nozzle buildup. PETG HF/rapid, translucent, matte, recycled and fiber-filled grades require separate data and calibration; verify abrasive nozzle requirements. Sand with dust control and low heat; test adhesive and coating compatibility on scrap.
 
-Source: Prusa PETG guide and eSUN comparison in manufacturer-data.md. Process guidance requires physical validation.
+Sources: [eSUN PETG](catalog/esun.md) and [Prusament PETG](catalog/prusament.md), with claim-level scope. Process guidance requires physical validation.

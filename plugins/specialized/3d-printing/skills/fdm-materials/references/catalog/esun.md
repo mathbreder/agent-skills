@@ -1,4 +1,10 @@
 # eSUN
 Retrieved 2026-12-20, official [PLA-Lite product page](https://www.esun3d.com/epla-lite-product?language_url_market=en_US&language_url_store_code=en_US), Printing Parameter section, no revision shown.
 Recommended Printing Parameters: nozzle 190–230 °C, bed 45–60 °C, fan 100%, advertised speed below 200 mm/s. Auxiliary Printing Conditions: drying unspecified. Physical Performance: density 1.23 with unit explicitly marked unconfirmed; do not use for mass calculation. HDT 53 °C, load/method unspecified. Mechanical Properties: tensile XY/Z 53.05/26.88 MPa, flexural XY/Z 90.57/62.2 MPa; methods and conditioning unspecified, not design allowables.
-PLA+, ePLA+HS, PETG and other variants pending exact sources. Pine Green color does not establish SKU. Do not transfer PLA-Lite settings.
+PLA+, ePLA+HS and other variants pending exact sources. Pine Green color does not establish SKU. Do not transfer PLA-Lite settings.
+
+## PETG
+Retrieved 2026-12-20. [TDS November 2025 V1.0 p3](https://eu.esun3d.com/media/esun/catalog/certification/product/PETG/PETG_-TDS-en.pdf#page=3), Recommended Printing Parameters: nozzle 230–250 °C, PEI bed 75–90 °C, fan 100%, drying 60 °C for more than 8 h, advertised speed up to 250 mm/s.
+[Official product page](https://www.esun3d.com/petg-product), Printing Parameter, no revision shown: nozzle 240–260 °C, bed 75–90 °C, fan 100%, drying 60 °C for more than 8 h, advertised speed below 150 mm/s. Density 1.27 with unit explicitly unconfirmed; do not use for mass. Tensile XY/Z 34.77/28.65 MPa, HDT 64 °C, methods/load/conditioning unspecified. Do not average conflicting ranges or assume same revision; confirm current SKU/label and supplier clarification before selecting operational settings. Advertised speed is not measured flow.
+## PETG Matte
+[TDS July 2025 V1.0 p2](https://www.esun3d.com/uploads/PETG-Matte-TDS.pdf#page=2), Recommended Printing Parameters: nozzle 240–260 °C, PEI bed 70 °C, fan 50–100%, drying 60 °C (duration unspecified), advertised speed 40–250 mm/s. Mechanical Properties: tensile XY/Z 49.79/19.51 MPa (GB/T 1040), flexural XY/Z 77.1/30.1 MPa (GB/T 9341). Not design allowables. Do not borrow drying duration from standard PETG. Confirm plate release guidance and compatible limits.

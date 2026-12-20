@@ -3,4 +3,4 @@ Exact product values are quarantined pending independent verification. Do not us
 
 Source leads (not verified in this correction):
 - https://www.sunlu.com/wiki/general-filament
-- https://www.sunlu.com/wiki/quick-start-guide-new-user-fdm:
+- https://www.sunlu.com/wiki/quick-start-guide-new-user-fdm

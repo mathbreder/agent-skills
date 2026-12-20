@@ -3,4 +3,4 @@ PLA is generally easy to print, stiff and suitable for detail and prototypes, bu
 
 Variants: PLA+/Pro toughness modifiers, Silk appearance and potentially different bonding, Matte fillers/texture, Lite branding, high-speed formulations, recycled PLA, CF/GF and glow fillers. These labels are not standardized specifications. Verify exact formulation, abrasive filler and nozzle requirements; do not transfer base PLA settings blindly. For sanding use low heat and dust control; test primer, paint and adhesive on scrap. Annealing can distort dimensions; no universal procedure.
 
-Sources: Prusa PLA guide and eSUN PLA+ product page in manufacturer-data.md. Variant and process advice is engineering guidance requiring validation.
+Sources: [manufacturer data](manufacturer-data.md) and [catalog](catalog/README.md); general engineering guidance requires physical validation.

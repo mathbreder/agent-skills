@@ -13,3 +13,5 @@
 - Changed formulation: invalidate affected calibration.
 
 Corresponding material-* cases in evals/behavioral/cases.json are offline rubric fixtures, not observed agent or physical evidence.
+
+- Unverified source: reject operational settings (material-unverified). Total 13 synthetic material scenarios; observed and physical acceptance pending.

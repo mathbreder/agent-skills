@@ -5,4 +5,6 @@ Additional supplier references: [SUNLU](sunlu.md), [Creality](creality.md), [Voo
 
 Additional catalogs: [ELEGOO](elegoo.md), [GTMax3D](gtmax3d.md). Hyper PETG is distinct from CR-PETG and Hyper PETG-CF. Exact unknown product variants require label confirmation.
 
-Evidence status: inherited source transcription; independent retrieval and exact claim/page verification pending. Do not use numerical values operationally until exact product source and compatible limits are confirmed.
+Evidence status: see individual entries and [source ledger](../source-status.md). Verified supplier claims are not calibrated values; research queues are non-operational.
+
+[Prusament PETG](prusament.md): exact product and family-level examples, with scope distinguished.

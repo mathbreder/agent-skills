@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add printer-neutral PLA/PETG material knowledge, provisional supplier catalog, qualification and twelve synthetic regressions (#92); independent source and physical acceptance pending.
+- Add printer-neutral PLA/PETG material knowledge, provisional supplier catalog, qualification and thirteen synthetic regressions (#92); independent source and physical acceptance pending.
 
 - Add integrated offline routing and structural regressions, client acceptance matrix and inherited source audit ledger (#82); independent source/PDF, client and physical acceptance pending.
 
