@@ -24,3 +24,5 @@ Sources conflict: the [UK commercial product listing](https://www.crealityoffici
 ## Hyper PLA
 [Official K1 series parameter guide](https://store.creality.com/blogs/all/k1-k1-max-printing-parameter-settings), section 4, Hyper PLA row, verified 2026-12-20: K1-specific nozzle 220 °C, bed 45 °C, speed 300 mm/s at 0.2 mm layer, flow 23 mm³/s, model fan 100%, auxiliary fan 80%. Not transferable to other printers or measured user limits. Exact SKU TDS, drying, density and mechanical data pending.
 Other PLA/PETG variants: exact sources pending.
+
+Package-label evidence from a white 1.75 mm, 1 kg Hyper-PETG sample reports nozzle 220–260 °C, corroborating only that TDS field. PN, lot, revision and other operating parameters remain unconfirmed. This is label evidence, not independent manufacturer verification or a calibrated profile.
