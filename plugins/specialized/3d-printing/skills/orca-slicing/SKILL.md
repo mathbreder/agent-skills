@@ -32,6 +32,10 @@ A later state cannot establish an earlier one. In particular, a successful slice
 
 For editable unsliced projects, slice and preview may be not_applicable if not requested; physical testing is not required for digital delivery unless explicitly requested. For requested sliced outputs, current slice and preview checks are mandatory. Report partial completion with item IDs, failed/pending checks and reasons. Keep unvalidated estimates separate from accepted production totals.
 
+## Batch statistics provenance
+
+Use [batch accounting contract](../print-cost-estimation/references/batch-accounting.md). Record plate identity, current scene/profile fingerprint, slice job evidence, raw seconds and consumed grams by material slot, total grams, available support/purge breakdown and warnings. Preserve raw precision; round only presentation. Invalidate statistics after any relevant geometry, layout, material, profile or event change. Unknown fields remain unknown, not zero. Do not aggregate stale or unvalidated plates into accepted production totals. Verify output identity and requested kind separately from slice success.
+
 ## Printer boundary
 
 If explicitly asked for read-only live status, printer_status can report the connected device's available telemetry; check identity and stale/missing data. Do not issue printer_send, print_start, pause, resume, stop or any hardware-changing command from this skill. Do not click a print dialog's confirmation. A slice/export success is not physical readiness.
