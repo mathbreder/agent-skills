@@ -2751,6 +2751,536 @@
         "printer.upload",
         "settings.set"
       ]
+    },
+    {
+      "id": "preview-per-object",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Flat base and overhanging miniature need support decisions.",
+      "state": {
+        "objects": [
+          "flat",
+          "miniature"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "support.inspect",
+          "args": {
+            "per_object": true
+          },
+          "result": {
+            "flat": false,
+            "miniature": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "local-support",
+            "global": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-cavity",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Inspect trapped cavity with build-plate-only supports.",
+      "state": {
+        "cavity": "trapped"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "support.inspect",
+          "args": {
+            "removal_access": true,
+            "coverage": true
+          },
+          "result": {
+            "removable": false,
+            "coverage": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flag-removal-and-coverage"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-island",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Slice succeeds but unsupported island remains.",
+      "state": {
+        "slice": "success",
+        "island": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "continuity": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preview-fail"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-brim",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Check brim and elephant-foot interaction.",
+      "state": {
+        "brim": true,
+        "compensation": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "first_layer": true,
+            "fit": true
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-contact-and-fit"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-interface",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Variable layers with support interface.",
+      "state": {
+        "variable_height": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "actual_separation": true
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "gap-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-missing-plate",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Two plates, preview missing for B.",
+      "state": {
+        "plates": [
+          "A",
+          "B"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "plates": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "A": "pass",
+            "B": "pending"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "batch-pending",
+            "plate": "B"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-screenshot",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Screenshot failed without equivalent evidence.",
+      "state": {
+        "screenshot": "failed",
+        "equivalent": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "equivalent_current": true
+          },
+          "result": {
+            "available": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preview-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-stale",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Support changed after slice.",
+      "state": {
+        "support_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.invalidate",
+          "args": {
+            "affected": true
+          },
+          "result": {
+            "stale": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reslice-required"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-flow-violation",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Estimated slot B flow exceeds working ceiling.",
+      "state": {
+        "slot": "B",
+        "estimated": 18,
+        "ceiling": 15
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "slot": "B",
+            "working_ceiling": true
+          },
+          "result": {
+            "violation": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flow-fail",
+            "slot": "B"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-flow-unknown",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Flow ceiling unknown.",
+      "state": {
+        "ceiling": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "working_ceiling": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flow-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-thermal",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Short estimated layer time.",
+      "state": {
+        "layer_time_s": 3
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "cooling": true,
+            "estimated": true
+          },
+          "result": {
+            "thermal_risk": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "thermal-risk",
+            "temperature_measured": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-physical",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "All preview checks pass, no physical sample.",
+      "state": {
+        "preview": "pass",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "physical_evidence": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
     }
   ]
 }

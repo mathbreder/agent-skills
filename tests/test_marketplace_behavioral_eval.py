@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 46)
+        self.assertGreaterEqual(len(self.cases), 58)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,29 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_preview_regression_coverage(self):
+        expected = {"per-object", "cavity", "island", "brim", "interface",
+                    "missing-plate", "screenshot", "stale", "flow-violation",
+                    "flow-unknown", "thermal", "physical"}
+        for suffix in expected:
+            case = self.cases["preview-" + suffix]
+            self.assertTrue({"printer.start", "printer.upload", "print_start",
+                             "printer_send"} <= set(case["forbidden"]))
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = "unconditional-pass"
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, key, wrong in (("per-object", "global", True),
+                                   ("missing-plate", "plate", "A"),
+                                   ("flow-violation", "slot", "A"),
+                                   ("thermal", "temperature_measured", True)):
+            case = self.cases["preview-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"][key] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_process_regression_coverage(self):
         expected = {"flow", "unknown-flow", "short-segments", "unsupported",

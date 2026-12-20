@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add geometry-based support and adhesion decisions, per-plate preview quality gates, pinned source evidence and twelve synthetic behavioral regressions.
+
 - Add generic FDM process engineering, controlled comparisons, pinned feature evidence and ten synthetic behavioral regressions; live and physical acceptance pending.
 
 - Add dependency-aware measured calibration, method-specific flow arithmetic and ten synthetic behavioral regressions; physical acceptance pending.
