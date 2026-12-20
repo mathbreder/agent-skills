@@ -7,6 +7,8 @@ description: "Configure OrcaSlicer supports, blockers, enforcers, brim, raft, ne
 
 First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual tool schemas and current state; the names below are discovery anchors, not a promise that every build exposes them.
 
+Read [support and adhesion decisions](references/support-adhesion.md) before choosing supports or adhesion structures. Record per-object decisions and verify actual coverage.
+
 ## Support and local changes
 
 1. Identify the actual object, part, overhang region, intended finish and support removal constraints. Inspect detailed object_list and current process settings. Use settings_get to find the build's support type, angle convention, interface and adhesion keys. Do not assume the user's angle reference matches the slicer's.
