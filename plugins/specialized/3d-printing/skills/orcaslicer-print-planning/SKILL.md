@@ -15,6 +15,8 @@ Start with [orca-mcp](../orca-mcp/SKILL.md) for connection and job handling. Use
 - Establish the required quantity and exact source identity of every model, grouping/order, materials and colour transitions, clearances, intended orientation and deliverable. Distinguish objects, parts and instances. Preserve names, Unicode and intentional duplicates. Do not change dimensions, material, profile or grouping to fit without authorization.
 - Work in the current project only when requested; otherwise preserve unsaved work and create/open a separate project. Never discard changes or overwrite an existing file without explicit permission. Keep MCP tokens and server.json private. If disconnected, report the blocker and use the installed build's MCP setup, not invented tool results.
 
+For multi-item batches, maintain a persistent [batch manifest](../orca-automation/references/batch-manifest.md) before import. Record stable item IDs, independent expected layout and source identities. Checkpoint each operation and validation result. On restart, reconcile live state and saved outputs before skipping or repeating work; invalidate affected evidence and statistics when inputs change.
+
 ## Mandatory batch gates
 
 For a batch, maintain an explicit expected plan independent of the observed slicer scene. A gate passes only with evidence for its scope; missing evidence is pending, not success. Apply the following in order to affected items:
