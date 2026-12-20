@@ -26,3 +26,5 @@ Atomic replacement protects against partial JSON writes, not concurrent writers,
 - Attempt replan with active job: reject until reconciled.
 
 These are specifications, not executed live tests.
+
+Offline regression tests: `python -B -m unittest discover -s tests -p 'test_marketplace_batch_manifest.py' -v`. These cover checkpoint persistence, simulated replacement failure, restart classification, invalidation and malformed JSON; they do not establish live slicer behavior.
