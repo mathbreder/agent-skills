@@ -5,7 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from pathlib import Path
 
-from print_cost import identifier, number as cost_number
+from print_cost import MAX_ENTRIES, MAX_UNITS, identifier, number as cost_number
 
 
 def number(value):
@@ -91,9 +91,15 @@ def _reconcile(rows):
         for material, amount in amounts.items():
             materials[material] = materials.get(material, Decimal(0)) + amount * repeats
         accepted.append(key)
+    order_limits = []
+    if len(cost_inputs) > MAX_ENTRIES:
+        order_limits.append("calculator plate limit exceeded")
+    if sum(row["runs"] for row in cost_inputs) > MAX_UNITS:
+        order_limits.append("calculator minimum output quantity limit exceeded")
     return {"accepted": accepted, "excluded": excluded,
             "cost_inputs": cost_inputs, "cost_incompatible": cost_incompatible,
-            "cost_ready": bool(accepted) and not cost_incompatible and not any(
+            "cost_order_limits": order_limits,
+            "cost_ready": bool(accepted) and not order_limits and not cost_incompatible and not any(
                 any(reason != "alternative" for reason in row["reasons"])
                 and "alternative" not in row["reasons"] for row in excluded),
             "seconds": str(seconds),
