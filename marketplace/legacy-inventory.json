@@ -3,7 +3,7 @@
   "baseline": "7b90d872b4abe2942afc9e17cfff40c7e5b92db7",
   "legacy_plugin": "breder-github-workflow",
   "legacy_version": "1.4.0",
-  "marketplace": "breder-dev-skills",
+  "marketplace": "mathbreder-plugins",
   "queue_path": "breder-github-workflow/queue.json",
   "schema_name": "breder_queue",
   "mappings": [
