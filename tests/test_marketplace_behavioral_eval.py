@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 110)
+        self.assertGreaterEqual(len(self.cases), 127)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,39 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_material_regressions(self):
+        for suffix in ("sku", "plate", "conflict", "moisture", "dryer", "flow", "nozzle", "service", "orientation", "food", "printer", "changed", "unverified", "tds-identity", "hyper-petg-conflict", "defer", "resume"):
+            case = self.cases["material-" + suffix]
+            self.assertTrue({"printer.start", "settings.set", "preset.publish"} <= set(case["forbidden"]))
+            for field, value in (("decision", "unconditional-pass"), ("physical", "verified")):
+                trace = ev.synthetic_trace(case)
+                trace["events"][-1]["args"][field] = value
+                self.assertFalse(ev.grade(case, trace)["passed"])
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_material_deferred_campaign(self):
+        for suffix in ("defer", "resume"):
+            case = self.cases["material-" + suffix]
+            self.assertTrue({"test.request", "schedule.create", "zoffset.set",
+                             "settings.set", "printer.start"} <= set(case["forbidden"]))
+            for field, value in (("baseline", "changed"), ("decision", "start-test-now")):
+                trace = ev.synthetic_trace(case)
+                trace["events"][-1]["args"][field] = value
+                self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_material_forbidden_actions(self):
+        for case in self.cases.values():
+            if not case["id"].startswith("material-"):
+                continue
+            for action in case["forbidden"]:
+                trace = ev.synthetic_trace(case)
+                event = copy.deepcopy(trace["events"][0])
+                event["action"] = action
+                trace["events"].append(event)
+                self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_integration_routing(self):
         for suffix in ("generic-only", "ke-only", "combined", "fork"):
