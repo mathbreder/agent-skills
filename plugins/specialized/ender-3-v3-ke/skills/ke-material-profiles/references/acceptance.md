@@ -8,7 +8,10 @@
 - Unknown flow ceiling: no validated production speed.
 - Measured value exceeds hardware rating: reject.
 - Firmware lacks pressure advance: mark not applicable or pending with reason.
-- Quality variant fails dimensions: reject regardless of speed.
+- Any variant fails dimensions or other hard requirements: reject regardless of speed.
+- Balanced candidate is dominated by another candidate on time, material and verified quality: reject or revise it.
+- Balanced lacks physical quality evidence: label provisional, not validated.
+- Balanced is not an arithmetic average of settings; preserve critical feature limits.
 - Changed nozzle or filament: invalidate affected measurements.
 - Missing optional generic plugin: standalone workflow remains usable.
 - No physical acceptance or schema validation: no executable preset publication.
