@@ -3,4 +3,5 @@
 ## Unreleased
 
 - Initial candidate manifests and model identification skill.
-- Detailed machine guidance pending #79–#81.
+- Add manufacturer-sourced nominal specifications, maintenance and first-layer diagnosis (#79).
+- Firmware and profile guidance pending #80–#81.
