@@ -1,0 +1,2 @@
+# Product lookup
+Match manufacturer, exact SKU/formulation, color and lot. Read [Bambu Lab](bambu-lab.md) or [eSUN](esun.md). Unknown fields remain pending; never fill from a similarly named product. Record source revision/date, units, test method and orientation. Distinguish supplier settings, label, measured calibration and verified performance. Density must be product-specific for mass estimates; advertised linear speed is not volumetric flow. Do not publish executable presets. Other manufacturers and variants are future additions.
