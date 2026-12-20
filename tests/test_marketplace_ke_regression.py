@@ -26,9 +26,22 @@ class KERegressionTests(unittest.TestCase):
                 self.assertTrue(target.is_relative_to(plugin.resolve()), (path, link))
                 self.assertTrue(target.exists(), (path, link))
                 if parts.fragment and target.suffix == ".md":
-                    headings = re.findall(r"^#{1,6}\\s+(.+)$", target.read_text(encoding="utf-8"), re.M)
-                    anchors = {re.sub(r"[^\\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                    headings = re.findall(r"^#{1,6}\s+(.+)$", target.read_text(encoding="utf-8"), re.M)
+                    anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
                     self.assertIn(unquote(parts.fragment), anchors, (path, link))
+
+    def test_invalid_local_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin = Path(tmp) / "plugin"
+            plugin.mkdir()
+            (Path(tmp) / "outside.md").write_text("# Outside", encoding="utf-8")
+            doc = plugin / "README.md"
+            for link in ("../outside.md", "#missing"):
+                doc.write_text("# Present\n\n[bad](" + link + ")", encoding="utf-8")
+                with self.assertRaises(AssertionError):
+                    self.check_skill_links(plugin)
+            doc.write_text("# Present\n\n[good](#present)", encoding="utf-8")
+            self.check_skill_links(plugin)
 
     def test_ke_standalone_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -40,11 +53,13 @@ class KERegressionTests(unittest.TestCase):
                 manifest = json.loads((plugin / f".{client}-plugin/plugin.json").read_text(encoding="utf-8"))
                 self.assertFalse(manifest.get("dependencies"))
                 self.assertFalse(manifest.get("mcpServers"))
+                self.assertFalse(manifest.get("hooks"))
+                self.assertEqual(manifest["name"], "ender-3-v3-ke")
 
     def test_no_executable_ke_presets(self):
         for path in KE.rglob("*"):
             if path.is_file():
-                self.assertTrue(path.suffix == ".md" or path.relative_to(KE).as_posix() in {".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "LICENSE"}, path)
+                self.assertTrue(path.suffix == ".md" or path.relative_to(KE).as_posix() in {".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "LICENSE", "marketplace.json"}, path)
 
     def test_generic_does_not_require_ke(self):
         for path in GENERIC.rglob("*.md"):
@@ -53,7 +68,9 @@ class KERegressionTests(unittest.TestCase):
 
     def test_distinct_skill_names(self):
         def names(plugin):
-            return {re.search(r"^name:\\s*(.+)$", p.read_text(encoding="utf-8"), re.M).group(1).strip() for p in plugin.glob("skills/*/SKILL.md")}
+            values = [re.search(r"^name:\s*(.+)$", p.read_text(encoding="utf-8"), re.M).group(1).strip() for p in plugin.glob("skills/*/SKILL.md")]
+            self.assertEqual(len(values), len(set(values)))
+            return set(values)
         self.assertFalse(names(KE) & names(GENERIC))
 
 

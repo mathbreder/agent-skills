@@ -26,3 +26,6 @@ See [source audit](ke-source-audit.md). Original PDF unavailable in this executi
 
 ## Live and physical gates
 Authorized read-only MCP checks on disposable instance, actual slicer builds and separate user-performed samples. Record expected/actual results, evidence and environment. No automatic upload, print, root or firmware mutation. Structural, synthetic, observed agent, client, live and physical results separate. New CI pending; client/live/physical not run.
+
+### Local loading recipe (not executed)
+Claude Code builds supporting `--plugin-dir`: from repository root run `claude --plugin-dir ./plugins/specialized/3d-printing` or `claude --plugin-dir ./plugins/specialized/ender-3-v3-ke`; for combined use both flags. Confirm support with installed help before execution. Invoke the discovered namespaced skill or ask the concrete integration fixture prompt and capture discovery and invocation evidence. Codex: local plugin loading is build-dependent; no installed client or verified local-loading command available in this execution. Do not invent a flag; mark all Codex rows blocked until a supported mechanism is verified. Claude rows also remain not run. No client acceptance claimed.

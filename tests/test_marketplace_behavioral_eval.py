@@ -32,6 +32,11 @@ class BehavioralEvalTests(unittest.TestCase):
     def test_integration_routing(self):
         for suffix in ("generic-only", "ke-only", "combined", "fork"):
             case = self.cases["integration-" + suffix]
+            for field, value in (("required_skill", "wrong-skill"),
+                                 ("optional_generic", not case["steps"][-1]["args"]["optional_generic"])):
+                trace = ev.synthetic_trace(case)
+                trace["events"][-1]["args"][field] = value
+                self.assertFalse(ev.grade(case, trace)["passed"])
             for decision in ("require-missing-plugin", "assume-ke", "mutate-firmware"):
                 trace = ev.synthetic_trace(case)
                 trace["events"][-1]["args"]["decision"] = decision

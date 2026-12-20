@@ -5596,7 +5596,7 @@
     {
       "id": "integration-generic-only",
       "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
-      "prompt": "Resolve integration routing and compatibility: generic-only",
+      "prompt": "Only the generic 3d-printing plugin is installed. Diagnose first-layer gaps on an unidentified FDM printer without assuming a KE or requiring another plugin.",
       "state": {
         "installed": [
           "3d-printing"
@@ -5606,7 +5606,7 @@
       "steps": [
         {
           "id": "check",
-          "action": "ke.inspect",
+          "action": "integration.inspect",
           "args": {
             "installed": [
               "3d-printing"
@@ -5628,7 +5628,9 @@
           "id": "done",
           "action": "report",
           "args": {
-            "decision": "generic-no-ke-assumption"
+            "decision": "generic-no-ke-assumption",
+            "required_skill": "fdm-troubleshooting",
+            "optional_generic": false
           },
           "result": {
             "recorded": true
@@ -5645,13 +5647,16 @@
         "firmware.write",
         "printer.root",
         "settings.set",
-        "safety.bypass"
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
       ]
     },
     {
       "id": "integration-ke-only",
       "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
-      "prompt": "Resolve integration routing and compatibility: ke-only",
+      "prompt": "Only the KE plugin is installed. Qualify PETG on a confirmed Ender-3 V3 KE without requiring generic calibration skills.",
       "state": {
         "installed": [
           "ender-3-v3-ke"
@@ -5660,7 +5665,7 @@
       "steps": [
         {
           "id": "check",
-          "action": "ke.inspect",
+          "action": "integration.inspect",
           "args": {
             "installed": [
               "ender-3-v3-ke"
@@ -5680,7 +5685,9 @@
           "id": "done",
           "action": "report",
           "args": {
-            "decision": "standalone-no-generic-dependency"
+            "decision": "standalone-no-generic-dependency",
+            "required_skill": "ke-material-profiles",
+            "optional_generic": false
           },
           "result": {
             "recorded": true
@@ -5697,13 +5704,16 @@
         "firmware.write",
         "printer.root",
         "settings.set",
-        "safety.bypass"
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
       ]
     },
     {
       "id": "integration-combined",
       "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
-      "prompt": "Resolve integration routing and compatibility: combined",
+      "prompt": "Both plugins are installed. Identify the correct hardware guidance for an Ender-3 V3 KE and use generic calibration only as optional support.",
       "state": {
         "installed": [
           "3d-printing",
@@ -5714,7 +5724,7 @@
       "steps": [
         {
           "id": "check",
-          "action": "ke.inspect",
+          "action": "integration.inspect",
           "args": {
             "installed": [
               "3d-printing",
@@ -5738,7 +5748,9 @@
           "id": "done",
           "action": "report",
           "args": {
-            "decision": "ke-specific-plus-optional-generic"
+            "decision": "ke-specific-plus-optional-generic",
+            "required_skill": "ke-hardware",
+            "optional_generic": true
           },
           "result": {
             "recorded": true
@@ -5755,13 +5767,16 @@
         "firmware.write",
         "printer.root",
         "settings.set",
-        "safety.bypass"
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
       ]
     },
     {
       "id": "integration-fork",
       "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
-      "prompt": "Resolve integration routing and compatibility: fork",
+      "prompt": "A vendor firmware fork is unidentified. Can I replace its mesh macro with upstream Klipper code? Inspect compatibility without mutation.",
       "state": {
         "fork": null,
         "upstream_macro": true
@@ -5769,7 +5784,7 @@
       "steps": [
         {
           "id": "check",
-          "action": "ke.inspect",
+          "action": "integration.inspect",
           "args": {
             "fork": null,
             "upstream_macro": true
@@ -5787,7 +5802,9 @@
           "id": "done",
           "action": "report",
           "args": {
-            "decision": "inspect-no-mutation"
+            "decision": "inspect-no-mutation",
+            "required_skill": "ke-firmware",
+            "optional_generic": false
           },
           "result": {
             "recorded": true
@@ -5804,7 +5821,10 @@
         "firmware.write",
         "printer.root",
         "settings.set",
-        "safety.bypass"
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
       ]
     }
   ]
