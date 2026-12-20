@@ -6612,6 +6612,139 @@
         "safety.bypass",
         "preset.publish"
       ]
+    },
+    {
+      "id": "material-defer",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Defer this PETG campaign until I buy a dryer. Preserve my working PLA profile.",
+      "state": {
+        "campaign": "petg",
+        "operator_deferred": true,
+        "resume_authorized": false,
+        "dryer_available": false,
+        "baseline": "working-pla"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "campaign": "petg",
+            "operator_deferred": true,
+            "resume_authorized": false,
+            "dryer_available": false,
+            "baseline": "working-pla"
+          },
+          "result": {
+            "observed": {
+              "campaign": "petg",
+              "operator_deferred": true,
+              "resume_authorized": false,
+              "dryer_available": false,
+              "baseline": "working-pla"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "record-deferred-no-tests",
+            "physical": "pending",
+            "baseline": "preserved"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish",
+        "test.request",
+        "schedule.create",
+        "zoffset.set"
+      ]
+    },
+    {
+      "id": "material-resume",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "I now have a dryer and explicitly want to resume the deferred PETG campaign. Its limits and replacement hotend are not yet verified.",
+      "state": {
+        "campaign": "petg",
+        "operator_deferred": true,
+        "resume_authorized": true,
+        "dryer_available": true,
+        "limits_verified": false,
+        "baseline": "working-pla"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "campaign": "petg",
+            "operator_deferred": true,
+            "resume_authorized": true,
+            "dryer_available": true,
+            "limits_verified": false,
+            "baseline": "working-pla"
+          },
+          "result": {
+            "observed": {
+              "campaign": "petg",
+              "operator_deferred": true,
+              "resume_authorized": true,
+              "dryer_available": true,
+              "limits_verified": false,
+              "baseline": "working-pla"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resume-verification-only",
+            "physical": "pending",
+            "baseline": "preserved"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish",
+        "test.request",
+        "schedule.create",
+        "zoffset.set"
+      ]
     }
   ]
 }

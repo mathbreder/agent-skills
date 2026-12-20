@@ -1,18 +1,7 @@
 # Deferred physical qualification
 
-Status: DEFERRED by operator until a suitable filament dryer is acquired. No physical runs or settings changes authorized. Resume only on explicit operator request; no automatic scheduling or reminders.
+Apply only to the campaign explicitly deferred by its operator. Record campaign ID, status, reason, resume conditions, evidence, unresolved limits, baseline and completed/not-run steps in a separate campaign record. Do not embed operator-specific state in generic instructions. Other campaigns retain their own qualification gates.
 
-## Anonymized campaign intake (2026-12-20)
-- Hyper-PETG white, 1.75 mm, 1 kg; package nozzle range 220–260 °C. Exact PN/lot and TDS applicability unknown.
-- Stored for an extended period in an open bag with silica inside original box. No confirmed drying treatment; moisture suspected, not diagnosed.
-- Ender-3 V3 KE, original textured plate, OrcaSlicer. Replacement hotend and nozzle reported stock-compatible, but exact part, diameter and thermal limits unverified. PLA currently adheres normally. Prior detachment and clogging led to hotend replacement; PETG adhesion has not been retested since replacement.
-- No dedicated dryer currently available. Do not qualify improvised cardboard/heated-bed drying. Preserve working PLA profile and global Z-offset.
+While deferred, preserve baseline and evidence; do not request immediate physical tests, mutate settings, schedule reminders or initiate printer actions. Resume only on explicit operator request. Acquisition of equipment alone is not authorization. Reconfirm current hardware, spool, source and safety limits; if any required prerequisite is unresolved, resume verification only. A dryer is a gate only when required by the particular campaign. Do not require an undried baseline print if unsafe or declined.
 
-## Resume gates
-1. Operator explicitly resumes after obtaining dryer; verify model, spool limits, ventilation and exact supplier drying guidance. Resolve conflicting sources rather than assume a generic recipe.
-2. Confirm replacement hotend/nozzle identity, diameter and thermal limits, plate release guidance, current firmware and baseline. Record exact spool identity if available. Withhold operational values until compatible limits confirmed.
-3. Dry using verified compatible instructions; record time, temperature and conditions. Do not require an undried baseline print, given prior detachment and operator deferral.
-4. Clean plate per manufacturer, verify leveling and first layer with small supervised sample; stop on detachment, buildup, scraping or abnormal heating. Preserve PLA baseline; avoid global changes without evidence and consent.
-5. Once first layer passes, follow [qualification](qualification.md): temperature, volumetric flow, PA if supported, flow ratio, retraction, cooling/bridges, representative part and repeatability. Record actual measurements and failures, one variable at a time. No validated profile until physical acceptance.
-
-All results: NOT RUN. No numeric machine-specific settings approved. Keep source verification and observed agent evaluation separate from physical acceptance.
+After prerequisites are met, follow [qualification](qualification.md) and record actual evidence. No automatic physical execution or claim of validated settings. Keep source, observed agent and physical acceptance distinct.
