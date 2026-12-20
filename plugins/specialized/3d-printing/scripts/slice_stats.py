@@ -93,6 +93,9 @@ def _reconcile(rows):
         accepted.append(key)
     return {"accepted": accepted, "excluded": excluded,
             "cost_inputs": cost_inputs, "cost_incompatible": cost_incompatible,
+            "cost_ready": bool(accepted) and not cost_incompatible and not any(
+                any(reason != "alternative" for reason in row["reasons"])
+                and "alternative" not in row["reasons"] for row in excluded),
             "seconds": str(seconds),
             "material_grams": {k: str(v) for k, v in sorted(materials.items())},
             "total_grams": str(sum(materials.values(), Decimal(0)))}
