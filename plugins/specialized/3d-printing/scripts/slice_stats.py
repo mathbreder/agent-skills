@@ -2,8 +2,10 @@
 import argparse
 import json
 import re
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from pathlib import Path
+
+from print_cost import identifier, number as cost_number
 
 
 def number(value):
@@ -34,14 +36,15 @@ def reconcile(rows):
 
 def _reconcile(rows):
     seen = set()
-    accepted, excluded = [], []
+    accepted, excluded, cost_inputs, cost_incompatible = [], [], [], []
     seconds = Decimal(0)
     materials = {}
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("checks"), dict):
             raise ValueError("invalid row or checks")
         key = row["id"]
-        if not isinstance(key, str) or not key.strip() or key in seen:
+        identifier(key, "plate ID")
+        if key in seen:
             raise ValueError("invalid or duplicate plate ID")
         seen.add(key)
         if row["kind"] not in ("ordered", "alternative"):
@@ -67,15 +70,29 @@ def _reconcile(rows):
         if not isinstance(grams, dict) or not grams or len(grams) > 1000:
             raise ValueError("missing material totals")
         amounts = {k: number(v) for k, v in grams.items()}
-        if any(not isinstance(k, str) or not k.strip() for k in amounts):
-            raise ValueError("missing material identity")
+        for k in amounts:
+            identifier(k, "material identity")
         if sum(amounts.values(), Decimal(0)) != number(row["total_grams"]):
             raise ValueError("material totals do not reconcile: " + key)
+        if sum(amounts.values(), Decimal(0)) <= 0:
+            raise ValueError("total material must be positive")
+        try:
+            hours = (duration / 3600).quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
+            cost_number(hours, "hours", positive=True)
+            for amount in amounts.values():
+                cost_number(amount, "grams")
+            cost_inputs.append({"id": key, "runs": repeats, "hours": str(hours),
+                                "material_grams": {k: str(v) for k, v in amounts.items()},
+                                "raw_seconds": str(duration),
+                                "duration_error_seconds": str((hours * 3600 - duration) * repeats)})
+        except ValueError as exc:
+            cost_incompatible.append({"id": key, "reason": str(exc)})
         seconds += duration * repeats
         for material, amount in amounts.items():
             materials[material] = materials.get(material, Decimal(0)) + amount * repeats
         accepted.append(key)
     return {"accepted": accepted, "excluded": excluded,
+            "cost_inputs": cost_inputs, "cost_incompatible": cost_incompatible,
             "seconds": str(seconds),
             "material_grams": {k: str(v) for k, v in sorted(materials.items())},
             "total_grams": str(sum(materials.values(), Decimal(0)))}
