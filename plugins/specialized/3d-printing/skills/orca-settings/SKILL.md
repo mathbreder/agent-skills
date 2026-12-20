@@ -7,6 +7,8 @@ description: "Inspect and tune OrcaSlicer process, printer and filament presets 
 
 First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual tool schemas and current state; the names below are discovery anchors, not a promise that every build exposes them.
 
+Read [preset provenance](references/preset-provenance.md) before comparing, transferring or changing presets. For physical defects use [FDM troubleshooting](../fdm-troubleshooting/SKILL.md).
+
 ## Settings workflow
 
 1. Record active printer/nozzle, process, physical filament slots and unsaved preset state. Determine intended tuning goal and constraints. Use preset_list and settings_get (keys or supported search), and settings_list for groups. Obtain actual key types, values, tooltips, units, allowed enums and nozzle variants; UI labels are not always the stored values.
