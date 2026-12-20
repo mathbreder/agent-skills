@@ -7,6 +7,8 @@ description: "Prepare OrcaSlicer calibration projects for temperature, flow rati
 
 First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual tool schemas and current state; the names below are discovery anchors, not a promise that every build exposes them.
 
+Read [measured calibration protocol](references/measured-calibration.md) before planning a calibration sequence or interpreting physical results. Check dependencies, method-specific arithmetic, evidence and invalidation. Never substitute machine-specific example values for measured results. See [acceptance scenarios](references/acceptance.md) for offline behavioral evaluation.
+
 ## Calibration workflow
 
 1. Identify printer, nozzle, firmware, filament and active profile. Determine the specific variable, physically appropriate range/step and test method from the user's setup and the live calibration schema. Do not use an example range from another printer as safe defaults.

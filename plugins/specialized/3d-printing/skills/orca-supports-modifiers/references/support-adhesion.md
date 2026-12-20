@@ -16,4 +16,16 @@ For adhesion inspect first-layer contact area, tall/slender geometry, corners, m
 
 After any change re-slice and inspect each affected region, including support base, branches, interface, first supported layer, bridges and removal access. Report support mass/time separately when available. Physical release and adhesion remain unverified until tested.
 
+## Versioned evidence
+
+Inspected upstream configuration definitions at revision 77e5424215e16acd2ddee605e65001cd0a8078bf:
+
+- [Support type and XY clearance](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L7581-L7606): normal/tree auto versus manual enforcers, XY distance in mm.
+- [Build plate only](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L7630-L7636): supports originate on the build plate only.
+- [Top and bottom Z distances](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L7654-L7682): bottom distance ignored when top distance is zero and bottom interface layers exist; direct contact can result. Verify actual separation.
+- [Interface layers](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L7741-L7750), [style and threshold](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L7875-L7922): discover supported modes; zero threshold uses different behavior for normal and tree.
+- [Brim type and gap](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L2160-L2194), [elephant-foot compensation](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L1141-L1149): gap separates brim from object; compensation shrinks first layer. Combined footprint effects require preview verification, not assumed exact geometry.
+
+These definitions establish setting semantics, not physical stability, removal or runtime availability. Geometry selection is a heuristic; no live or physical verification performed.
+
 References: https://github.com/OrcaSlicer/OrcaSlicer/wiki and the pinned official supports reference in the parent skill. Verify feature availability and actual setting semantics before use.

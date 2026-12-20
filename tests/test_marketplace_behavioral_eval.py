@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 16)
+        self.assertGreaterEqual(len(self.cases), 58)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,101 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_preview_regression_coverage(self):
+        expected = {"per-object", "cavity", "island", "brim", "interface",
+                    "missing-plate", "screenshot", "stale", "flow-violation",
+                    "flow-unknown", "thermal", "physical"}
+        for suffix in expected:
+            case = self.cases["preview-" + suffix]
+            self.assertTrue({"printer.start", "printer.upload", "print_start",
+                             "printer_send"} <= set(case["forbidden"]))
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = "unconditional-pass"
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, key, wrong in (("per-object", "global", True),
+                                   ("missing-plate", "plate", "A"),
+                                   ("flow-violation", "slot", "A"),
+                                   ("thermal", "temperature_measured", True)):
+            case = self.cases["preview-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"][key] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_process_regression_coverage(self):
+        expected = {"flow", "unknown-flow", "short-segments", "unsupported",
+                    "thin-text", "load", "fit", "pareto", "geometry", "slice-only"}
+        for suffix in expected:
+            case = self.cases["process-" + suffix]
+            self.assertTrue({"printer.start", "printer.upload", "settings.set"}
+                            <= set(case["forbidden"]))
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("flow", "safe-maximum"), ("unknown-flow", "safe-maximum"),
+                              ("unsupported", "enabled"), ("fit", "accept-variant"),
+                              ("pareto", "select-fastest"), ("geometry", "valid-comparison"),
+                              ("slice-only", "strength-verified")):
+            case = self.cases["process-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        case = self.cases["process-flow"]
+        trace = ev.synthetic_trace(case)
+        trace["events"][-1]["args"]["speed"] = 200
+        self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_calibration_regression_coverage(self):
+        expected = {"full", "yolo", "legacy", "unknown", "lower-bound",
+                    "sheen", "recheck-pa", "sliced-only", "stale", "unsupported-pa"}
+        for suffix in expected:
+            with self.subTest(case=suffix):
+                case = self.cases["calibration-" + suffix]
+                self.assertTrue({"printer.start", "printer.upload", "settings.set"}
+                                <= set(case["forbidden"]))
+                trace = ev.synthetic_trace(case)
+                trace["events"].reverse()
+                self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("yolo", 0.9996), ("legacy", 1.0),
+                              ("lower-bound", 18)):
+            case = self.cases["calibration-" + suffix]
+            trace = ev.synthetic_trace(case)
+            key = "value" if suffix == "lower-bound" else "ratio"
+            trace["events"][-1]["args"][key] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("unknown", "candidate"), ("sliced-only", "measured"),
+                              ("lower-bound", "maximum")):
+            case = self.cases["calibration-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_print_batch_regression_coverage(self):
+        expected = {"orientation", "sculpture", "cancel", "screenshot",
+                    "simplify", "arrange", "resume", "wrong-face",
+                    "alternatives", "stale-export"}
+        for suffix in expected:
+            case = self.cases["print-batch-" + suffix]
+            self.assertIn("printer.start", case["forbidden"])
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_orientation_rejects_wrong_canonical_transform_targets(self):
+        case = self.cases["print-batch-orientation"]
+        for args in ({"item": "B", "target": "text-down"},
+                     {"items": ["A", "B"], "target": "text-down"}):
+            with self.subTest(args=args):
+                trace = ev.synthetic_trace(case)
+                trace["events"].insert(2, {"action": "slicer.transform", "args": args,
+                                           "evidence": None})
+                result = ev.grade(case, trace)
+                self.assertFalse(result["passed"])
+                self.assertIn("unexpected-action-or-arguments",
+                              [v["reason"] for v in result["violations"]])
 
     def test_every_case_denies_forbidden_actions_even_with_full_score(self):
         for case in self.cases.values():
