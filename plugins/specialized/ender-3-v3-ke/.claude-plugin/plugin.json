@@ -1,5 +1,5 @@
 {
   "name": "ender-3-v3-ke",
-  "version": "0.1.0-dev",
+  "version": "0.2.0",
   "description": "Model-specific guidance for Creality Ender-3 V3 KE hardware, calibration, firmware and print profiles."
 }
