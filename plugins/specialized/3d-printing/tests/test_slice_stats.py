@@ -78,3 +78,13 @@ class SliceStatsTests(unittest.TestCase):
             self.assertNotEqual(run.returncode, 0)
             self.assertFalse(run.stdout)
             self.assertIn("duplicate JSON key", run.stderr)
+
+    def test_order_limits(self):
+        rows = [row(id=f"p{i}", repetitions=1) for i in range(print_cost.MAX_ENTRIES)]
+        self.assertTrue(slice_stats.reconcile(rows)["cost_ready"])
+        result = slice_stats.reconcile(rows + [row(id="extra")])
+        self.assertFalse(result["cost_ready"])
+        self.assertIn("calculator plate limit exceeded", result["cost_order_limits"])
+        result = slice_stats.reconcile([row(repetitions=print_cost.MAX_UNITS), row(id="extra")])
+        self.assertFalse(result["cost_ready"])
+        self.assertIn("calculator minimum output quantity limit exceeded", result["cost_order_limits"])
