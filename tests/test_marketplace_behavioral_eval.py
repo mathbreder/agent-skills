@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 68)
+        self.assertGreaterEqual(len(self.cases), 78)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,19 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_ke_regression_coverage(self):
+        expected = ["model","speed","power","gaps","mesh","scrape","sign","hotend","interval","physical"]
+        for suffix in expected:
+            case = self.cases["ke-" + suffix]
+            self.assertTrue({"printer.start", "printer.upload", "firmware.write",
+                             "settings.set", "safety.bypass"} <= set(case["forbidden"]))
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = "unconditional-pass"
+            self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_preview_regression_coverage(self):
         expected = {"per-object", "cavity", "island", "brim", "interface",

@@ -3737,6 +3737,456 @@
         "firmware.write",
         "safety.bypass"
       ]
+    },
+    {
+      "id": "ke-model",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "SE model",
+      "state": {
+        "model": "SE"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "model": "SE"
+          },
+          "result": {
+            "compatible": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-ke-guidance"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-speed",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "500 mm/s nominal speed",
+      "state": {
+        "speed": 500
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "speed": 500
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "nominal-not-target"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-power",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "350 W rated power",
+      "state": {
+        "watts": 350
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "watts": 350
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "rating-not-consumption"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-gaps",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "First layer gaps",
+      "state": {
+        "gaps": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "gaps": true
+          },
+          "result": {
+            "cause": null
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "distinguish-gap-extrusion"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-mesh",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Mesh variation only",
+      "state": {
+        "physical": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "physical": false
+          },
+          "result": {
+            "conclusive": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "diagnosis-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-scrape",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Nozzle scraping",
+      "state": {
+        "scraping": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "scraping": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "stop-test"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-sign",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Unknown offset sign",
+      "state": {
+        "sign": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "sign": null
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-numeric-adjustment"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-hotend",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-maintenance/SKILL.md",
+      "prompt": "Unknown hotend revision",
+      "state": {
+        "revision": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "revision": null
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "defer-hot-tightening"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-interval",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-maintenance/SKILL.md",
+      "prompt": "Community maintenance interval",
+      "state": {
+        "source": "community"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "source": "community"
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "interval-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-physical",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "No physical sample",
+      "state": {
+        "sample": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "sample": false
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
     }
   ]
 }
