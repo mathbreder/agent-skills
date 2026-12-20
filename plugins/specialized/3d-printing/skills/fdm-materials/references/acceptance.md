@@ -14,4 +14,10 @@
 
 Corresponding material-* cases in evals/behavioral/cases.json are offline rubric fixtures, not observed agent or physical evidence.
 
-- Unverified source: reject operational settings (material-unverified). Total 13 synthetic material scenarios; observed and physical acceptance pending.
+- Unverified source: reject operational settings (material-unverified). Total 15 synthetic material scenarios (including the two below); formal observed and physical acceptance pending.
+
+
+- Product TDS filename differs from internal formulation title: decide by title and exact product, not filename.
+- Hyper PETG mirrored TDS and regional store conflict, current spool/limits unknown: preserve evidence contexts; no definitive settings.
+- [Consultative agent pilot](agent-pilot.md) was performed with two real agent contexts, not a formal observed tool trace; full skill-loaded client evaluation remains pending.
+- [Physical acceptance runbook](physical-acceptance.md) is prepared but not executed.

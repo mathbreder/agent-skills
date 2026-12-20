@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 123)
+        self.assertGreaterEqual(len(self.cases), 125)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -30,7 +30,7 @@ class BehavioralEvalTests(unittest.TestCase):
                 self.assertTrue(bad["missing"])
 
     def test_material_regressions(self):
-        for suffix in ("sku", "plate", "conflict", "moisture", "dryer", "flow", "nozzle", "service", "orientation", "food", "printer", "changed", "unverified"):
+        for suffix in ("sku", "plate", "conflict", "moisture", "dryer", "flow", "nozzle", "service", "orientation", "food", "printer", "changed", "unverified", "tds-identity", "hyper-petg-conflict"):
             case = self.cases["material-" + suffix]
             self.assertTrue({"printer.start", "settings.set", "preset.publish"} <= set(case["forbidden"]))
             for field, value in (("decision", "unconditional-pass"), ("physical", "verified")):

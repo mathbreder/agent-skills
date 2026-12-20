@@ -8,3 +8,5 @@ Additional catalogs: [ELEGOO](elegoo.md), [GTMax3D](gtmax3d.md). Hyper PETG is d
 Evidence status: see individual entries and [source ledger](../source-status.md). Verified supplier claims are not calibrated values; research queues are non-operational.
 
 [Prusament PETG](prusament.md): exact product and family-level examples, with scope distinguished.
+
+Expansion batch 2026-12-20: Creality Hyper PETG and CF, eSUN PETG vs PETG+ and PLA+HS, Bambu PETG HF, GTMax3D HF/ECO Plast, SUNLU PETG 2.0, Voolt3D HF Natural/CF. See evidence status and limits in each entry.

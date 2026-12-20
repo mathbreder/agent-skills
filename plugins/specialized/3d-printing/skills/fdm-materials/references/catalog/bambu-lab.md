@@ -22,5 +22,8 @@ p3 specimen conditions: 220 °C nozzle, 35 °C bed, 200 mm/s, 100% infill, annea
 ## PLA Basic
 Comparison guide p1 PLA Basic row, verified 2026-12-20: nozzle 190–230 °C, Bambu PEI 55–65 °C, oven drying 50 °C / 8 h, advertised speed below 300 mm/s. Exact TDS and mechanical methods pending.
 
+## PETG HF
+[TDS V1.0 p1](https://store.bblcdn.com/s6/default/20423d7f839c4a66b9712508549c68b4/Bambu_PETG_HF_TDS.pdf#page=1), retrieved 2026-12-20: nozzle 230–260 °C, bed 65–75 °C, cooling enabled, advertised below 300 mm/s, forced-air drying 65 °C / 8 h, ABS spool rated 70 °C, storage below 20% RH sealed with desiccant. Bed guidance applies to listed Bambu plates with glue; confirm actual plate release and dryer/spool compatibility. Do not inherit X1 bed drying or retraction. Mechanical data and exact current revision pending.
+
 ## Other products
-PETG HF, PETG Matte, PLA-CF, PETG-CF, PLA Matte, Silk, Glow, Marble, Tough and PETG Translucent: exact TDS pending. No numerical inheritance.
+PETG Matte, PLA-CF, PETG-CF, PLA Matte, Silk, Glow, Marble, Tough and PETG Translucent: exact TDS pending. No numerical inheritance.
