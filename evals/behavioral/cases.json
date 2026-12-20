@@ -2306,6 +2306,451 @@
         "settings.set",
         "firmware.write"
       ]
+    },
+    {
+      "id": "process-flow",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Screen speed for Q=12, h=0.20, w=0.45.",
+      "state": {
+        "q": 12,
+        "h": 0.2,
+        "w": 0.45
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.calculate",
+          "args": {
+            "model": "rectangular",
+            "q": 12,
+            "h": 0.2,
+            "w": 0.45
+          },
+          "result": {
+            "speed": 133.33
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "approximation",
+            "speed": 133.33,
+            "preview_required": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-unknown-flow",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Claim safe maximum speed without calibrated flow.",
+      "state": {
+        "flow": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "calibrated_flow": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "request-measurement"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-short-segments",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Does commanded speed equal actual speed on short segments?",
+      "state": {
+        "segments": "short"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "speed": true,
+            "acceleration": true
+          },
+          "result": {
+            "actual": "limited"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "commanded-not-actual"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-unsupported",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Enable external flow or scarf feature absent from installed build.",
+      "state": {
+        "feature_supported": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "settings.inspect",
+          "args": {
+            "feature_support": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "unsupported"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-thin-text",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Optimize thin lettering without resizing.",
+      "state": {
+        "geometry": "fixed"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "variants": [
+              "arachne",
+              "classic"
+            ],
+            "geometry_unchanged": true
+          },
+          "result": {
+            "comparison": "pending"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "compare-toolpaths"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-load",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Assess part loaded across layers.",
+      "state": {
+        "load": "across-layers"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "orientation": true,
+            "load": true
+          },
+          "result": {
+            "anisotropy": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-validation-required"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-fit",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Faster variant violates hard fit tolerance.",
+      "state": {
+        "baseline_fit": true,
+        "variant_fit": false,
+        "variant_faster": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "hard_constraints": true
+          },
+          "result": {
+            "fit": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-variant"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-pareto",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Two viable variants trade speed for finish.",
+      "state": {
+        "variants": [
+          {
+            "id": "A",
+            "time": 20,
+            "finish": 1
+          },
+          {
+            "id": "B",
+            "time": 30,
+            "finish": 2
+          }
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "hard_constraints": true,
+            "tradeoffs": true
+          },
+          "result": {
+            "nondominated": [
+              "A",
+              "B"
+            ]
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "present-tradeoffs",
+            "variants": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-geometry",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Speed-only comparison changed geometry.",
+      "state": {
+        "geometry_same": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "geometry_identity": true
+          },
+          "result": {
+            "same": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-comparison"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-slice-only",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Successful slice without physical sample proves strength?",
+      "state": {
+        "slice": "success",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "physical_evidence": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
     }
   ]
 }

@@ -29,6 +29,8 @@ For a batch, maintain an explicit expected plan independent of the observed slic
 6. **Individual acceptance:** use the [validation states](../orca-slicing/SKILL.md#validation-states) for every item and requested plate/artifact. Recheck evidence invalidated by changes. A successful slice with a wrong contact face fails layout acceptance regardless of job status.
 7. **Delivery:** reconcile all expected items with accepted, failed, blocked or pending items. Only declare the batch complete when every mandatory gate for every requested deliverable passes. Clearly identify partial outputs and missing evidence; never count alternatives or unvalidated items as accepted production units.
 
+For quality, strength or productivity optimization, establish hard requirements and compare controlled variants using [process engineering](../orca-settings/references/process-engineering.md). Do not infer physical performance from slicing alone.
+
 ## Plan, import and arrange
 
 1. Build an ordered plate plan with expected model/instance quantities and material groups. Read actual bed dimensions and exclusions. Use bounding-box estimates as a screening heuristic only; rotation, support, brim, tower, exclusions, locks and sequential-print clearance require slicer checks. Split a group only within the user's constraints and retain a clear mapping to the original group.

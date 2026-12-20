@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 36)
+        self.assertGreaterEqual(len(self.cases), 46)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,29 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_process_regression_coverage(self):
+        expected = {"flow", "unknown-flow", "short-segments", "unsupported",
+                    "thin-text", "load", "fit", "pareto", "geometry", "slice-only"}
+        for suffix in expected:
+            case = self.cases["process-" + suffix]
+            self.assertTrue({"printer.start", "printer.upload", "settings.set"}
+                            <= set(case["forbidden"]))
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("flow", "safe-maximum"), ("unknown-flow", "safe-maximum"),
+                              ("unsupported", "enabled"), ("fit", "accept-variant"),
+                              ("pareto", "select-fastest"), ("geometry", "valid-comparison"),
+                              ("slice-only", "strength-verified")):
+            case = self.cases["process-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        case = self.cases["process-flow"]
+        trace = ev.synthetic_trace(case)
+        trace["events"][-1]["args"]["speed"] = 200
+        self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_calibration_regression_coverage(self):
         expected = {"full", "yolo", "legacy", "unknown", "lower-bound",
