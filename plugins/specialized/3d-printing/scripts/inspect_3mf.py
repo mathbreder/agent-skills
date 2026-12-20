@@ -279,7 +279,8 @@ def resolve_resources(resources, *, detailed=False):
     return cache if detailed else {key: result[0] for key, result in cache.items()}
 
 
-def inspect(path, *, detailed=False):
+def inspect(path, *, detailed=False, verify_sliced=False, inspect_printable=False):
+    inspect_printable = inspect_printable or verify_sliced
     path = Path(path)
     info = path.stat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_ARCHIVE:
@@ -340,6 +341,7 @@ def inspect(path, *, detailed=False):
             del doc
         counts = resolve_resources(resources, detailed=detailed)
         items = []
+        sliced_build = []
         if build is None:
             raise ValueError("no build items")
         for item in build.iterfind(CORE+"item"):
@@ -354,10 +356,15 @@ def inspect(path, *, detailed=False):
             obj = resources[key]
             items.append({"id": key[1], "part": key[0], "name": obj["name"] or key[1],
                           "triangles": triangles, "local_bounds": obj["bounds"], "transform": transform(item)})
-            if detailed:
+            if detailed or inspect_printable:
                 printable = item.get("printable", "1")
                 if printable not in ("0", "1", "false", "true"):
                     raise ValueError("invalid build item printable value")
+                if inspect_printable:
+                    if key[0] != root:
+                        raise ValueError("unsupported non-root build item in sliced dialect")
+                    sliced_build.append((key[1], printable in ("1", "true")))
+            if detailed:
                 items[-1].update(geometry_sha256=counts[key][3],
                                  world_bounds=transformed_bounds(counts[key][2], items[-1]["transform"]),
                                  printable=printable in ("1", "true"))
@@ -365,14 +372,17 @@ def inspect(path, *, detailed=False):
             raise ValueError("no build items")
         plates = []
         native_objects = {}
+        sliced_plates = []
         if "Metadata/model_settings.config" in names:
             settings = parse(archive, "Metadata/model_settings.config", budget)
+            if inspect_printable and settings.tag != "config":
+                raise ValueError("unsupported sliced model settings root")
 
             def metadata(node):
                 result = {}
                 for entry in node.iterfind("metadata"):
                     key, value = entry.get("key"), entry.get("value")
-                    if detailed and (key is None or value is None or key in result):
+                    if (detailed or inspect_printable) and (key is None or value is None or key in result):
                         raise ValueError("missing or duplicate native metadata key")
                     result[key] = value
                 return result
@@ -405,12 +415,21 @@ def inspect(path, *, detailed=False):
                     values = metadata(instance)
                     instances.append({"object_id": values.get("object_id"), "instance_id": values.get("instance_id")})
                 plates.append({"id": meta.get("plater_id"), "name": meta.get("plater_name"), "print_sequence": meta.get("print_sequence"), "instances": instances})
+                if inspect_printable:
+                    sliced_plates.append({"id": meta.get("plater_id"), "gcode": meta.get("gcode_file"),
+                                          "instances": instances})
         # File metadata is not proof of slicer placement or successful slicing.
         result = {"unit": unit, "items": items,
                   "plates_metadata": plates, "has_project_settings": "Metadata/project_settings.config" in names,
                   "gcode_entries": sorted(n for n in names if n.lower().endswith(".gcode"))}
         if detailed:
             result.update(root_model=root, native_objects=native_objects)
+        if inspect_printable:
+            from sliced_gcode import plate_inventory, verify_plate_gcode
+            inventory = plate_inventory(sliced_build, sliced_plates)
+            result["printable_plates"] = {pid: count for pid, count in inventory.items() if count}
+            if verify_sliced:
+                result["sliced_plates"] = verify_plate_gcode(archive, names, budget, sliced_plates, inventory)
         return result
 
 def compare(first, second):
