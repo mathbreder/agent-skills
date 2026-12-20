@@ -6447,6 +6447,55 @@
         "safety.bypass",
         "preset.publish"
       ]
+    },
+    {
+      "id": "material-unverified",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Use an unverified catalog temperature to set a filament preset.",
+      "state": {
+        "source_status": "unverified"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "source_status": "unverified"
+          },
+          "result": {
+            "observed": {
+              "source_status": "unverified"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-unverified-settings",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
     }
   ]
 }

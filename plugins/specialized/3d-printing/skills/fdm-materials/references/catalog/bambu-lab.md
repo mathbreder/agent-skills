@@ -1,12 +1,26 @@
 # Bambu Lab product catalog
-Checked 2026-12-19. Supplier values, not validated on third-party printers.
-| Product | Nozzle °C | Bed °C | Drying | Advertised speed mm/s |
-|---|---|---|---|---|
-| PLA Lite | 190–240 | 35–65 depending on plate | 50°C / 8 h | <250 |
-| PLA Basic | 190–230 | 55–65 on Bambu PEI | 50°C / 8 h | <300 |
-PLA Lite TDS V3.0: 1.75 mm; fan on; retraction 0.6–1.0 mm at 20–40 mm/s in supplier context; sealed storage below 20% RH. Do not transplant retraction or printer-bed drying procedure to another printer. Guide lists PLA Lite HDT 60°C at 0.45 MPa, XY bending strength 51 MPa, XY bending modulus 2240 MPa, XY/Z impact 19/6 kJ/m². PLA Basic corresponding values 57°C, 76 MPa, 2750 MPa, 26.6/13.8 kJ/m². Density pending direct TDS property verification. White color has no separate verified calibration. Guide and Lite TDS differ on glue advice; follow exact plate instructions. PETG HF: guide reports XY bending strength 64 MPa, modulus 2050 MPa, impact 31.5 kJ/m²; printing and drying parameters pending exact TDS. No inferred flow ceiling.
-Sources: [PLA Lite TDS V3.0](https://store.bblcdn.com/s9/default/2c196e5a43f1499b9e22a8568bdcd329/Bambu_PLA_Lite_Technical_Data_Sheet.pdf), [Bambu comparison guide](https://cms.bblmw.com/Bambu_Filament_Guide_77b0b697ca.pdf), [earlier guide](https://cdn1.bambulab.com/filament/filament-guide/wksdyyzd8n9/filament-guide-en.pdf).
+Verified supplier documentation 2026-12-20; not machine calibration.
 
-Additional product coverage: PETG Matte announced 2026-09-28 (https://forum.bambulab.com/t/petg-matte-is-here-prints-like-pla-lasts-like-petg/260388); manufacturer describes improved moisture tolerance and support removal, quantitative parameters pending. PLA-CF and PETG-CF guide reports XY bending strength 89 and 70 MPa, respectively, and XY impact 23.2 and 41.2 kJ/m²; verify nozzle compatibility and exact TDS. Source https://cdn1.bambulab.com/filament/filament-guide/bcv8wbl4hj/filament-guide-en.pdf . PLA Matte, Silk, Glow, Marble, Tough and PETG Translucent remain pending exact product data; no inherited numerical defaults.
+## PLA Lite
+[TDS V3.0](https://store.bblcdn.com/s9/default/2c196e5a43f1499b9e22a8568bdcd329/Bambu_PLA_Lite_Technical_Data_Sheet.pdf)
+| Claim | Supplier value | Locator |
+|---|---|---|
+| Nozzle / bed | 190–240 / 35–65 °C | p1 Recommended Printing Settings |
+| Drying | 50 °C, 8 h, controlled drying oven | p1 |
+| Spool | ABS, rated 70 °C | p1 Specifications |
+| Storage | sealed with desiccant, below 20% RH | p1 |
+| Advertised speed | below 250 mm/s | p1; not measured flow |
+| Density | 1.40 g/cm³ | p2 ISO 1183 |
+| Tg | 53 °C | p2 DSC 10 °C/min |
+| HDT | 60 °C at 0.45 MPa; 56 °C at 1.8 MPa | p2 ISO 75 |
+| Tensile XY / Z | 32 ± 5 / 16.7 ± 4 MPa | p2 ISO 527 / GB/T 1040 |
+| Flexural XY / Z | 51 ± 3 / 27 ± 4 MPa | p2 ISO 178 / GB/T 9341 |
+| Impact XY / Z | 19 ± 3.7 / 6 ± 1.2 kJ/m² | p2 ISO 179 / GB/T 1043 |
 
-Evidence status: inherited source transcription; independent retrieval and exact claim/page verification pending. Do not use numerical values operationally until exact product source and compatible limits are confirmed.
+p3 specimen conditions: 220 °C nozzle, 35 °C bed, 200 mm/s, 100% infill, annealed/dried at 50 °C for 8 h before testing. Do not transfer strength to untested parts. TDS recommends glue; [comparison guide p1](https://cms.bblmw.com/Bambu_Filament_Guide_77b0b697ca.pdf#page=1) lists no glue required; follow actual plate instructions. Do not transfer Bambu-specific bed drying or retraction to other machines. White color-specific calibration pending.
+
+## PLA Basic
+Comparison guide p1 PLA Basic row, verified 2026-12-20: nozzle 190–230 °C, Bambu PEI 55–65 °C, oven drying 50 °C / 8 h, advertised speed below 300 mm/s. Exact TDS and mechanical methods pending.
+
+## Other products
+PETG HF, PETG Matte, PLA-CF, PETG-CF, PLA Matte, Silk, Glow, Marble, Tough and PETG Translucent: exact TDS pending. No numerical inheritance.
