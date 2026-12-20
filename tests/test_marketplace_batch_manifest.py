@@ -52,12 +52,30 @@ class BatchManifestTests(unittest.TestCase):
         a = self.doc["items"]["a"]
         a["outputs"] = {"file": "old"}
         a["checks"]["geometry"] = {"state": "pass", "evidence": "old"}
-        b = copy.deepcopy(self.doc["items"]["b"])
-        self.doc["items"]["a"] = m.replan(a, dict(self.plan, profiles={"new": "profile"}))
+        a["observed"] = {"statistics": {"seconds": 120}}
+        b = self.doc["items"]["b"]
+        artifact = self.path.parent / "b.3mf"
+        artifact.write_bytes(b"synthetic artifact")
+        b["observed"] = {"statistics": {"seconds": 90}, "objects": ["b"]}
+        b["outputs"] = {"project": {"path": str(artifact), "sha256": m.file_hash(artifact)}}
+        for stage in m.STAGES:
+            b["checks"][stage] = {"state": "pass", "evidence": {"stage": stage}}
+        b["checks"]["physical"] = {"state": "not_applicable", "evidence": "offline project only"}
+        b["job"] = {"state": "terminal", "id": "synthetic-job"}
         m.save(self.path, self.doc)
+        checkpoint = m.load(self.path)
+        validated_b = copy.deepcopy(checkpoint["items"]["b"])
+        self.assertEqual(m.resume_action(validated_b), "verify_checkpoint")
+        checkpoint["items"]["a"] = m.replan(
+            checkpoint["items"]["a"], dict(self.plan, profiles={"new": "profile"}))
+        m.save(self.path, checkpoint)
         restored = m.load(self.path)
-        self.assertEqual(restored["items"]["b"], b)
+        self.assertEqual(restored["items"]["b"], validated_b)
+        self.assertEqual(m.resume_action(restored["items"]["b"]), "verify_checkpoint")
+        self.assertEqual(restored["items"]["b"]["outputs"]["project"]["sha256"], m.file_hash(artifact))
         self.assertEqual(restored["items"]["a"]["outputs"], {})
+        self.assertEqual(restored["items"]["a"]["observed"], {})
+        self.assertEqual(m.resume_action(restored["items"]["a"]), "resume_pending")
         self.assertTrue(all(c["state"] == "pending" for c in restored["items"]["a"]["checks"].values()))
 
     def test_active_job_blocks_replan(self):
@@ -73,6 +91,27 @@ class BatchManifestTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 m.load(self.path)
             self.assertEqual(self.path.read_text(encoding="utf-8"), raw)
+
+    def test_invalid_object_keys_preserve_checkpoint(self):
+        m.save(self.path, self.doc)
+        previous = self.path.read_bytes()
+        baseline = m.load(self.path)
+        # JSON coerces integer keys to strings; a collision used to create
+        # duplicate keys that load() rejects after the valid file was replaced.
+        for field, bad_value in (
+            ("observed", {1: "a", "1": "b"}),
+            ("outputs", {"project": [{False: "not a string"}]}),
+            ("errors", [{"nested": ({3: "value"},)}]),
+            ("observed", {1: "no collision, still invalid"}),
+        ):
+            doc = copy.deepcopy(baseline)
+            doc["items"]["a"][field] = bad_value
+            with self.subTest(field=field, bad_value=bad_value):
+                with self.assertRaisesRegex(ValueError, "JSON object keys must be strings"):
+                    m.save(self.path, doc)
+                self.assertEqual(self.path.read_bytes(), previous)
+                self.assertEqual(m.load(self.path), baseline)
+                self.assertEqual(list(self.path.parent.glob(".batch-*")), [])
 
     def test_invalid_checks(self):
         for bad in (None, [], 42, "checks"):

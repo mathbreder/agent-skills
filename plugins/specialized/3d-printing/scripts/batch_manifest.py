@@ -26,9 +26,28 @@ def file_hash(path):
         return digest.hexdigest()
 
 
+def _require_string_keys(value):
+    # JSON object keys must be strings; coercion can create duplicate keys.
+    # Track containers by identity so shared or cyclic input cannot loop here.
+    pending = [value]
+    seen = set()
+    while pending:
+        current = pending.pop()
+        if not isinstance(current, (dict, list, tuple)) or id(current) in seen:
+            continue
+        seen.add(id(current))
+        if isinstance(current, dict):
+            if any(not isinstance(key, str) for key in current):
+                raise ValueError("JSON object keys must be strings")
+            pending.extend(current.values())
+        else:
+            pending.extend(current)
+
+
 def validate(doc):
     if not isinstance(doc, dict) or doc.get("version") != VERSION:
         raise ValueError("unsupported manifest version")
+    _require_string_keys(doc)
     if not isinstance(doc.get("batch_id"), str) or not doc["batch_id"].strip():
         raise ValueError("missing batch ID")
     if not isinstance(doc.get("items"), dict) or not doc["items"]:
