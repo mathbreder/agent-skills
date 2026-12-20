@@ -20,4 +20,4 @@ Sources:
 - https://www.esun3d.com/wiki/pla-vs-petg
 - https://www.esun3d.com/pla-pro-product
 
-Bambu PLA Lite, eSUN ePLA variants and other named products: exact current datasheet not verified in this revision; request spool label or supplier documentation. Do not substitute PLA+ values.
+See [product catalog](catalog/README.md) for Bambu PLA Lite and eSUN variants. Exact ePLA Pine Green SKU still requires label confirmation; do not substitute PLA+ values.
