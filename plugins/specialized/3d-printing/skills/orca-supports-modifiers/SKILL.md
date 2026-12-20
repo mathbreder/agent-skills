@@ -17,6 +17,14 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 
 Do not claim support will release cleanly, that a Boolean preserves all geometry or that mesh repair is exact without evidence. If a command is unavailable, use the documented GUI path or report the limitation.
 
+## Geometry preservation
+
+Before simplification or repair, retain the original and record the reason, physical units, protected features and explicit error tolerances justified by the requested dimensions and print profile. Use the [shared mesh checks](../orca-scene/references/mesh-checks.md). A triangle target alone is not an acceptance criterion.
+
+Compare original and candidate in the same coordinate frame: bounds, connected components, edge/vertex topology, winding, self-intersections, volume when meaningful, and bidirectional surface deviation with stated sampling/error limits. Inspect text, thin walls, holes, mating features and other protected regions in labeled views and current sliced preview when slicing is required. Compare painting and effective support settings after topology changes. Do not enable supports globally merely because one object needs them; preserve the requested profile and use scoped overrides only when justified and authorized.
+
+Reject candidates outside tolerances or with lost protected features; if necessary evidence is unavailable, retain the original and mark the change pending. Do not overwrite originals or treat unchanged bounds/volume as proof of preservation.
+
 ## Source references
 
 - [Official supports reference](https://github.com/OrcaSlicer/orcaslicer-mcp-skills/blob/caa149fee8c7acae7396ba8fe1dcd52c50341ec6/skills/orcaslicer-mcp-skills/references/supports.md)

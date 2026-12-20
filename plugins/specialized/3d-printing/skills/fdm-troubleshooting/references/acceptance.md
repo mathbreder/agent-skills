@@ -1,6 +1,6 @@
 # Acceptance specifications
 
-Not executed tests.
+Matching synthetic fixtures diagnosis-* test the rubric, not observed agent or physical behavior.
 
 - First-layer failure: distinguish contamination, gap and mesh; no universal offset.
 - Stringing with wet filament: consider moisture before increasing retraction.

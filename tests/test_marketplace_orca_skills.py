@@ -40,6 +40,27 @@ class OrcaSkillContractTests(unittest.TestCase):
                 self.assertTrue((directory / "references" / reference).is_file())
                 self.assertIn("references/" + reference, body)
 
+    def test_fine_detail_validation_contract(self):
+        directory = PLUGIN / "skills" / "orca-fine-detail-printing"
+        body = (directory / "SKILL.md").read_text(encoding="utf-8")
+        scenarios = (directory / "references" / "acceptance.md").read_text(encoding="utf-8")
+        canonical = (PLUGIN / "skills/orca-slicing/SKILL.md").read_text(encoding="utf-8")
+        for state in ("geometry_validated", "layout_validated", "slice_succeeded",
+                      "preview_validated", "artifact_validated", "physical_tested"):
+            self.assertIn(f"| {state} |", canonical)
+            self.assertIn(f"| {state} |", body)
+        for reference in ("../orca-slicing/SKILL.md#validation-states",
+                          "../orca-mcp/references/recovery.md",
+                          "../orca-scene/references/mesh-checks.md",
+                          "references/ender-3-v3-ke-pla.md",
+                          "references/acceptance.md"):
+            self.assertIn(reference, body)
+            self.assertTrue((directory / reference.split("#")[0]).is_file())
+        for scenario in ("wrong face or count", "preview unavailable",
+                         "changes layer height or material", "pilot-only validation",
+                         "Save/export response lost"):
+            self.assertIn(scenario, scenarios)
+
     def test_no_automatic_mcp_registration(self):
         self.assertFalse((PLUGIN / ".mcp.json").exists())
         for client in ("codex", "claude"):
