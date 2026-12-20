@@ -1,0 +1,6 @@
+# PLA
+PLA is generally easy to print, stiff and suitable for detail and prototypes, but heat deformation, creep under sustained load and brittle failure can limit service. Do not infer strength from polymer name alone. Start from exact supplier temperature and compatible plate; calibrate temperature, maximum volumetric flow, pressure advance if supported, flow ratio and retraction. Use cooling for detail and bridges, reduce where bonding requires it; inspect first layer and small-feature layer time. Excess chamber heat may cause heat creep. Low temperature/overfeeding can cause poor bonding; excessive temperature can worsen oozing. Diagnose moisture before changing retraction.
+
+Variants: PLA+/Pro toughness modifiers, Silk appearance and potentially different bonding, Matte fillers/texture, Lite branding, high-speed formulations, recycled PLA, CF/GF and glow fillers. These labels are not standardized specifications. Verify exact formulation, abrasive filler and nozzle requirements; do not transfer base PLA settings blindly. For sanding use low heat and dust control; test primer, paint and adhesive on scrap. Annealing can distort dimensions; no universal procedure.
+
+Sources: Prusa PLA guide and eSUN PLA+ product page in manufacturer-data.md. Variant and process advice is engineering guidance requiring validation.
