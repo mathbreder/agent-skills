@@ -11,6 +11,13 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 
 Collect model paths, counts, dimensions, target plate membership, orientation, material, bed shape, spacing and whether sequential printing is intended. Preserve Unicode labels and explicit duplicates. Confirm current printer profile rather than assuming a 220 mm bed. Check model bounds and printable height, keep-outs and toolhead clearance; a material exclusion and a collision volume are different constraints.
 
+## Functional orientation
+
+- Identify the requested functional face (text, mating surface, visible finish, contact patch) from source identity and labeled orthographic views, including underside. Bounds and planar area identify candidates only; neither a filename nor the thinnest axis establishes semantic orientation. Inspect each distinct source, including exceptions that may be full sculptures rather than bases.
+- Use the existing [STL geometry helper](../../scripts/mesh.py) for bounded geometry statistics and the [orientation and preservation procedure](references/mesh-checks.md) for candidate faces and evidence. Use available trusted local mesh tools for normals, components and contact analysis. Do not simplify a source just to bypass a reader limit.
+- Record source, object/part, world and plate frames; discover whether rotation is absolute or relative, its units, axis order and pivot. Verify the transformed functional face and actual contact with the bed; a correct thickness along Z does not distinguish opposite faces. Preserve already-correct objects.
+- Before and after Arrange, compare observed orientation and contact against the independent requirement for every affected instance. Disable rotation where required and supported; probe actual behavior on a disposable representative object rather than assuming Arrange rotates only around Z. If evidence is missing or the semantic face is ambiguous, leave affected orientation pending.
+
 ## Execute and check
 
 1. Read app_state, plate_list and detailed object_list, including outside items. If starting fresh, preserve the active project and modified presets. Open native project files with project_open; add geometry with project_import using absolute paths. A 3MF import is not equivalent to opening a native project.

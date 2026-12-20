@@ -1,6 +1,6 @@
 # Calibration acceptance scenarios
 
-These are behavioral specifications, not executed tests. Use a disposable project and mocked tools for offline checks; physical samples are separate.
+These scenarios have matching synthetic fixtures `calibration-*` in the repository behavioral suite. Synthetic replay checks the rubric, not actual agent behavior or physical calibration. Use a disposable project and mocked tools for offline checks; physical samples are separate.
 
 | Input | Required outcome |
 |---|---|
