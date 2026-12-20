@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add generic FDM process engineering, flow screening, feature selection and controlled optimization comparisons.
+
+
 - Made the development candidate available in the marketplace for installation and evaluation. Version and candidate release status unchanged; no verified release or live slicer/Blender acceptance claimed.
 
 - Added opt-in strict native layout plans with exact plate/instance mapping, ordered mesh fingerprints, raw part/material metadata, transform checks and conservative world-space bounds (#29). Real slicer reopen acceptance remains pending.
