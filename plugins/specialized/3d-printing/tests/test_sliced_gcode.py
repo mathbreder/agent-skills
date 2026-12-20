@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import inspect_3mf as inspector
 import sliced_gcode as sliced
 import slicer_export
-from test_native_layout import mesh, plate, MODEL, IDENTITY
+from test_native_layout import mesh, plate, objmeta, MODEL, IDENTITY
 
 GCODE = b"; HEADER_BLOCK_START\n; synthetic\n; HEADER_BLOCK_END\n; EXECUTABLE_BLOCK_START\nG1 X1\n; EXECUTABLE_BLOCK_END\n"
 FIRST = "Metadata/plate_1.gcode"
@@ -32,7 +32,7 @@ class SlicedGcodeTests(unittest.TestCase):
     def make(self, path, *, refs=(FIRST, SECOND), payloads=None, targets=None,
              indices=(1, 2), extra_plate=False, printable="1", members=((1, 0), (1, 1)),
              second_id=2, duplicate_key=False, external=False, duplicate_rel_id=False,
-             include_rels=True, include_info=True, sidecar=None):
+             include_rels=True, include_info=True, sidecar=None, native_metadata=False):
         obj = mesh(1)
         items = (f'<item objectid="1" transform="{IDENTITY} 1 1 0"/>'
                  f'<item objectid="1" transform="{IDENTITY} 32 1 0" printable="{printable}"/>')
@@ -41,13 +41,14 @@ class SlicedGcodeTests(unittest.TestCase):
                     f'Type="{inspector.MODEL_REL}" Target="/{MODEL}"/></Relationships>')
         rows = []
         for pid, ref, member in zip((1, second_id), refs, members):
-            value = plate(pid, str(pid), (member,))
+            group = (member,) if member and isinstance(member[0], int) else member
+            value = plate(pid, str(pid), group)
             if ref is not None:
                 value = value.replace("</plate>", f'<metadata key="gcode_file" value="{ref}"/></plate>')
             rows.append(value)
         if extra_plate:
             rows.append(plate(3, "empty", ()))
-        config = "<config>" + "".join(rows) + "</config>"
+        config = "<config>" + (objmeta(1, "A", 1, 1) if native_metadata else "") + "".join(rows) + "</config>"
         if duplicate_key:
             config = config.replace(f'<metadata key="gcode_file" value="{FIRST}"/>',
                                     f'<metadata key="gcode_file" value="{FIRST}"/><metadata key="gcode_file" value="{SECOND}"/>')
@@ -162,6 +163,122 @@ class SlicedGcodeTests(unittest.TestCase):
         report = inspector.inspect(self.candidate)
         self.assertNotIn("sliced_plates", report)
         self.assertEqual(report["gcode_entries"], [FIRST])
+
+    def fake_export(self, command, timeout, **kwargs):
+        if "--help" in command:
+            return subprocess.CompletedProcess(command, 0, "--slice --arrange --export-3mf", "")
+        Path(command[command.index("--export-3mf") + 1]).write_bytes(self.candidate.read_bytes())
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    def test_export_rejects_silently_nonprintable_plate(self):
+        # Source is an unsliced native project with two printable instances.
+        self.make(self.source, refs=(None, None), payloads={}, include_rels=False, include_info=False)
+        self.make(self.candidate, printable="0", refs=(FIRST, None),
+                  indices=(1,), payloads={FIRST: GCODE})
+        output = self.root / "result.gcode.3mf"
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            with self.assertRaisesRegex(ValueError, "printable plate inventory differs"):
+                slicer_export.export("fake", [self.source], output, slice_all=True,
+                                     expected_plates=2, expected_objects=2)
+        self.assertFalse(output.exists())
+
+    def test_intentional_nonprintable_plate_preserved(self):
+        self.make(self.source, printable="0", refs=(None, None), payloads={},
+                  include_rels=False, include_info=False, extra_plate=True)
+        self.make(self.candidate, printable="0", refs=(FIRST, None), indices=(1,),
+                  payloads={FIRST: GCODE}, extra_plate=True)
+        output = self.root / "result.gcode.3mf"
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            result = slicer_export.export("fake", [self.source], output, slice_all=True,
+                                         expected_plates=3, expected_objects=2)
+        self.assertEqual(result["inspection"]["printable_plates"], {"1": 1})
+        self.assertEqual(result["inspection"]["sliced_plates"]["empty_or_nonprintable_plates"], ["2", "3"])
+
+    def test_arranged_export_needs_independent_expectation(self):
+        self.make(self.candidate)
+        output = self.root / "result.gcode.3mf"
+        with patch.object(slicer_export, "run", side_effect=self.fake_export) as run:
+            with self.assertRaisesRegex(ValueError, "independent printable plate expectation"):
+                slicer_export.export("fake", [self.source], output, slice_all=True, arrange=True,
+                                     expected_plates=2, expected_objects=2)
+            run.assert_not_called()
+        self.assertFalse(output.exists())
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            result = slicer_export.export("fake", [self.source], output, slice_all=True, arrange=True,
+                                         expected_plates=2, expected_objects=2,
+                                         expected_printable_plates={"1": 1, "2": 1})
+        self.assertEqual(result["inspection"]["printable_plates"], {"1": 1, "2": 1})
+
+    def test_explicit_expectation_rejects_missing_or_downgraded_plate(self):
+        self.make(self.candidate, printable="0", refs=(FIRST, None),
+                  indices=(1,), payloads={FIRST: GCODE})
+        output = self.root / "result.gcode.3mf"
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            with self.assertRaisesRegex(ValueError, "printable plate inventory differs"):
+                slicer_export.export("fake", [self.source], output, slice_all=True, arrange=True,
+                                     expected_plates=2, expected_objects=2,
+                                     expected_printable_plates={"1": 1, "2": 1})
+        self.assertFalse(output.exists())
+
+    def test_partial_downgrade_within_still_printable_plate(self):
+        members = (((1, 0), (1, 1)), ())
+        self.make(self.source, refs=(None, None), payloads={}, members=members,
+                  include_rels=False, include_info=False)
+        self.make(self.candidate, printable="0", refs=(FIRST, None), indices=(1,),
+                  payloads={FIRST: GCODE}, members=members)
+        # The same plate IDs and G-code set do not establish its expected
+        # printable count: one of the two instances was silently disabled.
+        output = self.root / "result.gcode.3mf"
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            with self.assertRaisesRegex(ValueError, "printable plate inventory differs"):
+                slicer_export.export("fake", [self.source], output, slice_all=True,
+                                     expected_plates=2, expected_objects=2)
+        self.assertFalse(output.exists())
+
+    def test_approved_layout_preserves_exact_printable_members(self):
+        import native_layout
+        self.make(self.source, refs=(None, None), payloads={}, include_rels=False,
+                  include_info=False, native_metadata=True)
+        observed = native_layout.describe(inspector.inspect(self.source, detailed=True))
+        plan = {"schema": 1, "dialect": native_layout.DIALECT, "tolerance_mm": 0.001,
+                "plates": observed["plates"]}
+        for row in plan["plates"]:
+            row["world_box"] = [[0, 0, 0], [50, 10, 10]]
+            for instance in row["instances"]:
+                del instance["world_bounds"]
+        output = self.root / "result.gcode.3mf"
+        self.make(self.candidate, printable="0", refs=(FIRST, None), indices=(1,),
+                  payloads={FIRST: GCODE}, native_metadata=True)
+        with patch.object(slicer_export, "run", side_effect=self.fake_export):
+            with self.assertRaisesRegex(ValueError, "printable differs"):
+                slicer_export.export("fake", [self.source], output, slice_all=True, arrange=True,
+                                     expected_plates=2, expected_objects=2, expected_layout=plan)
+            self.assertFalse(output.exists())
+            self.make(self.candidate, native_metadata=True)
+            result = slicer_export.export("fake", [self.source], output, slice_all=True, arrange=True,
+                                          expected_plates=2, expected_objects=2, expected_layout=plan)
+        self.assertEqual(result["layout_verification"]["instances"], 2)
+        self.assertTrue(output.exists())
+
+    def test_printable_expectation_validation(self):
+        self.assertEqual(slicer_export.parse_printable_plates(["1:2", "3:1"]), {"1": 2, "3": 1})
+        for values in (["1:1", "1:2"], ["01:1"], ["1:0"], ["1:-1"], ["1"], ["1025:1"]):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                slicer_export.parse_printable_plates(values)
+        for expected in ({}, {"1": True}, {"1": 3}, {"1": 1, "2": 1, "3": 1}):
+            with self.subTest(expected=expected), self.assertRaises(ValueError):
+                slicer_export.validate_printable_expectation(expected, 2, 2)
+
+    def test_cli_export_passes_explicit_expectation(self):
+        with patch.object(slicer_export, "detect", return_value="fake"), patch.object(
+                slicer_export, "export", return_value={}) as export:
+            self.assertEqual(slicer_export.main([str(self.source), "--slicer", "orca",
+                                                "--output", str(self.root / "out.3mf"),
+                                                "--slice-all", "--expected-plates", "2",
+                                                "--expected-objects", "2",
+                                                "--expected-printable-plate", "1:1",
+                                                "--expected-printable-plate", "2:1"]), 0)
+        self.assertEqual(export.call_args.kwargs["expected_printable_plates"], {"1": 1, "2": 1})
 
     def test_cli_export_rejects_incomplete_before_publish(self):
         output = self.root / "result.gcode.3mf"

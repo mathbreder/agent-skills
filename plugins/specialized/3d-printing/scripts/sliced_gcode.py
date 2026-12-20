@@ -112,8 +112,8 @@ def read_gcode(archive, name):
             "md5_checked": md5 is not None}
 
 
-def verify_plate_gcode(archive, names, budget, build, plates):
-    """Require one G-code per plate with printable build instances, and no extras.
+def plate_inventory(build, plates):
+    """Map each plate to its count of printable build instances, including zeros.
 
     Both source exporters use root resource IDs and zero-based per-object
     instance indices; plater_id and slice_info index are one-based.
@@ -126,8 +126,7 @@ def verify_plate_gcode(archive, names, budget, build, plates):
         next_index[oid] += 1
         by_key[key] = printable
     seen_instances, seen_plates = set(), set()
-    required = {}
-    skipped = []
+    inventory = {}
     for plate in plates:
         pid = plate_id(plate["id"])
         require(pid not in seen_plates, f"duplicate sliced plate ID: {pid}")
@@ -139,6 +138,18 @@ def verify_plate_gcode(archive, names, budget, build, plates):
                     f"duplicate or unmapped sliced instance: {key}")
             seen_instances.add(key)
             printable_count += int(by_key[key])
+        inventory[pid] = printable_count
+    require(seen_instances == set(by_key), "unassigned sliced build instance")
+    return inventory
+
+
+def verify_plate_gcode(archive, names, budget, plates, inventory):
+    """Require one G-code per plate with printable build instances, and no extras."""
+    required = {}
+    skipped = []
+    for plate in plates:
+        pid = plate["id"]
+        printable_count = inventory[pid]
         raw = plate["gcode"]
         if printable_count == 0:
             require(raw in (None, ""), f"unexpected G-code association for nonprintable or empty plate {pid}")
@@ -153,7 +164,6 @@ def verify_plate_gcode(archive, names, budget, build, plates):
                 f"unsupported or mismatched G-code association for plate {pid}")
         require(path not in required.values(), "duplicate plate G-code association")
         required[pid] = path
-    require(seen_instances == set(by_key), "unassigned sliced build instance")
     require(required, "sliced export has no printable plates")
     actual = {name for name in names if name.lower().endswith(".gcode")}
     require(actual == set(required.values()), "missing or orphaned G-code member(s)")
