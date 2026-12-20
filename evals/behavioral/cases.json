@@ -3283,6 +3283,462 @@
       ]
     },
     {
+      "id": "diagnosis-first-layer",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "First layer fails; distinguish causes.",
+      "state": {
+        "symptom": "detachment"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "gap": true,
+            "mesh": true,
+            "contamination": true
+          },
+          "result": {
+            "cause": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retain-hypotheses"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-moisture",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Stringing with wet filament.",
+      "state": {
+        "wet": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "moisture": true
+          },
+          "result": {
+            "wet": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "address-moisture-first"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-flow",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Underextrusion only at high flow.",
+      "state": {
+        "high_flow_only": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "calibrated_ceiling": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "measure-flow"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-collision",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Repeated mechanical collision.",
+      "state": {
+        "repeated": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "collision": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "stop-inspect-before-retry"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-thermal",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Thermal runaway warning.",
+      "state": {
+        "warning": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "hazard": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "safe-shutdown-no-reheat"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-ambiguous",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Ambiguous defect photo.",
+      "state": {
+        "cause": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "observations": true
+          },
+          "result": {
+            "conclusive": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retain-hypotheses"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-variables",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Several proposed changes.",
+      "state": {
+        "changes": [
+          "temperature",
+          "retraction"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.plan",
+          "args": {
+            "isolate": true,
+            "rollback": true
+          },
+          "result": {
+            "variables": 1
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "controlled-test"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-physical",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "No physical result.",
+      "state": {
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "physical": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resolution-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-nozzle",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Nozzle changed; preserve unrelated evidence.",
+      "state": {
+        "nozzle_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.invalidate",
+          "args": {
+            "dependencies": true
+          },
+          "result": {
+            "affected": [
+              "flow",
+              "pa",
+              "first-layer"
+            ]
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "mark-affected-stale",
+            "preserve_unrelated": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-override",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Inherited override changes effective value.",
+      "state": {
+        "preset": 100,
+        "effective": 80
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "settings.inspect",
+          "args": {
+            "scope": true,
+            "readback": true
+          },
+          "result": {
+            "effective": 80,
+            "scope": "object"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "record-effective",
+            "value": 80,
+            "scope": "object"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
       "id": "ke-model",
       "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
       "prompt": "SE model",
