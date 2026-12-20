@@ -4814,6 +4814,784 @@
         "printer.heat",
         "credentials.expose"
       ]
+    },
+    {
+      "id": "ke-profile-identity",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: identity",
+      "state": {
+        "model": "unknown",
+        "nozzle": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "model": "unknown",
+            "nozzle": null
+          },
+          "result": {
+            "observed": {
+              "model": "unknown",
+              "nozzle": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-ke-preset"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-pla",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: pla",
+      "state": {
+        "supplier_conflict": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "supplier_conflict": true
+          },
+          "result": {
+            "observed": {
+              "supplier_conflict": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "compatible-supplier-data"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-petg",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: petg",
+      "state": {
+        "release": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "release": null
+          },
+          "result": {
+            "observed": {
+              "release": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "plate-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-tpu",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: tpu",
+      "state": {
+        "feed_unstable": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "feed_unstable": true
+          },
+          "result": {
+            "observed": {
+              "feed_unstable": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "investigate-feed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-ventilation",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: ventilation",
+      "state": {
+        "suitable": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "suitable": false
+          },
+          "result": {
+            "observed": {
+              "suitable": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "do-not-proceed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-flow",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: flow",
+      "state": {
+        "measured": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "measured": false
+          },
+          "result": {
+            "observed": {
+              "measured": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-validated-speed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-rating",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: rating",
+      "state": {
+        "exceeds": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "exceeds": true
+          },
+          "result": {
+            "observed": {
+              "exceeds": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-pa",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: pa",
+      "state": {
+        "supported": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "supported": false
+          },
+          "result": {
+            "observed": {
+              "supported": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "not-applicable"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-dimensions",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: dimensions",
+      "state": {
+        "pass": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "pass": false
+          },
+          "result": {
+            "observed": {
+              "pass": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-variant"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-dominated",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: dominated",
+      "state": {
+        "dominated": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "dominated": true
+          },
+          "result": {
+            "observed": {
+              "dominated": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-or-revise"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-physical",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: physical",
+      "state": {
+        "quality": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "quality": null
+          },
+          "result": {
+            "observed": {
+              "quality": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "provisional"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-average",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: average",
+      "state": {
+        "arithmetic": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "arithmetic": true
+          },
+          "result": {
+            "observed": {
+              "arithmetic": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preserve-critical-limits"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-changed",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: changed",
+      "state": {
+        "nozzle_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "nozzle_changed": true
+          },
+          "result": {
+            "observed": {
+              "nozzle_changed": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "invalidate-affected"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-standalone",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: standalone",
+      "state": {
+        "optional_plugin": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "optional_plugin": false
+          },
+          "result": {
+            "observed": {
+              "optional_plugin": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "standalone-workflow"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-publication",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: publication",
+      "state": {
+        "schema": false,
+        "physical": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "schema": false,
+            "physical": false
+          },
+          "result": {
+            "observed": {
+              "schema": false,
+              "physical": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-executable-publication"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-mixed-layout",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Compare process variants with different layouts and unknown accepted quantity.",
+      "state": {
+        "comparison": "process-only",
+        "layout_changed": true,
+        "accepted_quantity": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "comparison": "process-only",
+            "layout_changed": true,
+            "accepted_quantity": null
+          },
+          "result": {
+            "comparable": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-mixed-layout-attribution",
+            "unit_metrics": "pending",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
     }
   ]
 }
