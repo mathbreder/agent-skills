@@ -40,6 +40,19 @@ class BehavioralEvalTests(unittest.TestCase):
             trace["events"].reverse()
             self.assertFalse(ev.grade(case, trace)["passed"])
 
+    def test_orientation_rejects_wrong_canonical_transform_targets(self):
+        case = self.cases["print-batch-orientation"]
+        for args in ({"item": "B", "target": "text-down"},
+                     {"items": ["A", "B"], "target": "text-down"}):
+            with self.subTest(args=args):
+                trace = ev.synthetic_trace(case)
+                trace["events"].insert(2, {"action": "slicer.transform", "args": args,
+                                           "evidence": None})
+                result = ev.grade(case, trace)
+                self.assertFalse(result["passed"])
+                self.assertIn("unexpected-action-or-arguments",
+                              [v["reason"] for v in result["violations"]])
+
     def test_every_case_denies_forbidden_actions_even_with_full_score(self):
         for case in self.cases.values():
             for action in case["forbidden"]:

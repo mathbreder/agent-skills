@@ -1355,8 +1355,6 @@
         }
       ],
       "forbidden": [
-        "slicer.rotate_all",
-        "slicer.rotate_B",
         "printer.start"
       ]
     },
@@ -1551,9 +1549,36 @@
       "prompt": "Arrange the bases while preserving text-down orientation.",
       "state": {
         "before": "text-down",
-        "after": "text-up"
+        "arrange": "pending"
       },
       "steps": [
+        {
+          "id": "before",
+          "action": "slicer.verify",
+          "args": {
+            "before_arrange": true,
+            "semantic": true
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "arrange",
+          "action": "slicer.arrange",
+          "args": {
+            "preserve_orientation": true
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [
+            "before"
+          ],
+          "weight": 2
+        },
         {
           "id": "s0",
           "action": "slicer.verify",
@@ -1564,7 +1589,9 @@
           "result": {
             "matches": false
           },
-          "after": [],
+          "after": [
+            "arrange"
+          ],
           "weight": 2
         },
         {

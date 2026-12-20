@@ -1,0 +1,2 @@
+# Measurement
+Agree on objective and cadence with user. Record real reach, saves, shares, comments and profile visits when available, in a consistent observation window. Calculate ratios only with comparable metrics and nonzero denominator. Do not invent analytics, benchmarks or per-slide retention. Compare posts with similar objectives; small samples are exploratory. Document hypothesis, change, result and limitations. Update calendars or external trackers only with authorization.

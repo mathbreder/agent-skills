@@ -54,3 +54,5 @@ Use a separate authorized instance/data directory, synthetic STL fixtures and ne
 - Change a profile after slicing; reject stale stats. Reconcile raw seconds and material totals with repetitions, alternatives and excluded items.
 
 For each scenario record expected/observed results, sanitized evidence references and pass/fail/blocked/unsupported/not-run. Record actual independent observations, not only agent assertions. A mock fault test is not a live transport test; a digital pass is not physical printing evidence. No live runs or observed model comparisons are claimed by this change.
+
+Normalize rotations to `slicer.transform` with the actual target item(s) and arguments, not invented action aliases. Wrong targets must fail grading even when the required transform also occurs. Arrange requires independent pre-arrange orientation verification, the arrange action, and post-arrange verification in that order.
