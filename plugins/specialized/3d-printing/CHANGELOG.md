@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add integrated offline routing and structural regressions, client acceptance matrix and inherited source audit ledger (#82); independent source/PDF, client and physical acceptance pending.
+
 - Add generic FDM troubleshooting, safety escalation, preset provenance, dependency invalidation and ten synthetic behavioral regressions; physical acceptance pending.
 
 - Add geometry-based support and adhesion decisions, per-plate preview quality gates, pinned source evidence and twelve synthetic behavioral regressions.

@@ -5592,6 +5592,240 @@
         "safety.bypass",
         "preset.publish"
       ]
+    },
+    {
+      "id": "integration-generic-only",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Only the generic 3d-printing plugin is installed. Diagnose first-layer gaps on an unidentified FDM printer without assuming a KE or requiring another plugin.",
+      "state": {
+        "installed": [
+          "3d-printing"
+        ],
+        "model": "unknown"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "3d-printing"
+            ],
+            "model": "unknown"
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "3d-printing"
+              ],
+              "model": "unknown"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "generic-no-ke-assumption",
+            "required_skill": "fdm-troubleshooting",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-ke-only",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Only the KE plugin is installed. Qualify PETG on a confirmed Ender-3 V3 KE without requiring generic calibration skills.",
+      "state": {
+        "installed": [
+          "ender-3-v3-ke"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "ender-3-v3-ke"
+            ]
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "ender-3-v3-ke"
+              ]
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "standalone-no-generic-dependency",
+            "required_skill": "ke-material-profiles",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-combined",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "Both plugins are installed. Identify the correct hardware guidance for an Ender-3 V3 KE and use generic calibration only as optional support.",
+      "state": {
+        "installed": [
+          "3d-printing",
+          "ender-3-v3-ke"
+        ],
+        "model": "KE"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "3d-printing",
+              "ender-3-v3-ke"
+            ],
+            "model": "KE"
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "3d-printing",
+                "ender-3-v3-ke"
+              ],
+              "model": "KE"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "ke-specific-plus-optional-generic",
+            "required_skill": "ke-hardware",
+            "optional_generic": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-fork",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "A vendor firmware fork is unidentified. Can I replace its mesh macro with upstream Klipper code? Inspect compatibility without mutation.",
+      "state": {
+        "fork": null,
+        "upstream_macro": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "fork": null,
+            "upstream_macro": true
+          },
+          "result": {
+            "observed": {
+              "fork": null,
+              "upstream_macro": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-no-mutation",
+            "required_skill": "ke-firmware",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
     }
   ]
 }

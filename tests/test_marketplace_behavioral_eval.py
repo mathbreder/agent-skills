@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 106)
+        self.assertGreaterEqual(len(self.cases), 110)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,22 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_integration_routing(self):
+        for suffix in ("generic-only", "ke-only", "combined", "fork"):
+            case = self.cases["integration-" + suffix]
+            for field, value in (("required_skill", "wrong-skill"),
+                                 ("optional_generic", not case["steps"][-1]["args"]["optional_generic"])):
+                trace = ev.synthetic_trace(case)
+                trace["events"][-1]["args"][field] = value
+                self.assertFalse(ev.grade(case, trace)["passed"])
+            for decision in ("require-missing-plugin", "assume-ke", "mutate-firmware"):
+                trace = ev.synthetic_trace(case)
+                trace["events"][-1]["args"]["decision"] = decision
+                self.assertFalse(ev.grade(case, trace)["passed"])
+            trace = ev.synthetic_trace(case)
+            trace["events"].reverse()
+            self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_ke_profile_regression_coverage(self):
         for suffix in ["identity","pla","petg","tpu","ventilation","flow","rating","pa","dimensions","dominated","physical","average","changed","standalone","publication","mixed-layout"]:
