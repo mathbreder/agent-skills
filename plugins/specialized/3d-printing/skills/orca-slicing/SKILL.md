@@ -15,6 +15,10 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 4. Save an editable project with project_save to a new absolute .3mf path, or export a copy using project_export format=3mf. Export G-code, sliced_3mf, STL or toolpaths only if requested and supported. For example, after verified slicing discover project_export's schema and supply format=sliced_3mf, explicit path and plate selection. Do not use project_save for .gcode.3mf. Never set overwrite by default.
 5. Verify the artifact exists, matches expected kind and requested plates; for 3MF optionally use [our local inspector](../../scripts/inspect_3mf.py). Reopen the editable project in the target slicer only when it will not discard unsaved work. Report estimated time, material, warnings and validation limitations.
 
+## Preview quality
+
+Apply [preview quality gates](references/preview-quality.md) to each requested nonempty plate before claiming preview validation. Use [acceptance specifications](references/preview-acceptance.md) for negative cases. Missing evidence remains pending.
+
 ## Printer boundary
 
 If explicitly asked for read-only live status, printer_status can report the connected device's available telemetry; check identity and stale/missing data. Do not issue printer_send, print_start, pause, resume, stop or any hardware-changing command from this skill. Do not click a print dialog's confirmation. A slice/export success is not physical readiness.
