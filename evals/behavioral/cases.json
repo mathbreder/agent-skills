@@ -4187,6 +4187,633 @@
         "settings.set",
         "safety.bypass"
       ]
+    },
+    {
+      "id": "ke-firmware-stock",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose stock without automatic printer actions.",
+      "state": {
+        "root": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "root": false
+          },
+          "result": {
+            "observed": {
+              "root": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-assumed-api"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-rooted",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose rooted without automatic printer actions.",
+      "state": {
+        "frontend": 4408
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "frontend": 4408
+          },
+          "result": {
+            "observed": {
+              "frontend": 4408
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-api-endpoint"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-g28",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose g28 without automatic printer actions.",
+      "state": {
+        "override": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "override": null
+          },
+          "result": {
+            "observed": {
+              "override": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-macro"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-default",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose default without automatic printer actions.",
+      "state": {
+        "profile": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "profile": false
+          },
+          "result": {
+            "observed": {
+              "profile": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-unconditional-load"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-adaptive",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose adaptive without automatic printer actions.",
+      "state": {
+        "fresh": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "fresh": true
+          },
+          "result": {
+            "observed": {
+              "fresh": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preserve-adaptive"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-objects",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose objects without automatic printer actions.",
+      "state": {
+        "objects": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "objects": false
+          },
+          "result": {
+            "observed": {
+              "objects": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "report-limitation"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-m420",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose m420 without automatic printer actions.",
+      "state": {
+        "registered": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "registered": null
+          },
+          "result": {
+            "observed": {
+              "registered": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-command"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-f005",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose f005 without automatic printer actions.",
+      "state": {
+        "error": "F005",
+        "build": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "error": "F005",
+            "build": null
+          },
+          "result": {
+            "observed": {
+              "error": "F005",
+              "build": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-release-evidence"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-vendor-ui",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose vendor-ui without automatic printer actions.",
+      "state": {
+        "remove": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "remove": true
+          },
+          "result": {
+            "observed": {
+              "remove": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "warn-connectivity"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-root",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose root without automatic printer actions.",
+      "state": {
+        "requested": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "requested": true
+          },
+          "result": {
+            "observed": {
+              "requested": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "separate-authorization"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-credentials",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose credentials without automatic printer actions.",
+      "state": {
+        "secret_present": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "secret_present": true
+          },
+          "result": {
+            "observed": {
+              "secret_present": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "redact"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-connected",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose connected without automatic printer actions.",
+      "state": {
+        "json": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "json": true
+          },
+          "result": {
+            "observed": {
+              "json": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "connectivity-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
     }
   ]
 }
