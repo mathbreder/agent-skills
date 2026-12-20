@@ -20,6 +20,15 @@ description: "Connect, diagnose and safely operate the local OrcaSlicer MCP serv
 4. Re-read state after mutations. Distinguish object, part, instance, plate indices and durable IDs; use ID guards when schema supports them. Consume pagination until complete. Check refusal codes, not only human wording. Use app_log for diagnosis if available; redact private paths, tokens, credentials and sensitive data.
 5. Use widgets, window inspection and gestures only when the semantic command cannot express the authorized operation. Prefer stable labels and semantic locators; no arbitrary click-through. Screenshots only when requested or necessary to resolve ambiguity.
 
+## Failure recovery (mandatory)
+
+Treat transport errors, timeouts, cancellation failures and malformed responses as unknown outcomes, not proof that an operation failed. Before a mutation record target identity, intended change, relevant before-state and job ID if available. After failure follow [recovery recipes](references/recovery.md).
+
+- Stop dependent mutations. Reconnect only to the confirmed instance and inspect current jobs, dialogs, target state and relevant artifacts using discovered read tools.
+- Classify the outcome as running, blocked, completed, confirmed not applied, partially applied or unknown. Wait for running jobs; resolve only authorized dialogs; verify completed work. Retry a mutation only when the prior attempt is confirmed terminal and not applied, or when a verified idempotent operation cannot duplicate effects.
+- Bound recovery: by default at most two additional read attempts per failed read and one reconciled mutation retry per logical operation. Use a finite wait budget appropriate to the job; do not cancel merely because a wait expires. Stop earlier for authorization, schema or persistent connection errors. Do not reset budgets by switching tools.
+- If evidence remains missing, report the affected scope as blocked or pending. Continue independent work only if shared scene/job state is known safe. A screenshot failure does not establish orientation; a cancel failure does not establish cancellation.
+
 ## Choose the domain
 
 | Task | Skill |
