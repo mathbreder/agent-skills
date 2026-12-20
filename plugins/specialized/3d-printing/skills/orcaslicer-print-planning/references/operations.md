@@ -6,6 +6,8 @@ The original workflow recorded practical behavior from an OrcaSlicer MCP session
 
 Start MCP using the build's supported configuration (for example the documented nightly's --mcp and an explicitly chosen data directory). A CONNECTION_CLOSED error does not uniquely identify the cause: check the process, endpoint, transport, credentials and session. Never print authentication files or tokens. If a command returns a running or dialog-blocked job, inspect app_state and wait with app_wait using the discovered job ID/schema; answer only the specific authorized prompt. Do not retry until the outcome is known.
 
+For failed calls, apply the [mandatory recovery recipes](../../orca-mcp/references/recovery.md). Reconcile the specific job and actual scene before continuing a batch. Do not import, rotate, arrange or export against a shared scene while a conflicting job has an unknown outcome. If cancellation loses its response, inspect the original job; if it finished, validate its result against the original requirements rather than treating it as cancelled.
+
 ## Import and plate movement
 
 - Select the intended plate with plate_select, then project_import with absolute paths. Use silent only if the schema exposes it and suppressing the prompt is appropriate; never bypass unknown import questions. Verify placement and source identity after importing.

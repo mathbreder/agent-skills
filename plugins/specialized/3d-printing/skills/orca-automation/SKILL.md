@@ -19,6 +19,10 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 3. Inspect all step results, passed flag, failures and output paths. Export a replay only to a new approved path. Replay export may omit read calls, so add explicit state checks rather than assuming the recording proves invariants.
 4. For Python, inspect app_state.python.scripts_unrestricted and script_search_api if available. Use documented orca API and JSON results. Do not run network/subprocess/file operations beyond the user-authorized inputs/outputs; never ask the user to loosen restrictions simply to make a task pass. Report permission failure. Treat restricted mode as an application policy rather than a complete sandbox.
 
+## Resumable batches
+
+Use [batch manifest protocol](references/batch-manifest.md) and [batch_manifest.py](../../scripts/batch_manifest.py) for multi-item work. Persist an independent plan before mutations and checkpoint intent before each operation, observed outcome afterward. Resume only after checking source/profile fingerprints, artifact hashes and live scene/job state. A checkpoint is not proof of current state. Reconcile unknown jobs before retrying; preserve unrelated validated items.
+
 ## Reproduce bugs
 
 Use a separate trusted Orca build/data directory and minimal synthetic inputs; record OS/build and expected vs observed behavior. Read official development instructions for launch flags and headless/display requirements. Never use real printer jobs or credentials in tests. Capture logs and screenshots only as necessary; sanitize output. Distinguish reproduced failures from design-document hypotheses. Include a replay and assertions for a regression where supported; never claim a test ran when no live instance is connected.

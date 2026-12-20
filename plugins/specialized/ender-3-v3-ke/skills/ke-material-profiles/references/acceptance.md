@@ -1,4 +1,6 @@
-# Acceptance specifications (not executed)
+# Acceptance specifications
+
+Matching ke-profile-* fixtures exercise the synthetic rubric, not observed agent or physical performance.
 
 - Wrong printer or unknown nozzle: no KE preset claim.
 - PLA supplier range differs from generic recommendation: use compatible supplier data.

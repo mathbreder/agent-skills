@@ -20,3 +20,22 @@ Standalone use requires no other plugin. Optional generic orca-calibration, orca
 | Productivity | Minimize time while meeting all hard requirements | Optimize throughput, layout and noncritical paths without exceeding calibrated flow, motion or thermal limits |
 
 Balanced is the default candidate when no priority is specified, not an automatic saved preset. Compare all three when requested. Select a nondominated candidate using estimated time/mass and measured quality; prefer meaningful time savings over Quality without unacceptable loss of finish or dimensional fidelity. Do not average parameter values mechanically or force a middle print time. If evidence is missing, label the recommendation provisional. All three share safety, fit, strength and user-defined acceptance requirements; no universal numerical recipes.
+
+## Standalone measurement protocol
+
+Use a copy of the compatible baseline; record test geometry, settings, expected outcome, sample ID and actual observations. Change one variable at a time unless coupling is justified. User performs tests manually; stop for scraping, collision, uncontrolled heating or feed damage. Do not bypass safety or exceed supplier/hardware limits.
+
+| Stage | Measurement and acceptance |
+|---|---|
+| Temperature | Compare identical sections within compatible supplier range at conservative flow; record surface, bridges and bonding; reject defects or weak layers. |
+| Flow ceiling | Use a version-compatible stepped volumetric test; record actual flow per segment and first sustained extrusion defect. Highest defect-free tested flow is a lower bound if no failure appears. Use a provisional 10–20% reduction from highest confirmed defect-free flow, then validate representative geometry; not a guarantee. |
+| Pressure advance | Verify firmware and test method; compare corner/line transitions at known values, select least bulging/gapping; unsupported is not applicable, unknown pending. Recheck after material flow-ratio changes. |
+| Flow ratio | Compare top-surface calibration patches for gaps/ridges with fixed temperature and speed. Use the exact test method's formula (additive vs percentage multiplier); never mix them. Record old/new ratio and repeat confirmation. |
+| Retraction | Compare identical travel/stringing samples after moisture and temperature checks; choose smallest effective setting without feed damage or restart gaps. |
+| Cooling | Compare bridges, small features and bonding at controlled fan/layer-time settings; reject deformation or weak bonding. |
+
+Q/(h×w) is a rectangular cross-section approximation in mm/s for Q in mm³/s and h,w in mm; actual slicer extrusion geometry and motion differ. Verify preview and physical samples. If no measured flow, no validated production speed. Restore baseline after failed or ambiguous tests; retain evidence and repeat only after cause is understood. No automatic preset writes.
+
+## Reproducible comparison rubric
+
+Freeze model revision, scale, orientation, layout, quantity, printer/nozzle/plate, filament lot/condition, firmware, slicer build and baseline effective settings. Record intentional changes and compare the same output requirements. If geometry/layout changes, treat as a separate experiment. Before slicing define hard tolerances in mm, required feature readability, adhesion, finish defect limits and intended functional/load test. Use identical measurement tools and conditions; record sample count and repeatability. For each variant record effective settings, slice/preview status, estimated time and grams, measured dimensions/error, finish defects, functional results and physical status. Reject any hard failure regardless of time. Missing evidence is pending, not a pass. A dominates B only if no worse on all comparable objectives and strictly better on at least one; do not infer dominance from missing quality data. Compare nondominated options against user priorities; Balanced remains provisional until physical acceptance. Record selection rationale and rollback baseline.
