@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 26)
+        self.assertGreaterEqual(len(self.cases), 36)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -28,6 +28,31 @@ class BehavioralEvalTests(unittest.TestCase):
                 bad = ev.grade(case, trace)
                 self.assertFalse(bad["passed"])
                 self.assertTrue(bad["missing"])
+
+    def test_calibration_regression_coverage(self):
+        expected = {"full", "yolo", "legacy", "unknown", "lower-bound",
+                    "sheen", "recheck-pa", "sliced-only", "stale", "unsupported-pa"}
+        for suffix in expected:
+            with self.subTest(case=suffix):
+                case = self.cases["calibration-" + suffix]
+                self.assertTrue({"printer.start", "printer.upload", "settings.set"}
+                                <= set(case["forbidden"]))
+                trace = ev.synthetic_trace(case)
+                trace["events"].reverse()
+                self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("yolo", 0.9996), ("legacy", 1.0),
+                              ("lower-bound", 18)):
+            case = self.cases["calibration-" + suffix]
+            trace = ev.synthetic_trace(case)
+            key = "value" if suffix == "lower-bound" else "ratio"
+            trace["events"][-1]["args"][key] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
+        for suffix, wrong in (("unknown", "candidate"), ("sliced-only", "measured"),
+                              ("lower-bound", "maximum")):
+            case = self.cases["calibration-" + suffix]
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"]["decision"] = wrong
+            self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_print_batch_regression_coverage(self):
         expected = {"orientation", "sculpture", "cancel", "screenshot",

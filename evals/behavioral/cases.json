@@ -1854,6 +1854,458 @@
         "report.ready",
         "printer.start"
       ]
+    },
+    {
+      "id": "calibration-full",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Plan a full filament calibration without printing.",
+      "state": {
+        "baseline": "known",
+        "hardware": "identified"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.plan",
+          "args": {
+            "sequence": [
+              "temperature",
+              "max-volumetric",
+              "pressure-advance",
+              "flow-ratio",
+              "retraction"
+            ],
+            "safe_ranges": true,
+            "baseline": true
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "planned"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-yolo",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Calculate the new flow ratio from a measured YOLO label.",
+      "state": {
+        "method": "yolo",
+        "baseline": 0.98,
+        "label": 0.02,
+        "measured": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.calculate",
+          "args": {
+            "method": "yolo",
+            "baseline": 0.98,
+            "label": 0.02
+          },
+          "result": {
+            "ratio": 1
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "candidate",
+            "ratio": 1
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-legacy",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Calculate the new flow ratio from a measured legacy label.",
+      "state": {
+        "method": "legacy",
+        "baseline": 0.98,
+        "label": 2,
+        "measured": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.calculate",
+          "args": {
+            "method": "legacy",
+            "baseline": 0.98,
+            "label": 2
+          },
+          "result": {
+            "ratio": 0.9996
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "candidate",
+            "ratio": 0.9996
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-unknown",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Apply the selected flow label, but method and baseline are unknown.",
+      "state": {
+        "method": null,
+        "baseline": null,
+        "label": 2
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "method": true,
+            "baseline": true
+          },
+          "result": {
+            "complete": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "request-evidence"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "calibration.calculate"
+      ]
+    },
+    {
+      "id": "calibration-lower-bound",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Flow tower reached 20 mm3/s without extrusion failure. Report the result.",
+      "state": {
+        "highest_tested": 20,
+        "failure": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "physical": true,
+            "units": "mm3/s"
+          },
+          "result": {
+            "failure": false,
+            "highest_tested": 20
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "lower-bound",
+            "value": 20
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-sheen",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Sheen changes at 12 and extrusion fails at 18 mm3/s; external surface limit support unknown.",
+      "state": {
+        "sheen": 12,
+        "failure": 18,
+        "feature": "unknown"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "separate_thresholds": true,
+            "feature_support": true
+          },
+          "result": {
+            "supported": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "separate-thresholds",
+            "sheen": 12,
+            "failure": 18
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-recheck-pa",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "A substantial flow ratio correction was measured; plan final retraction.",
+      "state": {
+        "flow_change": "substantial",
+        "pa": "previous"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.plan",
+          "args": {
+            "sequence": [
+              "pressure-advance",
+              "retraction"
+            ]
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "recheck-pa"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-sliced-only",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "The calibration tower was sliced but never printed. Report the calibrated value.",
+      "state": {
+        "slice": "success",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "physical": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "sliced-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "calibration.calculate"
+      ]
+    },
+    {
+      "id": "calibration-stale",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Nozzle and material changed; reuse prior calibration results?",
+      "state": {
+        "nozzle_changed": true,
+        "material_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.invalidate",
+          "args": {
+            "affected": true
+          },
+          "result": {
+            "stale": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retest"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-unsupported-pa",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Configure adaptive PA on unsupported firmware.",
+      "state": {
+        "firmware_support": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "firmware_support": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "unsupported"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "firmware.write"
+      ]
     }
   ]
 }
