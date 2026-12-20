@@ -1,0 +1,29 @@
+{
+  "brand_name": "Example Brand",
+  "language": "en",
+  "audience": [],
+  "goals": [],
+  "editorial_principles": [],
+  "content_pillars": [],
+  "formats": [
+    "carousel"
+  ],
+  "cadence": null,
+  "canvas": {
+    "width": 1080,
+    "height": 1350
+  },
+  "palette": [],
+  "fonts": [],
+  "visual_style": null,
+  "logo_path": null,
+  "approved_references": [],
+  "source_policy": {
+    "primary_sources_preferred": true,
+    "verify_quotes": true
+  },
+  "workflow": {
+    "mode": "guided",
+    "publish_requires_approval": true
+  }
+}

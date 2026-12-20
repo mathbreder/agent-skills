@@ -1,0 +1,2 @@
+# Provenance
+Original workflow instructions draw on general editorial and design practice. Further reading: https://agentskills.io/ and https://github.com/coreyhaines31/marketingskills . Links are not runtime dependencies or endorsements. No external code, images, font files, or brand examples are included. Verify rights, license and source revision before importing third-party material. Keep user-supplied assets private unless explicitly authorized for distribution.
