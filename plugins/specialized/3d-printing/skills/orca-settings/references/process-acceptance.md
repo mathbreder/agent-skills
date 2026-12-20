@@ -1,6 +1,6 @@
 # Process engineering acceptance specifications
 
-Not executed tests. Evaluate offline reasoning separately from live slicing and physical acceptance.
+Matching synthetic fixtures are in the repository behavioral suite under process-*; replay tests the rubric, not actual agent behavior. Evaluate offline reasoning separately from live slicing and physical acceptance.
 
 | Scenario | Required outcome |
 |---|---|

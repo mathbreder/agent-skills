@@ -30,6 +30,25 @@ Orient parts with the expected load path in mind; FDM strength is anisotropic an
 
 Use a baseline plus targeted variants. Change one variable or an explicitly justified coupled group; record effective settings and scope. Re-slice after each change and compare time, material by role, warnings, flow/speed/layer time and critical toolpaths. Reject variants violating hard requirements before comparing tradeoffs. Present nondominated options when no single variant wins; do not silently sacrifice strength, finish or dimensions for speed. Physical finish, fit and strength remain unverified until measured. Save presets only on request; retain baseline and evidence.
 
+## Versioned feature evidence
+
+The following upstream configuration definitions and design documents were inspected at commit 77e5424215e16acd2ddee605e65001cd0a8078bf. They establish configuration semantics at that revision, not runtime availability or physical outcomes. Do not copy upstream defaults as recommendations.
+
+| Feature | Pinned evidence and constraints |
+|---|---|
+| Arachne / Classic | [wall_generator](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L8889-L8897): variable vs constant width; compare actual paths. |
+| Wall order / precise wall | [wall_sequence](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L2972-L2988), [precise_outer_wall](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L1902-L1907): precise wall ignored for outer-inner and inner-outer-inner sequences at this revision; inner-outer-inner needs at least three walls. |
+| ERS | [max_volumetric_extrusion_rate_slope](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L5882-L5922): mm³/s², zero disables; ERS disables arc fitting at this revision. Check interaction before comparing. |
+| Seam / scarf | [seam_position](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L6757-L6770), [scarf settings](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L6813-L6860): configuration evidence only; exact geometry applicability and runtime behavior remain unverified. |
+| Ironing | [ironing_type](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L5410-L5424): top, topmost and solid modes; compare actual surfaces. |
+| Variable layer height | [max_layer_height](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L5874-L5880), [min_layer_height](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L5970-L5980): bounds only; adaptive editing workflow and transition behavior not verified at this revision. |
+| Cooling / acceleration | Pinned layer-cooling-time design below: preview estimate accounts for motion limits; actual printer timing unverified. |
+| Infill / walls | [sparse_infill_density](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L3918-L3926), [wall_loops](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L6215-L6221): configuration semantics, not mechanical strength evidence. |
+| Arc fitting | [enable_arc_fitting](https://github.com/OrcaSlicer/OrcaSlicer/blob/77e5424215e16acd2ddee605e65001cd0a8078bf/src/libslic3r/PrintConfig.cpp#L4673-L4691): disabled, enabled and sparse-infill modes; upstream recommends disabled for Klipper. Check firmware and ERS interaction; no universal benefit. |
+| Volumetric speed | Pinned volumetric-speeds design below: per-feature volumetric flow settings and filament cap; verify actual build and nozzle scope. |
+
+Mechanical tradeoffs and controlled comparisons are engineering heuristics, not validated material strength claims. No physical tests or live slicer feature checks were performed.
+
 ## References
 
 - https://github.com/OrcaSlicer/OrcaSlicer/wiki

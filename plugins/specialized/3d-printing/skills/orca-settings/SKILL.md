@@ -15,7 +15,7 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 4. Check per-nozzle and per-slot settings before edits on multi-nozzle machines. Preserve other variants. Use the observed enum values and percentage representation. Do not change custom machine G-code, temperatures, acceleration/flow limits, firmware or printer connectivity merely to improve speed.
 5. Slice again after changes and compare like-for-like outcomes, including time, model/support/flush/tower mass, warnings and maximum flow if available. Record a new preset name only when the user requests saving. Avoid promising strength or physical print success.
 
-Read [process engineering](references/process-engineering.md) for flow-limited speed, feature selection, mechanical tradeoffs and controlled comparisons.
+Read [process engineering](references/process-engineering.md) for flow-limited speed, feature selection, mechanical tradeoffs and controlled comparisons. See [acceptance scenarios](references/process-acceptance.md) for offline evaluation.
 
 ## Feature guidance
 

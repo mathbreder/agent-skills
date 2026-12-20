@@ -8,7 +8,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 |---|---|---|
 | [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
-| [3d-printing](plugins/specialized/3d-printing) | Specialized | 17 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
+| [3d-printing](plugins/specialized/3d-printing) | Specialized | 18 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
 
 ## Site de descoberta
 
