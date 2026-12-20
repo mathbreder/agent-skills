@@ -7,6 +7,8 @@ description: "Configure OrcaSlicer supports, blockers, enforcers, brim, raft, ne
 
 First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual tool schemas and current state; the names below are discovery anchors, not a promise that every build exposes them.
 
+Read [support and adhesion decisions](references/support-adhesion.md) before choosing supports or adhesion structures. Record per-object decisions and verify actual coverage. See [acceptance scenarios](../orca-slicing/references/preview-acceptance.md).
+
 ## Support and local changes
 
 1. Identify the actual object, part, overhang region, intended finish and support removal constraints. Inspect detailed object_list and current process settings. Use settings_get to find the build's support type, angle convention, interface and adhesion keys. Do not assume the user's angle reference matches the slicer's.
@@ -16,6 +18,14 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 5. After topology changes, re-read indices, geometry, part type and painting, verify dimensions, parts, preview support coverage and overhangs. Slice again and inspect for missing geometry and unexpected support. Save as a new native project; no automatic printing.
 
 Do not claim support will release cleanly, that a Boolean preserves all geometry or that mesh repair is exact without evidence. If a command is unavailable, use the documented GUI path or report the limitation.
+
+## Geometry preservation
+
+Before simplification or repair, retain the original and record the reason, physical units, protected features and explicit error tolerances justified by the requested dimensions and print profile. Use the [shared mesh checks](../orca-scene/references/mesh-checks.md). A triangle target alone is not an acceptance criterion.
+
+Compare original and candidate in the same coordinate frame: bounds, connected components, edge/vertex topology, winding, self-intersections, volume when meaningful, and bidirectional surface deviation with stated sampling/error limits. Inspect text, thin walls, holes, mating features and other protected regions in labeled views and current sliced preview when slicing is required. Compare painting and effective support settings after topology changes. Do not enable supports globally merely because one object needs them; preserve the requested profile and use scoped overrides only when justified and authorized.
+
+Reject candidates outside tolerances or with lost protected features; if necessary evidence is unavailable, retain the original and mark the change pending. Do not overwrite originals or treat unchanged bounds/volume as proof of preservation.
 
 ## Source references
 

@@ -88,6 +88,18 @@ class BambuTests(unittest.TestCase):
                                         preset="solid", orient=True)
         self.assertEqual(result, {"ok": True})
 
+    def test_sliced_expectation_forwarded_to_shared_adapter(self):
+        with patch.object(bambu, "detect", return_value="fake"), patch.object(
+                bambu, "export", return_value={}) as export:
+            self.assertEqual(bambu.main(["export", "mesh.stl", "--output", str(self.root/"out.3mf"),
+                                        "--machine", str(self.machine), "--process", str(self.process),
+                                        "--filament", str(self.filament), "--slice",
+                                        "--expected-plates", "2", "--expected-objects", "2",
+                                        "--expected-printable-plate", "1:1",
+                                        "--expected-printable-plate", "2:1"]), 0)
+        self.assertEqual(export.call_args.kwargs["expected_printable_plates"], {"1": 1, "2": 1})
+        self.assertTrue(export.call_args.kwargs["slice_all"])
+
     def test_explicit_sequential_slice_rejected(self):
         with self.assertRaisesRegex(ValueError, "clearance"):
             bambu.make_project(["mesh.stl"], self.root/"out.3mf",
