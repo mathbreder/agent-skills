@@ -34,7 +34,7 @@ def validate(doc):
     if not isinstance(doc.get("items"), dict) or not doc["items"]:
         raise ValueError("missing items")
     for key, item in doc["items"].items():
-        if not key.strip() or not isinstance(item, dict):
+        if not isinstance(key, str) or not key.strip() or not isinstance(item, dict):
             raise ValueError("invalid item")
         for field in ("plan", "observed", "checks", "job", "outputs", "errors"):
             if field not in item:
@@ -54,10 +54,12 @@ def validate(doc):
             raise ValueError("invalid observation, output or error record")
         if not isinstance(item["job"], dict) or item["job"].get("state") not in ("idle", "running", "blocked", "unknown", "terminal"):
             raise ValueError("invalid job state")
-        if set(item["checks"]) != set(STAGES):
+        if not isinstance(item["checks"], dict) or set(item["checks"]) != set(STAGES):
             raise ValueError("invalid checks")
         for check in item["checks"].values():
-            if check.get("state") not in STATES or (check["state"] != "pending" and not check.get("evidence")):
+            if (not isinstance(check, dict) or not isinstance(check.get("state"), str)
+                    or check["state"] not in STATES
+                    or (check["state"] != "pending" and not check.get("evidence"))):
                 raise ValueError("invalid check or missing evidence")
     return doc
 
@@ -74,7 +76,12 @@ def load(path):
                 raise ValueError("duplicate JSON key")
             result[key] = value
         return result
-    return validate(json.loads(raw, object_pairs_hook=unique))
+    def reject_constant(value):
+        raise ValueError("invalid JSON constant: " + value)
+    doc = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
+    # Reject overflowed numeric literals (e.g. 1e999) anywhere in the document.
+    json.dumps(doc, allow_nan=False)
+    return validate(doc)
 
 
 def save(path, doc):
