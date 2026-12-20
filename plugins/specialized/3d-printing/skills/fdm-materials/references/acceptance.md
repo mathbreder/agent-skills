@@ -1,4 +1,4 @@
-# Behavioral acceptance (not executed)
+# Behavioral acceptance (synthetic fixtures; observed acceptance not executed)
 - Unknown PLA Lite product: request label/TDS; no borrowed PLA+ temperatures.
 - PETG on smooth PEI: check release instructions.
 - Supplier fan guidance conflicts: preserve product context.
@@ -11,3 +11,5 @@
 - Food contact claim: require applicable evidence for complete printed article.
 - Wrong printer or missing plate: no executable preset.
 - Changed formulation: invalidate affected calibration.
+
+Corresponding material-* cases in evals/behavioral/cases.json are offline rubric fixtures, not observed agent or physical evidence.

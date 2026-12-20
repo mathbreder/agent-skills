@@ -4,3 +4,5 @@ Match manufacturer, exact SKU/formulation, color and lot. Read [Bambu Lab](bambu
 Additional supplier references: [SUNLU](sunlu.md), [Creality](creality.md), [Voolt3D](voolt3d.md), [3D Fila](3d-fila.md). Coverage is incremental, not exhaustive. Guide-level ranges and product TDS must remain distinct. Missing data and conflicting revisions require explicit pending status.
 
 Additional catalogs: [ELEGOO](elegoo.md), [GTMax3D](gtmax3d.md). Hyper PETG is distinct from CR-PETG and Hyper PETG-CF. Exact unknown product variants require label confirmation.
+
+Evidence status: inherited source transcription; independent retrieval and exact claim/page verification pending. Do not use numerical values operationally until exact product source and compatible limits are confirmed.

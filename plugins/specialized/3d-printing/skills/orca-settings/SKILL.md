@@ -7,6 +7,8 @@ description: "Inspect and tune OrcaSlicer process, printer and filament presets 
 
 First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual tool schemas and current state; the names below are discovery anchors, not a promise that every build exposes them.
 
+Read [preset provenance](references/preset-provenance.md) before comparing, transferring or changing presets. For physical defects use [FDM troubleshooting](../fdm-troubleshooting/SKILL.md).
+
 ## Settings workflow
 
 1. Record active printer/nozzle, process, physical filament slots and unsaved preset state. Determine intended tuning goal and constraints. Use preset_list and settings_get (keys or supported search), and settings_list for groups. Obtain actual key types, values, tooltips, units, allowed enums and nozzle variants; UI labels are not always the stored values.
@@ -14,6 +16,8 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 3. Use settings_set for the correct printer/process/filament type and scope (global, object, part, height_range). Group compatible changes into one operation; read applied/changed then settings_get. Remove overrides only on request; inspect effective/source before assuming inherited values. For plate settings prefer plate_set_settings. The project-wide setting interface differs between documented builds; never guess a write command.
 4. Check per-nozzle and per-slot settings before edits on multi-nozzle machines. Preserve other variants. Use the observed enum values and percentage representation. Do not change custom machine G-code, temperatures, acceleration/flow limits, firmware or printer connectivity merely to improve speed.
 5. Slice again after changes and compare like-for-like outcomes, including time, model/support/flush/tower mass, warnings and maximum flow if available. Record a new preset name only when the user requests saving. Avoid promising strength or physical print success.
+
+Read [process engineering](references/process-engineering.md) for flow-limited speed, feature selection, mechanical tradeoffs and controlled comparisons. See [acceptance scenarios](references/process-acceptance.md) for offline evaluation.
 
 ## Feature guidance
 

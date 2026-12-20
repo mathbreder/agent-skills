@@ -17,6 +17,10 @@ Separate the standard 3MF geometry package from slicer-specific projects and sli
 6. If Orca MCP is configured, follow [orca-mcp](../orca-mcp/SKILL.md), [orca-scene](../orca-scene/SKILL.md) and [orca-slicing](../orca-slicing/SKILL.md) for native operations. For end-to-end batch layouts, use [orcaslicer-print-planning](../orcaslicer-print-planning/SKILL.md). Discover supported tools first. Inspect app state and current unsaved changes before project_open. Only discard or replace unsaved work with explicit permission. Use plate_list and object_list per plate if exposed, check outside and bed size, and compare against user intent. Use screenshots if requested or diagnosis needs them. No printer actions. If MCP is unavailable, use manual GUI validation and report the missing check.
 7. Output a new file only. Never overwrite an input, template or prior output. Record actual executable/version, expected and observed objects/plates, settings source, mesh warnings, what was verified and what remains unverified. Do not treat a successful export as a safe print.
 
+## Batch artifact acceptance
+
+Use the independent expected plan and [native layout verification](references/native-layout.md) where supported, alongside inspect_3mf.py. Check source/part identity, exact plate membership, quantities, transforms, requested artifact kind and G-code presence or absence. A matching count cannot excuse swapped parts. For sliced deliverables verify current G-code coverage of every requested nonempty plate, not just one archive entry. Unsupported dialects or missing live reopen evidence remain pending; do not infer correctness from archive existence. Record output hash and verification evidence in the batch record. Preserve original files.
+
 ## Optional bridge
 
 Read [Orca MCP compatibility](references/orca-mcp.md). The bridge is a narrow workaround for a malformed HTTP response observed on nightly 2.6.0-dev 77e54242. It is not a general MCP server or a permission boundary. Configure locally only; no automatic registration, no token or server.json in the repository.

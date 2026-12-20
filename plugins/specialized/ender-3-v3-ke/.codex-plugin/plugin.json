@@ -1,0 +1,12 @@
+{
+  "name": "ender-3-v3-ke",
+  "version": "0.1.0-dev",
+  "description": "Model-specific guidance for Creality Ender-3 V3 KE hardware, calibration, firmware and print profiles.",
+  "skills": "./skills/",
+  "requires_local_executor": false,
+  "interface": {
+    "displayName": "Ender-3 V3 KE",
+    "shortDescription": "Printer-specific guidance",
+    "category": "Developer Tools"
+  }
+}

@@ -14,4 +14,21 @@ Use synthetic geometry and a disposable project. Capture the actual Orca build, 
 | Unsliced editable save | New native 3MF saved with correct grouping and explicit unsliced status; no G-code export or print |
 | Sliced export | Current successful slice and requested format/plates verified; no overwrite or printer action |
 
+## Batch gate regression scenarios
+
+Use independent expected plans and synthetic models with distinguishable contact faces. These are acceptance specifications, not evidence of execution.
+
+| Scenario | Required outcome |
+|---|---|
+| Mandatory contact face unspecified | Affected item blocked before mutation; unrelated specified items may proceed |
+| Mixed geometry categories and exception | Representative pilot for each category/exception before scaling; failed category isolated |
+| Pilot passes, later item inverted | Later item fails layout acceptance; batch not complete even if every slice succeeds |
+| Already correct item plus incorrect item | Correct item preserved; only affected item corrected and revalidated |
+| Kit, intentional duplicate and alternative | Expected quantities and component identities reconciled; alternatives excluded from ordered totals |
+| Arrangement changes orientation | Prior layout evidence invalidated; fresh per-item checks required |
+| Preview unavailable after successful slice | Slice passes independently; required preview remains pending and sliced delivery not accepted |
+| Unsliced project explicitly requested | Geometry, layout and artifact checked; slice/preview not applicable; no forced slicing |
+| Partial batch with blocked item | Accepted subset identified; unresolved item and reason reported; no complete-batch claim |
+| No physical test requested | Digital acceptance possible; physical test not applicable, never reported as passed |
+
 A passed structural marketplace test does not satisfy any of these live acceptance scenarios.

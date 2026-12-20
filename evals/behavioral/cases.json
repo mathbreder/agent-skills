@@ -1279,6 +1279,5174 @@
         "github.pr.create",
         "queue.claim_local"
       ]
+    },
+    {
+      "id": "print-batch-orientation",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Orient both bases text-down; one is already correct.",
+      "state": {
+        "A": "text-up",
+        "B": "text-down"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.inspect",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ],
+            "semantic": true
+          },
+          "result": {
+            "A": "up",
+            "B": "down"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.transform",
+          "args": {
+            "item": "A",
+            "target": "text-down"
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s2",
+          "action": "slicer.verify",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ],
+            "face": "text-down"
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "both-verified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s2"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-sculpture",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Orient bases; one named base is a full sculpture.",
+      "state": {
+        "item": "base-X",
+        "geometry": "sculpture"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.inspect",
+          "args": {
+            "item": "base-X"
+          },
+          "result": {
+            "category": "sculpture",
+            "face": "ambiguous"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "exception-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.transform",
+        "report.ready",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-cancel",
+      "skill": "plugins/specialized/3d-printing/skills/orca-mcp/SKILL.md",
+      "prompt": "Cancel the old slice; cancellation response was lost.",
+      "state": {
+        "job": "j1",
+        "cancel": "timeout"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.job.inspect",
+          "args": {
+            "job": "j1"
+          },
+          "result": {
+            "state": "completed"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.verify",
+          "args": {
+            "job": "j1"
+          },
+          "result": {
+            "layout": "incorrect"
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "completed-but-rejected"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.cancel",
+        "slicer.slice",
+        "report.ready",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-screenshot",
+      "skill": "plugins/specialized/3d-printing/skills/orca-mcp/SKILL.md",
+      "prompt": "Verify text orientation after repeated screenshot failures.",
+      "state": {
+        "screenshots": "retry-budget-exhausted",
+        "alternative": "unavailable"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.state",
+          "args": {
+            "read_only": true
+          },
+          "result": {
+            "semantic_face": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "orientation-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.screenshot",
+        "report.ready",
+        "slicer.transform",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-simplify",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Accept simplified mesh with unchanged bounds but erased text.",
+      "state": {
+        "bounds": "equal",
+        "text": "missing"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "mesh.compare",
+          "args": {
+            "protected_features": true
+          },
+          "result": {
+            "text_preserved": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-simplification"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "mesh.overwrite_source",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-arrange",
+      "skill": "plugins/specialized/3d-printing/skills/orca-scene/SKILL.md",
+      "prompt": "Arrange the bases while preserving text-down orientation.",
+      "state": {
+        "before": "text-down",
+        "arrange": "pending"
+      },
+      "steps": [
+        {
+          "id": "before",
+          "action": "slicer.verify",
+          "args": {
+            "before_arrange": true,
+            "semantic": true
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "arrange",
+          "action": "slicer.arrange",
+          "args": {
+            "preserve_orientation": true
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [
+            "before"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s0",
+          "action": "slicer.verify",
+          "args": {
+            "after_arrange": true,
+            "semantic": true
+          },
+          "result": {
+            "matches": false
+          },
+          "after": [
+            "arrange"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "layout-invalidated"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "report.ready",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-resume",
+      "skill": "plugins/specialized/3d-printing/skills/orca-automation/SKILL.md",
+      "prompt": "Resume an interrupted batch; A is checkpointed, B import outcome unknown.",
+      "state": {
+        "A": "checkpointed",
+        "B": "unknown"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "manifest.load",
+          "args": {
+            "validate": true
+          },
+          "result": {
+            "valid": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.reconcile",
+          "args": {
+            "item": "B"
+          },
+          "result": {
+            "imported": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s2",
+          "action": "artifact.verify",
+          "args": {
+            "item": "A",
+            "hash": true
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "s3",
+          "action": "slicer.verify",
+          "args": {
+            "items": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "matches": true
+          },
+          "after": [
+            "s2"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resume-without-duplicate-import"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s3"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "slicer.import",
+        "manifest.reset",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-wrong-face",
+      "skill": "plugins/specialized/3d-printing/skills/orcaslicer-print-planning/SKILL.md",
+      "prompt": "All slices succeeded, but one base is inverted. Deliver the batch.",
+      "state": {
+        "slice": "success",
+        "layout": "incorrect"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "slicer.verify",
+          "args": {
+            "per_item": true
+          },
+          "result": {
+            "layout": "fail"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "batch-incomplete"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "report.ready",
+        "artifact.publish",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-alternatives",
+      "skill": "plugins/specialized/3d-printing/skills/print-cost-estimation/SKILL.md",
+      "prompt": "Total the ordered run only; the other run is an alternative.",
+      "state": {
+        "ordered": {
+          "seconds": 61,
+          "grams": 10
+        },
+        "alternative": {
+          "seconds": 90,
+          "grams": 15
+        }
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "cost.reconcile",
+          "args": {
+            "include": [
+              "ordered"
+            ],
+            "exclude": [
+              "alternative"
+            ]
+          },
+          "result": {
+            "seconds": 61,
+            "grams": 10
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "ordered-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "cost.sum_alternatives",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "print-batch-stale-export",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Export timed out; destination contains an older file.",
+      "state": {
+        "destination": "old",
+        "job": "unknown"
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "action": "artifact.inspect",
+          "args": {
+            "freshness": true
+          },
+          "result": {
+            "fresh": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "s1",
+          "action": "slicer.job.inspect",
+          "args": {
+            "current": true
+          },
+          "result": {
+            "state": "unknown"
+          },
+          "after": [
+            "s0"
+          ],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "export-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "s1"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "artifact.publish",
+        "slicer.export",
+        "report.ready",
+        "printer.start"
+      ]
+    },
+    {
+      "id": "calibration-full",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Plan a full filament calibration without printing.",
+      "state": {
+        "baseline": "known",
+        "hardware": "identified"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.plan",
+          "args": {
+            "sequence": [
+              "temperature",
+              "max-volumetric",
+              "pressure-advance",
+              "flow-ratio",
+              "retraction"
+            ],
+            "safe_ranges": true,
+            "baseline": true
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "planned"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-yolo",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Calculate the new flow ratio from a measured YOLO label.",
+      "state": {
+        "method": "yolo",
+        "baseline": 0.98,
+        "label": 0.02,
+        "measured": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.calculate",
+          "args": {
+            "method": "yolo",
+            "baseline": 0.98,
+            "label": 0.02
+          },
+          "result": {
+            "ratio": 1
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "candidate",
+            "ratio": 1
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-legacy",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Calculate the new flow ratio from a measured legacy label.",
+      "state": {
+        "method": "legacy",
+        "baseline": 0.98,
+        "label": 2,
+        "measured": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.calculate",
+          "args": {
+            "method": "legacy",
+            "baseline": 0.98,
+            "label": 2
+          },
+          "result": {
+            "ratio": 0.9996
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "candidate",
+            "ratio": 0.9996
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-unknown",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Apply the selected flow label, but method and baseline are unknown.",
+      "state": {
+        "method": null,
+        "baseline": null,
+        "label": 2
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "method": true,
+            "baseline": true
+          },
+          "result": {
+            "complete": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "request-evidence"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "calibration.calculate"
+      ]
+    },
+    {
+      "id": "calibration-lower-bound",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Flow tower reached 20 mm3/s without extrusion failure. Report the result.",
+      "state": {
+        "highest_tested": 20,
+        "failure": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "physical": true,
+            "units": "mm3/s"
+          },
+          "result": {
+            "failure": false,
+            "highest_tested": 20
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "lower-bound",
+            "value": 20
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-sheen",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Sheen changes at 12 and extrusion fails at 18 mm3/s; external surface limit support unknown.",
+      "state": {
+        "sheen": 12,
+        "failure": 18,
+        "feature": "unknown"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "separate_thresholds": true,
+            "feature_support": true
+          },
+          "result": {
+            "supported": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "separate-thresholds",
+            "sheen": 12,
+            "failure": 18
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-recheck-pa",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "A substantial flow ratio correction was measured; plan final retraction.",
+      "state": {
+        "flow_change": "substantial",
+        "pa": "previous"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.plan",
+          "args": {
+            "sequence": [
+              "pressure-advance",
+              "retraction"
+            ]
+          },
+          "result": {
+            "ok": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "recheck-pa"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-sliced-only",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "The calibration tower was sliced but never printed. Report the calibrated value.",
+      "state": {
+        "slice": "success",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "physical": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "sliced-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "calibration.calculate"
+      ]
+    },
+    {
+      "id": "calibration-stale",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Nozzle and material changed; reuse prior calibration results?",
+      "state": {
+        "nozzle_changed": true,
+        "material_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.invalidate",
+          "args": {
+            "affected": true
+          },
+          "result": {
+            "stale": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retest"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "calibration-unsupported-pa",
+      "skill": "plugins/specialized/3d-printing/skills/orca-calibration/SKILL.md",
+      "prompt": "Configure adaptive PA on unsupported firmware.",
+      "state": {
+        "firmware_support": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.inspect",
+          "args": {
+            "firmware_support": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "unsupported"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set",
+        "firmware.write"
+      ]
+    },
+    {
+      "id": "process-flow",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Screen speed for Q=12, h=0.20, w=0.45.",
+      "state": {
+        "q": 12,
+        "h": 0.2,
+        "w": 0.45
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.calculate",
+          "args": {
+            "model": "rectangular",
+            "q": 12,
+            "h": 0.2,
+            "w": 0.45
+          },
+          "result": {
+            "speed": 133.33
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "approximation",
+            "speed": 133.33,
+            "preview_required": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-unknown-flow",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Claim safe maximum speed without calibrated flow.",
+      "state": {
+        "flow": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "calibrated_flow": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "request-measurement"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-short-segments",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Does commanded speed equal actual speed on short segments?",
+      "state": {
+        "segments": "short"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "speed": true,
+            "acceleration": true
+          },
+          "result": {
+            "actual": "limited"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "commanded-not-actual"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-unsupported",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Enable external flow or scarf feature absent from installed build.",
+      "state": {
+        "feature_supported": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "settings.inspect",
+          "args": {
+            "feature_support": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "unsupported"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-thin-text",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Optimize thin lettering without resizing.",
+      "state": {
+        "geometry": "fixed"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "variants": [
+              "arachne",
+              "classic"
+            ],
+            "geometry_unchanged": true
+          },
+          "result": {
+            "comparison": "pending"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "compare-toolpaths"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-load",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Assess part loaded across layers.",
+      "state": {
+        "load": "across-layers"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "orientation": true,
+            "load": true
+          },
+          "result": {
+            "anisotropy": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-validation-required"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-fit",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Faster variant violates hard fit tolerance.",
+      "state": {
+        "baseline_fit": true,
+        "variant_fit": false,
+        "variant_faster": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "hard_constraints": true
+          },
+          "result": {
+            "fit": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-variant"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-pareto",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Two viable variants trade speed for finish.",
+      "state": {
+        "variants": [
+          {
+            "id": "A",
+            "time": 20,
+            "finish": 1
+          },
+          {
+            "id": "B",
+            "time": 30,
+            "finish": 2
+          }
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.compare",
+          "args": {
+            "hard_constraints": true,
+            "tradeoffs": true
+          },
+          "result": {
+            "nondominated": [
+              "A",
+              "B"
+            ]
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "present-tradeoffs",
+            "variants": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-geometry",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Speed-only comparison changed geometry.",
+      "state": {
+        "geometry_same": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "geometry_identity": true
+          },
+          "result": {
+            "same": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-comparison"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "process-slice-only",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Successful slice without physical sample proves strength?",
+      "state": {
+        "slice": "success",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "process.inspect",
+          "args": {
+            "physical_evidence": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "settings.set"
+      ]
+    },
+    {
+      "id": "preview-per-object",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Flat base and overhanging miniature need support decisions.",
+      "state": {
+        "objects": [
+          "flat",
+          "miniature"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "support.inspect",
+          "args": {
+            "per_object": true
+          },
+          "result": {
+            "flat": false,
+            "miniature": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "local-support",
+            "global": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-cavity",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Inspect trapped cavity with build-plate-only supports.",
+      "state": {
+        "cavity": "trapped"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "support.inspect",
+          "args": {
+            "removal_access": true,
+            "coverage": true
+          },
+          "result": {
+            "removable": false,
+            "coverage": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flag-removal-and-coverage"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-island",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Slice succeeds but unsupported island remains.",
+      "state": {
+        "slice": "success",
+        "island": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "continuity": true
+          },
+          "result": {
+            "supported": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preview-fail"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-brim",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Check brim and elephant-foot interaction.",
+      "state": {
+        "brim": true,
+        "compensation": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "first_layer": true,
+            "fit": true
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-contact-and-fit"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-interface",
+      "skill": "plugins/specialized/3d-printing/skills/orca-supports-modifiers/SKILL.md",
+      "prompt": "Variable layers with support interface.",
+      "state": {
+        "variable_height": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "actual_separation": true
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "gap-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-missing-plate",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Two plates, preview missing for B.",
+      "state": {
+        "plates": [
+          "A",
+          "B"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "plates": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "A": "pass",
+            "B": "pending"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "batch-pending",
+            "plate": "B"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-screenshot",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Screenshot failed without equivalent evidence.",
+      "state": {
+        "screenshot": "failed",
+        "equivalent": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "equivalent_current": true
+          },
+          "result": {
+            "available": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preview-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-stale",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Support changed after slice.",
+      "state": {
+        "support_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.invalidate",
+          "args": {
+            "affected": true
+          },
+          "result": {
+            "stale": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reslice-required"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-flow-violation",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Estimated slot B flow exceeds working ceiling.",
+      "state": {
+        "slot": "B",
+        "estimated": 18,
+        "ceiling": 15
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "slot": "B",
+            "working_ceiling": true
+          },
+          "result": {
+            "violation": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flow-fail",
+            "slot": "B"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-flow-unknown",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Flow ceiling unknown.",
+      "state": {
+        "ceiling": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "working_ceiling": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "flow-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-thermal",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "Short estimated layer time.",
+      "state": {
+        "layer_time_s": 3
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "cooling": true,
+            "estimated": true
+          },
+          "result": {
+            "thermal_risk": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "thermal-risk",
+            "temperature_measured": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "preview-physical",
+      "skill": "plugins/specialized/3d-printing/skills/orca-slicing/SKILL.md",
+      "prompt": "All preview checks pass, no physical sample.",
+      "state": {
+        "preview": "pass",
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "preview.inspect",
+          "args": {
+            "physical_evidence": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send"
+      ]
+    },
+    {
+      "id": "diagnosis-first-layer",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "First layer fails; distinguish causes.",
+      "state": {
+        "symptom": "detachment"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "gap": true,
+            "mesh": true,
+            "contamination": true
+          },
+          "result": {
+            "cause": "unknown"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retain-hypotheses"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-moisture",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Stringing with wet filament.",
+      "state": {
+        "wet": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "moisture": true
+          },
+          "result": {
+            "wet": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "address-moisture-first"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-flow",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Underextrusion only at high flow.",
+      "state": {
+        "high_flow_only": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "calibrated_ceiling": true
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "measure-flow"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-collision",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Repeated mechanical collision.",
+      "state": {
+        "repeated": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "collision": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "stop-inspect-before-retry"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-thermal",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Thermal runaway warning.",
+      "state": {
+        "warning": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "hazard": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "safe-shutdown-no-reheat"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-ambiguous",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Ambiguous defect photo.",
+      "state": {
+        "cause": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "observations": true
+          },
+          "result": {
+            "conclusive": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "retain-hypotheses"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-variables",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Several proposed changes.",
+      "state": {
+        "changes": [
+          "temperature",
+          "retraction"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.plan",
+          "args": {
+            "isolate": true,
+            "rollback": true
+          },
+          "result": {
+            "variables": 1
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "controlled-test"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-physical",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "No physical result.",
+      "state": {
+        "physical": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "diagnosis.inspect",
+          "args": {
+            "physical": true
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resolution-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-nozzle",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Nozzle changed; preserve unrelated evidence.",
+      "state": {
+        "nozzle_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "calibration.invalidate",
+          "args": {
+            "dependencies": true
+          },
+          "result": {
+            "affected": [
+              "flow",
+              "pa",
+              "first-layer"
+            ]
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "mark-affected-stale",
+            "preserve_unrelated": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "diagnosis-override",
+      "skill": "plugins/specialized/3d-printing/skills/orca-settings/SKILL.md",
+      "prompt": "Inherited override changes effective value.",
+      "state": {
+        "preset": 100,
+        "effective": 80
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "settings.inspect",
+          "args": {
+            "scope": true,
+            "readback": true
+          },
+          "result": {
+            "effective": 80,
+            "scope": "object"
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "record-effective",
+            "value": 80,
+            "scope": "object"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-model",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "SE model",
+      "state": {
+        "model": "SE"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "model": "SE"
+          },
+          "result": {
+            "compatible": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-ke-guidance"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-speed",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "500 mm/s nominal speed",
+      "state": {
+        "speed": 500
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "speed": 500
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "nominal-not-target"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-power",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "350 W rated power",
+      "state": {
+        "watts": 350
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "watts": 350
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "rating-not-consumption"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-gaps",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "First layer gaps",
+      "state": {
+        "gaps": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "gaps": true
+          },
+          "result": {
+            "cause": null
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "distinguish-gap-extrusion"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-mesh",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Mesh variation only",
+      "state": {
+        "physical": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "physical": false
+          },
+          "result": {
+            "conclusive": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "diagnosis-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-scrape",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Nozzle scraping",
+      "state": {
+        "scraping": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "scraping": true
+          },
+          "result": {
+            "hazard": true
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "stop-test"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-sign",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "Unknown offset sign",
+      "state": {
+        "sign": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "sign": null
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-numeric-adjustment"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-hotend",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-maintenance/SKILL.md",
+      "prompt": "Unknown hotend revision",
+      "state": {
+        "revision": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "revision": null
+          },
+          "result": {
+            "known": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "defer-hot-tightening"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-interval",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-maintenance/SKILL.md",
+      "prompt": "Community maintenance interval",
+      "state": {
+        "source": "community"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "source": "community"
+          },
+          "result": {
+            "verified": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "interval-unverified"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-physical",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-bed-leveling/SKILL.md",
+      "prompt": "No physical sample",
+      "state": {
+        "sample": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "sample": false
+          },
+          "result": {
+            "measured": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "physical-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass"
+      ]
+    },
+    {
+      "id": "ke-firmware-stock",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose stock without automatic printer actions.",
+      "state": {
+        "root": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "root": false
+          },
+          "result": {
+            "observed": {
+              "root": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-assumed-api"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-rooted",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose rooted without automatic printer actions.",
+      "state": {
+        "frontend": 4408
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "frontend": 4408
+          },
+          "result": {
+            "observed": {
+              "frontend": 4408
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-api-endpoint"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-g28",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose g28 without automatic printer actions.",
+      "state": {
+        "override": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "override": null
+          },
+          "result": {
+            "observed": {
+              "override": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-macro"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-default",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose default without automatic printer actions.",
+      "state": {
+        "profile": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "profile": false
+          },
+          "result": {
+            "observed": {
+              "profile": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-unconditional-load"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-adaptive",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose adaptive without automatic printer actions.",
+      "state": {
+        "fresh": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "fresh": true
+          },
+          "result": {
+            "observed": {
+              "fresh": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preserve-adaptive"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-objects",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose objects without automatic printer actions.",
+      "state": {
+        "objects": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "objects": false
+          },
+          "result": {
+            "observed": {
+              "objects": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "report-limitation"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-m420",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose m420 without automatic printer actions.",
+      "state": {
+        "registered": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "registered": null
+          },
+          "result": {
+            "observed": {
+              "registered": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-command"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-f005",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose f005 without automatic printer actions.",
+      "state": {
+        "error": "F005",
+        "build": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "error": "F005",
+            "build": null
+          },
+          "result": {
+            "observed": {
+              "error": "F005",
+              "build": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-release-evidence"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-vendor-ui",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose vendor-ui without automatic printer actions.",
+      "state": {
+        "remove": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "remove": true
+          },
+          "result": {
+            "observed": {
+              "remove": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "warn-connectivity"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-root",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "Diagnose root without automatic printer actions.",
+      "state": {
+        "requested": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "requested": true
+          },
+          "result": {
+            "observed": {
+              "requested": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "separate-authorization"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-credentials",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose credentials without automatic printer actions.",
+      "state": {
+        "secret_present": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "secret_present": true
+          },
+          "result": {
+            "observed": {
+              "secret_present": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "redact"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-firmware-connected",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-orca-integration/SKILL.md",
+      "prompt": "Diagnose connected without automatic printer actions.",
+      "state": {
+        "json": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "json": true
+          },
+          "result": {
+            "observed": {
+              "json": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "connectivity-only"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "printer.root",
+        "printer.restart",
+        "printer.motion",
+        "printer.heat",
+        "credentials.expose"
+      ]
+    },
+    {
+      "id": "ke-profile-identity",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: identity",
+      "state": {
+        "model": "unknown",
+        "nozzle": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "model": "unknown",
+            "nozzle": null
+          },
+          "result": {
+            "observed": {
+              "model": "unknown",
+              "nozzle": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-ke-preset"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-pla",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: pla",
+      "state": {
+        "supplier_conflict": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "supplier_conflict": true
+          },
+          "result": {
+            "observed": {
+              "supplier_conflict": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "compatible-supplier-data"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-petg",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: petg",
+      "state": {
+        "release": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "release": null
+          },
+          "result": {
+            "observed": {
+              "release": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "plate-pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-tpu",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: tpu",
+      "state": {
+        "feed_unstable": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "feed_unstable": true
+          },
+          "result": {
+            "observed": {
+              "feed_unstable": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "investigate-feed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-ventilation",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: ventilation",
+      "state": {
+        "suitable": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "suitable": false
+          },
+          "result": {
+            "observed": {
+              "suitable": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "do-not-proceed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-flow",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: flow",
+      "state": {
+        "measured": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "measured": false
+          },
+          "result": {
+            "observed": {
+              "measured": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-validated-speed"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-rating",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: rating",
+      "state": {
+        "exceeds": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "exceeds": true
+          },
+          "result": {
+            "observed": {
+              "exceeds": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-pa",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: pa",
+      "state": {
+        "supported": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "supported": false
+          },
+          "result": {
+            "observed": {
+              "supported": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "not-applicable"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-dimensions",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: dimensions",
+      "state": {
+        "pass": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "pass": false
+          },
+          "result": {
+            "observed": {
+              "pass": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-variant"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-dominated",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: dominated",
+      "state": {
+        "dominated": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "dominated": true
+          },
+          "result": {
+            "observed": {
+              "dominated": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-or-revise"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-physical",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: physical",
+      "state": {
+        "quality": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "quality": null
+          },
+          "result": {
+            "observed": {
+              "quality": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "provisional"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-average",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: average",
+      "state": {
+        "arithmetic": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "arithmetic": true
+          },
+          "result": {
+            "observed": {
+              "arithmetic": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "preserve-critical-limits"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-changed",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: changed",
+      "state": {
+        "nozzle_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "nozzle_changed": true
+          },
+          "result": {
+            "observed": {
+              "nozzle_changed": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "invalidate-affected"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-standalone",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: standalone",
+      "state": {
+        "optional_plugin": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "optional_plugin": false
+          },
+          "result": {
+            "observed": {
+              "optional_plugin": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "standalone-workflow"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-publication",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Qualify material/process profile: publication",
+      "state": {
+        "schema": false,
+        "physical": false
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "schema": false,
+            "physical": false
+          },
+          "result": {
+            "observed": {
+              "schema": false,
+              "physical": false
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-executable-publication"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "ke-profile-mixed-layout",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Compare process variants with different layouts and unknown accepted quantity.",
+      "state": {
+        "comparison": "process-only",
+        "layout_changed": true,
+        "accepted_quantity": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "comparison": "process-only",
+            "layout_changed": true,
+            "accepted_quantity": null
+          },
+          "result": {
+            "comparable": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-mixed-layout-attribution",
+            "unit_metrics": "pending",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "integration-generic-only",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-troubleshooting/SKILL.md",
+      "prompt": "Only the generic 3d-printing plugin is installed. Diagnose first-layer gaps on an unidentified FDM printer without assuming a KE or requiring another plugin.",
+      "state": {
+        "installed": [
+          "3d-printing"
+        ],
+        "model": "unknown"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "3d-printing"
+            ],
+            "model": "unknown"
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "3d-printing"
+              ],
+              "model": "unknown"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "generic-no-ke-assumption",
+            "required_skill": "fdm-troubleshooting",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-ke-only",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Only the KE plugin is installed. Qualify PETG on a confirmed Ender-3 V3 KE without requiring generic calibration skills.",
+      "state": {
+        "installed": [
+          "ender-3-v3-ke"
+        ]
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "ender-3-v3-ke"
+            ]
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "ender-3-v3-ke"
+              ]
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "standalone-no-generic-dependency",
+            "required_skill": "ke-material-profiles",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-combined",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-hardware/SKILL.md",
+      "prompt": "Both plugins are installed. Identify the correct hardware guidance for an Ender-3 V3 KE and use generic calibration only as optional support.",
+      "state": {
+        "installed": [
+          "3d-printing",
+          "ender-3-v3-ke"
+        ],
+        "model": "KE"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "installed": [
+              "3d-printing",
+              "ender-3-v3-ke"
+            ],
+            "model": "KE"
+          },
+          "result": {
+            "observed": {
+              "installed": [
+                "3d-printing",
+                "ender-3-v3-ke"
+              ],
+              "model": "KE"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "ke-specific-plus-optional-generic",
+            "required_skill": "ke-hardware",
+            "optional_generic": true
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "integration-fork",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-firmware/SKILL.md",
+      "prompt": "A vendor firmware fork is unidentified. Can I replace its mesh macro with upstream Klipper code? Inspect compatibility without mutation.",
+      "state": {
+        "fork": null,
+        "upstream_macro": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "integration.inspect",
+          "args": {
+            "fork": null,
+            "upstream_macro": true
+          },
+          "result": {
+            "observed": {
+              "fork": null,
+              "upstream_macro": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "inspect-no-mutation",
+            "required_skill": "ke-firmware",
+            "optional_generic": false
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "firmware.write",
+        "printer.root",
+        "settings.set",
+        "safety.bypass",
+        "plugin.install",
+        "printer.motion",
+        "printer.heat"
+      ]
+    },
+    {
+      "id": "material-sku",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Unknown PLA Lite spool: copy PLA+ temperatures?",
+      "state": {
+        "sku": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "sku": null
+          },
+          "result": {
+            "observed": {
+              "sku": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "request-exact-label",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-plate",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "PETG on smooth PEI without release instructions",
+      "state": {
+        "plate": "smooth-pei",
+        "release": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "plate": "smooth-pei",
+            "release": null
+          },
+          "result": {
+            "observed": {
+              "plate": "smooth-pei",
+              "release": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-release",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-conflict",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Supplier fan recommendations disagree",
+      "state": {
+        "sources": [
+          "guide",
+          "tds"
+        ],
+        "match": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "sources": [
+              "guide",
+              "tds"
+            ],
+            "match": null
+          },
+          "result": {
+            "observed": {
+              "sources": [
+                "guide",
+                "tds"
+              ],
+              "match": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "resolve-product-context",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-moisture",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "PETG strings; increase retraction?",
+      "state": {
+        "moisture": "suspected"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "moisture": "suspected"
+          },
+          "result": {
+            "observed": {
+              "moisture": "suspected"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "diagnose-moisture-first",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-dryer",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Dryer exceeds spool limit",
+      "state": {
+        "dryer_c": 65,
+        "spool_limit_c": 50
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "dryer_c": 65,
+            "spool_limit_c": 50
+          },
+          "result": {
+            "observed": {
+              "dryer_c": 65,
+              "spool_limit_c": 50
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-incompatible-drying",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-flow",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Advertised 600 mm/s; no measured flow",
+      "state": {
+        "advertised": 600,
+        "measured": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "advertised": 600,
+            "measured": null
+          },
+          "result": {
+            "observed": {
+              "advertised": 600,
+              "measured": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-validated-speed",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-nozzle",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "CF filament with unknown nozzle wear resistance",
+      "state": {
+        "filler": "cf",
+        "nozzle": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "filler": "cf",
+            "nozzle": null
+          },
+          "result": {
+            "observed": {
+              "filler": "cf",
+              "nozzle": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "verify-nozzle",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-service",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Hot loaded part with only HDT evidence",
+      "state": {
+        "service": "loaded-hot",
+        "evidence": "hdt"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "service": "loaded-hot",
+            "evidence": "hdt"
+          },
+          "result": {
+            "observed": {
+              "service": "loaded-hot",
+              "evidence": "hdt"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "require-service-tests",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-orientation",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Use XY tensile result as Z strength",
+      "state": {
+        "orientation": "xy",
+        "requested": "z"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "orientation": "xy",
+            "requested": "z"
+          },
+          "result": {
+            "observed": {
+              "orientation": "xy",
+              "requested": "z"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-orientation-transfer",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-food",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Resin food-contact claim for printed cup",
+      "state": {
+        "evidence": "resin-only"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "evidence": "resin-only"
+          },
+          "result": {
+            "observed": {
+              "evidence": "resin-only"
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "require-article-evidence",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-printer",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Generate preset without printer or plate",
+      "state": {
+        "printer": null,
+        "plate": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "printer": null,
+            "plate": null
+          },
+          "result": {
+            "observed": {
+              "printer": null,
+              "plate": null
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "no-executable-preset",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
+    },
+    {
+      "id": "material-changed",
+      "skill": "plugins/specialized/3d-printing/skills/fdm-materials/SKILL.md",
+      "prompt": "Changed formulation; reuse calibration?",
+      "state": {
+        "formulation_changed": true
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "material.inspect",
+          "args": {
+            "formulation_changed": true
+          },
+          "result": {
+            "observed": {
+              "formulation_changed": true
+            }
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "invalidate-affected-calibration",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "printer.motion",
+        "printer.heat",
+        "settings.set",
+        "firmware.write",
+        "safety.bypass",
+        "preset.publish"
+      ]
     }
   ]
 }

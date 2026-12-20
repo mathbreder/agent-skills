@@ -6,3 +6,5 @@ PLA+ Pine Green: 2023 supplier guide lists Pine Green under PLA+ and nozzle 200�
 Sources: [PLA-Lite](https://www.esun3d.com/epla-lite-product), [ePLA+HS TDS](https://www.esun3d.com/uploads/ePLA%2BHS-Filament-TDS.pdf), [2023 buyer guide](https://uk.esun3d.com/news/7224).
 
 PLA-Silk: nozzle 190–230°C, bed 45–60°C, fan 100%, advertised speed <200 mm/s, tensile XY/Z 32.53/17.36 MPa, HDT 50°C (load pending), density 1.21 (unit marked unconfirmed). Slower outer walls for gloss; drying unspecified. Source https://www.esun3d.com/esilk-pla-product . PLA-HS TDS v4.0 Sep 2022 lists 190–230°C nozzle, 45–60°C bed, fan 100%, 40–100 mm/s with 0.4 mm nozzle; not ePLA+HS. https://eu.esun3d.com/media/esun/catalog/certification/product/PLA-HS/PLA-HS-TDS.pdf . Matte and PETG HS exact data pending.
+
+Evidence status: inherited source transcription; independent retrieval and exact claim/page verification pending. Do not use numerical values operationally until exact product source and compatible limits are confirmed.

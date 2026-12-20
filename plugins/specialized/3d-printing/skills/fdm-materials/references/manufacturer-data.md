@@ -21,3 +21,5 @@ Sources:
 - https://www.esun3d.com/pla-pro-product
 
 See [product catalog](catalog/README.md) for Bambu PLA Lite and eSUN variants. Exact ePLA Pine Green SKU still requires label confirmation; do not substitute PLA+ values.
+
+Evidence status: inherited source transcription; independent retrieval and exact claim/page verification pending. Do not use numerical values operationally until exact product source and compatible limits are confirmed.
