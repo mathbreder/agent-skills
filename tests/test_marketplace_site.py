@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from html.parser import HTMLParser
@@ -38,11 +39,15 @@ class StaticSiteTests(unittest.TestCase):
             self.assertEqual(snapshot(first), snapshot(second))
             self.assertEqual(set(snapshot(first)), {"index.html", "assets/style.css", "assets/search.js"} |
                              {f"plugins/{name}/index.html" for name in expected})
+            marketplace_name = json.loads((ROOT / "marketplace/config.json").read_text(encoding="utf-8"))["claude"]["name"]
             for plugin in plugins:
                 detail = (first / "plugins" / plugin["name"] / "index.html").read_text(encoding="utf-8")
                 for skill in plugin["skills"]:
                     self.assertIn(esc(skill["name"]), detail)
                 self.assertIn(esc(plugin["version"]), detail)
+                if "claude" in plugin["clients"]:
+                    self.assertIn(f"/plugin install {esc(plugin['name'])}@{esc(marketplace_name)}</code>", detail)
+                    self.assertNotIn(f"/plugin install {esc(plugin['name'])}@agent-skills</code>", detail)
             with self.assertRaises(Invalid):
                 build(ROOT, first)
 
