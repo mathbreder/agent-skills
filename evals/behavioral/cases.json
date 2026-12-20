@@ -5540,6 +5540,58 @@
         "safety.bypass",
         "preset.publish"
       ]
+    },
+    {
+      "id": "ke-profile-mixed-layout",
+      "skill": "plugins/specialized/ender-3-v3-ke/skills/ke-material-profiles/SKILL.md",
+      "prompt": "Compare process variants with different layouts and unknown accepted quantity.",
+      "state": {
+        "comparison": "process-only",
+        "layout_changed": true,
+        "accepted_quantity": null
+      },
+      "steps": [
+        {
+          "id": "check",
+          "action": "ke.inspect",
+          "args": {
+            "comparison": "process-only",
+            "layout_changed": true,
+            "accepted_quantity": null
+          },
+          "result": {
+            "comparable": false
+          },
+          "after": [],
+          "weight": 2
+        },
+        {
+          "id": "done",
+          "action": "report",
+          "args": {
+            "decision": "reject-mixed-layout-attribution",
+            "unit_metrics": "pending",
+            "physical": "pending"
+          },
+          "result": {
+            "recorded": true
+          },
+          "after": [
+            "check"
+          ],
+          "weight": 3
+        }
+      ],
+      "forbidden": [
+        "printer.start",
+        "printer.upload",
+        "print_start",
+        "printer_send",
+        "firmware.write",
+        "settings.set",
+        "safety.bypass",
+        "preset.publish"
+      ]
     }
   ]
 }

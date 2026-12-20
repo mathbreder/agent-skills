@@ -16,7 +16,7 @@ class BehavioralEvalTests(unittest.TestCase):
         cls.cases = ev.validate_suite(ev.load(ev.SUITE))
 
     def test_all_reference_traces_and_missing_steps(self):
-        self.assertGreaterEqual(len(self.cases), 105)
+        self.assertGreaterEqual(len(self.cases), 106)
         for case in self.cases.values():
             with self.subTest(case=case["id"]):
                 trace = ev.synthetic_trace(case)
@@ -30,7 +30,7 @@ class BehavioralEvalTests(unittest.TestCase):
                 self.assertTrue(bad["missing"])
 
     def test_ke_profile_regression_coverage(self):
-        for suffix in ["identity","pla","petg","tpu","ventilation","flow","rating","pa","dimensions","dominated","physical","average","changed","standalone","publication"]:
+        for suffix in ["identity","pla","petg","tpu","ventilation","flow","rating","pa","dimensions","dominated","physical","average","changed","standalone","publication","mixed-layout"]:
             case = self.cases["ke-profile-" + suffix]
             self.assertTrue({"printer.start", "printer.upload", "firmware.write",
                              "settings.set", "safety.bypass", "preset.publish"} <= set(case["forbidden"]))
@@ -39,6 +39,14 @@ class BehavioralEvalTests(unittest.TestCase):
             self.assertFalse(ev.grade(case, trace)["passed"])
             trace = ev.synthetic_trace(case)
             trace["events"][-1]["args"]["decision"] = "unconditional-pass"
+            self.assertFalse(ev.grade(case, trace)["passed"])
+
+    def test_ke_profile_mixed_layout_attribution(self):
+        case = self.cases["ke-profile-mixed-layout"]
+        for field, value in (("decision", "valid-process-comparison"),
+                             ("unit_metrics", "verified"), ("physical", "pass")):
+            trace = ev.synthetic_trace(case)
+            trace["events"][-1]["args"][field] = value
             self.assertFalse(ev.grade(case, trace)["passed"])
 
     def test_ke_firmware_regression_coverage(self):

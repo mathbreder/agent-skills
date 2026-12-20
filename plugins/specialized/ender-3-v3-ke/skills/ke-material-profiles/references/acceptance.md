@@ -17,3 +17,5 @@ Matching ke-profile-* fixtures exercise the synthetic rubric, not observed agent
 - Changed nozzle or filament: invalidate affected measurements.
 - Missing optional generic plugin: standalone workflow remains usable.
 - No physical acceptance or schema validation: no executable preset publication.
+
+- Mixed layout in a process-only comparison: reject attribution; require separate layout experiment, normalized equivalent accepted outputs and physical requalification.
