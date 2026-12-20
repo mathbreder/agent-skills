@@ -13,3 +13,5 @@ Do not automatically root, change firmware, write machine settings, upload jobs 
 
 Reference: https://wiki.creality.com/en/ender-series/ender-3-v3-ke
 
+
+See [synthetic acceptance scenarios](../ke-bed-leveling/references/acceptance.md).

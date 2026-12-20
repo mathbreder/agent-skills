@@ -1,4 +1,6 @@
-# Acceptance specifications (not executed)
+# Acceptance specifications
+
+Matching ke-firmware-* synthetic fixtures exercise the rubric, not observed agent or live connectivity.
 - Stock firmware: no assumed Moonraker or root.
 - Rooted KE: verify actual service endpoints; frontend port is not API proof.
 - Unknown G28 override: no universal mesh-clearing claim.

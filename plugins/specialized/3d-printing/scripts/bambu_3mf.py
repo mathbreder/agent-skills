@@ -14,7 +14,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from common import publish
-from slicer_export import detect, export
+from slicer_export import detect, export, parse_printable_plates
 
 # Process-only starting points, not calibrated profiles or strength guarantees.
 PRESETS = {
@@ -174,7 +174,8 @@ def verify_project(path, report, applied, plate_names=None, sequence=None):
 def make_project(inputs, output, *, binary, machine, process, filaments,
                  expected_plates, expected_objects, preset=None, overrides=None,
                  arrange=False, orient=False, slice_all=False, assemble=None,
-                 plate_names=None, sequence=None, timeout=600, expected_layout=None):
+                 plate_names=None, sequence=None, timeout=600, expected_layout=None,
+                 expected_printable_plates=None):
     validate_profile(machine, "machine")
     for path in filaments:
         validate_profile(path, "filament")
@@ -193,7 +194,8 @@ def make_project(inputs, output, *, binary, machine, process, filaments,
         return export(binary, inputs, output, settings=(machine, prepared), filaments=filaments,
                       arrange=arrange, orient=orient, ensure_on_bed=True, slice_all=slice_all,
                       assemble=assemble, expected_plates=expected_plates, expected_objects=expected_objects,
-                      timeout=timeout, expected_layout=expected_layout, verify=lambda path, report:
+                      timeout=timeout, expected_layout=expected_layout,
+                      expected_printable_plates=expected_printable_plates, verify=lambda path, report:
                       verify_project(path, report, applied, plate_names, required_sequence))
 
 
@@ -229,6 +231,8 @@ def main(argv=None):
     native.add_argument("--expected-objects", required=True, type=int)
     native.add_argument("--expect-plate-name", action="append")
     native.add_argument("--expect-sequence", choices=("by layer", "by object"))
+    native.add_argument("--expected-printable-plate", action="append", metavar="ID:COUNT",
+                        help="approved printable instance count for each printable plate; repeat")
     native.add_argument("--expected-layout", type=Path, help="approved JSON layout plan")
     native.add_argument("--timeout", type=int, default=600)
     for command in (pre, native):
@@ -259,7 +263,8 @@ def main(argv=None):
                                   plate_names=args.expect_plate_name, sequence=args.expect_sequence,
                                   timeout=args.timeout,
                                   expected_layout=load_plan(args.expected_layout)
-                                  if args.expected_layout else None)
+                                  if args.expected_layout else None,
+                                  expected_printable_plates=parse_printable_plates(args.expected_printable_plate))
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile, ET.ParseError) as exc:
