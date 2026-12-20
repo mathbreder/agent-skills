@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- No changes recorded.
+
+## [0.2.0] - candidate
+
+- Updated public candidate; remaining acceptance gates unchanged.
 - Add printer-neutral PLA/PETG material knowledge, provisional supplier catalog, qualification and seventeen synthetic regressions (#92); broaden supplier evidence, distinguish PETG/PETG+, preserve Hyper PETG source discrepancies, record a two-agent consultative pilot, and prepare physical acceptance and scoped deferral/resumption. Full independent source, formal observed and physical acceptance pending.
 
 - Add integrated offline routing and structural regressions, client acceptance matrix and inherited source audit ledger (#82); independent source/PDF, client and physical acceptance pending.
