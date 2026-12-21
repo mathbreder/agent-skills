@@ -455,7 +455,7 @@ def verify_sliced_output(output_3mf: str | Path, *, plate_index: int = 0) -> dic
         report = inspect_archive(out_path, detailed=True, verify_sliced=True)
         return {
             "mode": "all_plates",
-            "sliced_gcode": report["sliced_gcode"],
+            "sliced_gcode": report["sliced_plates"],
             "slice_info": parse_slice_info(out_path),
         }
 
