@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import batch_manifest
 import multiplate_pipeline as pipeline
 import native_3mf_generator as gen
 import orca_cli
@@ -322,10 +323,15 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
             manifest_path=manifest,
         )
         self.assertTrue(res["valid"], res["validation"]["issues"])
+        self.assertTrue(res["artifact_valid"])
+        self.assertTrue(res["order_complete"])
+        self.assertTrue(res["published"])
         self.assertTrue(res["sources_intact"])
         self.assertEqual(res["metrics"]["plate_count"], 2)  # PLA and PETG separated
         self.assertTrue(out.is_file())
         self.assertTrue(manifest.is_file())
+        mdoc = batch_manifest.load(manifest)
+        self.assertEqual(sorted(mdoc["items"].keys()), ["plate_1", "plate_2"])
         self.assertEqual(res["unplaced_items"], [])
         self.assertTrue(len(res["compatibility_warnings"]) > 0)
 
@@ -423,6 +429,8 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
         self.assertNotIn("SEQUENTIAL_CONSTRAINTS_MISSING", codes)
         self.assertNotIn("SEQUENTIAL_GANTRY_COLLISION", codes)
         self.assertFalse(res["valid"])
+        self.assertFalse(res["published"])
+        self.assertFalse(out_ok.exists())
         self.assertIn("SEQUENTIAL_ORDER_AND_SWEPT_VOLUME_UNVERIFIED", codes)
         self.assertEqual(res["metrics"]["plate_count"], 1)
 
@@ -433,6 +441,165 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
             pipeline.run_hybrid_pipeline(
                 items, (220.0, 220.0, 240.0), self.root / "prod_nometa.3mf", structural_only=False
             )
+
+    def test_pipeline_rejects_invalid_candidate_and_falls_back_to_baseline(self):
+        verts, faces = _cube_mesh(20.0)
+        items = [
+            {"name": "A", "vertices": verts, "faces": faces, "is_concave": True, "material_thermal_group": "PLA"},
+            {"name": "B", "vertices": verts, "faces": faces, "is_concave": True, "material_thermal_group": "PLA"},
+        ]
+        base_res = pipeline.nester.nest_items(items, (120.0, 120.0, 200.0), strategy="maxrects")
+        fake_alt = {**base_res, "strategy": "nfp_polygon", "bbox_utilization": 0.99}
+        real_validate = pipeline.validator.validate_3mf
+        call_count = {"n": 0}
+
+        def fake_validate(path, **kwargs):
+            call_count["n"] += 1
+            # Fail the second validation call (the nfp_polygon candidate)
+            if call_count["n"] == 2:
+                return {"valid": False, "error_count": 1, "issues": [{"code": "GEOM_COLLISION", "severity": "error"}]}
+            return real_validate(path, **kwargs)
+
+        out = self.root / "fallback.3mf"
+        with patch.object(pipeline.nester, "nest_items", side_effect=[base_res, fake_alt]), \
+             patch.object(pipeline.validator, "validate_3mf", side_effect=fake_validate):
+            res = pipeline.run_hybrid_pipeline(items, (120.0, 120.0, 200.0), out, structural_only=True)
+        self.assertTrue(res["valid"], res["validation"]["issues"])
+        self.assertTrue(res["published"])
+        self.assertEqual(res["routing"][0]["selected_strategy"], "maxrects")
+        self.assertEqual(res["routing"][0]["fallback_reason"], "candidate_failed_independent_validation")
+        self.assertEqual(res["routing"][0]["candidates_tried"][1]["rejection_reason"], "failed_independent_validation")
+
+    def test_pipeline_stages_output_and_refuses_unplaced_partial_order(self):
+        v_ok, f_ok = _cube_mesh(20.0)
+        v_huge, f_huge = _cube_mesh(300.0)
+        items = [
+            {"name": "Fit", "vertices": v_ok, "faces": f_ok, "material_thermal_group": "PLA"},
+            {"name": "TooBig", "vertices": v_huge, "faces": f_huge, "material_thermal_group": "PLA"},
+        ]
+        out_refused = self.root / "partial_refused.3mf"
+        res_refused = pipeline.run_hybrid_pipeline(items, (120.0, 120.0, 200.0), out_refused, structural_only=True)
+        self.assertTrue(res_refused["artifact_valid"])
+        self.assertFalse(res_refused["order_complete"])
+        self.assertFalse(res_refused["valid"])
+        self.assertFalse(res_refused["published"])
+        self.assertFalse(out_refused.exists())
+        self.assertEqual(res_refused["unplaced_items"], ["TooBig"])
+
+        out_allowed = self.root / "partial_allowed.3mf"
+        res_allowed = pipeline.run_hybrid_pipeline(
+            items, (120.0, 120.0, 200.0), out_allowed,
+            structural_only=True, allow_partial_order=True,
+        )
+        self.assertTrue(res_allowed["artifact_valid"])
+        self.assertFalse(res_allowed["order_complete"])
+        self.assertTrue(res_allowed["valid"])
+        self.assertTrue(res_allowed["published"])
+        self.assertTrue(out_allowed.is_file())
+
+    def test_pipeline_preserves_3d_input_rotation_xy_in_generated_3mf(self):
+        import inspect_3mf
+        # Tall 10x10x60 box laid flat via rotation_deg=[0, 90, 0] -> height must be 10.0 on bed_h=30.0
+        verts = [
+            (0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0),
+            (0, 0, 60), (10, 0, 60), (10, 10, 60), (0, 10, 60),
+        ]
+        faces = [
+            (0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7),
+            (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6),
+            (0, 4, 7), (0, 7, 3), (1, 2, 6), (1, 6, 5),
+        ]
+        out = self.root / "rot3d.3mf"
+        res = pipeline.run_hybrid_pipeline(
+            [{"name": "FlatRod", "vertices": verts, "faces": faces, "rotation_deg": [0, 90, 0], "material_thermal_group": "PLA"}],
+            (120.0, 120.0, 30.0),
+            out,
+            structural_only=True,
+        )
+        self.assertTrue(res["valid"], res["validation"]["issues"])
+        report = inspect_3mf.inspect(out, detailed=True)
+        wb = report["items"][0]["world_bounds"]
+        self.assertAlmostEqual(wb[1][2] - wb[0][2], 10.0, places=4)
+
+    def test_pipeline_per_plate_slicing_failure_gate_and_resumable_checkpoint(self):
+        def _write_fake_sliced_3mf(path: Path, pid: int) -> None:
+            gcode = (
+                "; HEADER_BLOCK_START\n; HEADER_BLOCK_END\n"
+                "; EXECUTABLE_BLOCK_START\nG1 X1 Y1\n; EXECUTABLE_BLOCK_END\n"
+            )
+            cfg = (
+                f'<config><plate><metadata key="plater_id" value="{pid}"/>'
+                f'<metadata key="gcode_file" value="Metadata/plate_{pid}.gcode"/></plate></config>'
+            )
+            rels = (
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                f'<Relationship Id="r1" Type="http://schemas.bambulab.com/package/2021/gcode" Target="/Metadata/plate_{pid}.gcode"/>'
+                '</Relationships>'
+            )
+            si = f'<config><plate><metadata key="index" value="{pid}"/></plate></config>'
+            with zipfile.ZipFile(path, "w") as zf:
+                zf.writestr(f"Metadata/plate_{pid}.gcode", gcode)
+                zf.writestr("Metadata/model_settings.config", cfg)
+                zf.writestr("Metadata/_rels/model_settings.config.rels", rels)
+                zf.writestr("Metadata/slice_info.config", si)
+
+        verts, faces = _cube_mesh(20.0)
+        items = [
+            {"name": "PLA_1", "vertices": verts, "faces": faces, "material_thermal_group": "PLA"},
+            {"name": "PETG_1", "vertices": verts, "faces": faces, "material_thermal_group": "PETG"},
+        ]
+        manifest = self.root / "resumable_manifest.json"
+        slice_dir = self.root / "slices"
+        out1 = self.root / "batch_run1.3mf"
+        out2 = self.root / "batch_run2.3mf"
+        called_plates_run1: list[int] = []
+        called_plates_run2: list[int] = []
+
+        def worker_run1(binary, inp, outp, **kwargs):
+            pid = kwargs["plate_index"]
+            called_plates_run1.append(pid)
+            if pid == 1:
+                _write_fake_sliced_3mf(Path(outp), 1)
+                return {"returncode": 0, "exit_name": "CLI_SUCCESS", "verification_failed": False}
+            return {"returncode": -50, "exit_name": "CLI_NO_SUITABLE_OBJECTS", "verification_failed": True, "error": "plate 2 failed"}
+
+        with patch.object(orca_cli, "run_cli_operation", side_effect=worker_run1):
+            res1 = pipeline.run_hybrid_pipeline(
+                items, (120.0, 120.0, 200.0), out1,
+                structural_only=True, slice_binary="orca",
+                slice_output_dir=slice_dir, manifest_path=manifest,
+            )
+        self.assertEqual(called_plates_run1, [1, 2])
+        self.assertFalse(res1["valid"])
+        self.assertFalse(res1["slicing_valid"])
+        self.assertTrue(res1["slicing"][0]["ok"])
+        self.assertFalse(res1["slicing"][1]["ok"])
+        mdoc1 = batch_manifest.load(manifest)
+        self.assertEqual(mdoc1["items"]["plate_1"]["checks"]["slice"]["state"], "pass")
+        self.assertEqual(mdoc1["items"]["plate_2"]["checks"]["slice"]["state"], "fail")
+        self.assertTrue(Path(mdoc1["items"]["plate_1"]["outputs"]["sliced_3mf"]).is_file())
+
+        def worker_run2(binary, inp, outp, **kwargs):
+            pid = kwargs["plate_index"]
+            called_plates_run2.append(pid)
+            _write_fake_sliced_3mf(Path(outp), pid)
+            return {"returncode": 0, "exit_name": "CLI_SUCCESS", "verification_failed": False}
+
+        with patch.object(orca_cli, "run_cli_operation", side_effect=worker_run2):
+            res2 = pipeline.run_hybrid_pipeline(
+                items, (120.0, 120.0, 200.0), out2,
+                structural_only=True, slice_binary="orca",
+                slice_output_dir=slice_dir, manifest_path=manifest,
+            )
+        # Plate 1 resumed from checkpoint; ONLY plate 2 invoked worker!
+        self.assertEqual(called_plates_run2, [2])
+        self.assertTrue(res2["valid"])
+        self.assertTrue(res2["slicing_valid"])
+        self.assertTrue(res2["slicing"][0]["resumed_from_checkpoint"])
+        self.assertFalse(res2["slicing"][1]["resumed_from_checkpoint"])
+        mdoc2 = batch_manifest.load(manifest)
+        self.assertEqual(mdoc2["items"]["plate_1"]["checks"]["slice"]["state"], "pass")
+        self.assertEqual(mdoc2["items"]["plate_2"]["checks"]["slice"]["state"], "pass")
 
 
 if __name__ == "__main__":
