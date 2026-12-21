@@ -624,6 +624,37 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
         wb = report["items"][0]["world_bounds"]
         self.assertAlmostEqual(wb[1][2] - wb[0][2], 10.0, places=4)
 
+    def test_pipeline_nester_chosen_3d_rotation_end_to_end(self):
+        import inspect_3mf
+        verts = [
+            (0, 0, 0), (10, 0, 0), (10, 10, 0), (0, 10, 0),
+            (0, 0, 60), (10, 0, 60), (10, 10, 60), (0, 10, 60),
+        ]
+        faces = [
+            (0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7),
+            (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6),
+            (0, 4, 7), (0, 7, 3), (1, 2, 6), (1, 6, 5),
+        ]
+        # 60 mm tall rod on a 30 mm tall bed fits only after the solver picks the Y 90 candidate.
+        for base_rot in (None, [0, 0, 90]):
+            item = {
+                "name": "Rod", "vertices": verts, "faces": faces, "material_thermal_group": "PLA",
+                "allowed_rotations_deg": [[0, 0, 0], [0, 90, 0]],
+            }
+            if base_rot is not None:
+                item["rotation_deg"] = base_rot
+            out = self.root / f"nest_rot_{'base' if base_rot else 'none'}.3mf"
+            res = pipeline.run_hybrid_pipeline([item], (120.0, 120.0, 30.0), out, structural_only=True)
+            self.assertTrue(res["valid"], res["validation"]["issues"])
+            report = inspect_3mf.inspect(out, detailed=True)
+            lo, hi = report["items"][0]["world_bounds"]
+            self.assertAlmostEqual(hi[2] - lo[2], 10.0, places=3)
+            self.assertAlmostEqual(lo[2], 0.0, places=3)
+            self.assertAlmostEqual(max(hi[0] - lo[0], hi[1] - lo[1]), 60.0, places=3)
+            self.assertLessEqual(hi[0], 120.0 + 1e-6)
+            self.assertLessEqual(hi[1], 120.0 + 1e-6)
+            self.assertGreaterEqual(min(lo[0], lo[1]), -1e-6)
+
     def test_pipeline_per_plate_slicing_failure_gate_and_resumable_checkpoint(self):
         def _write_fake_sliced_3mf(path: Path, pid: int) -> None:
             gcode = (
