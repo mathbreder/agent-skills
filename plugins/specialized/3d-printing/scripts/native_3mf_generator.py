@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import math
+import struct
 import sys
 import tempfile
 import uuid
@@ -85,6 +86,13 @@ def _positive(val: Any, name: str) -> float:
     out = _finite(val, name)
     if out <= 0.0:
         raise ValueError(f"{name} must be positive")
+    return out
+
+
+def _nonnegative(val: Any, name: str) -> float:
+    out = _finite(val, name)
+    if out < 0.0:
+        raise ValueError(f"{name} must be non-negative")
     return out
 
 
@@ -181,7 +189,7 @@ def _build_transform_before_seating(
     sx, sy, sz = (_positive(s, "scale") for s in scale)
     rx, ry, rz = (_finite(a, "rotation_deg") for a in rotation_deg)
     lx, ly = _finite(local_xy[0], "x"), _finite(local_xy[1], "y")
-    zo = _finite(z_offset, "z_offset")
+    zo = _nonnegative(z_offset, "z_offset")
     rot = _euler_xyz_matrix(rx, ry, rz)
     scale_mat = [[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, sz]]
     lin = _mat3_mul(rot, scale_mat)
@@ -221,6 +229,56 @@ def _structural_fallback_settings(width: float, depth: float, height: float, ext
         "print_sequence": "by layer",
         "layer_height": "0.2",
     }
+
+
+_FILAMENT_META_KEYS = frozenset({
+    "type",
+    "from",
+    "inherits",
+    "instantiation",
+    "name",
+    "version",
+    "compatible_printers",
+    "compatible_prints",
+})
+
+
+def _extract_filament_slot_value(key: str, raw: Any, idx: int) -> Any:
+    if isinstance(raw, list):
+        if len(raw) == 1:
+            return raw[0]
+        if len(raw) == 0:
+            return ""
+        raise ValueError(
+            f"filament profile #{idx} key {key!r} has {len(raw)} elements; expected a single-slot value"
+        )
+    return raw
+
+
+def _object_resource_signature(obj_name: str, obj_extruder: int, parts: list[dict[str, Any]]) -> str:
+    h = hashlib.sha256()
+
+    def _feed_str(val: str) -> None:
+        encoded = val.encode("utf-8")
+        h.update(struct.pack("<I", len(encoded)))
+        h.update(encoded)
+
+    _feed_str(obj_name)
+    h.update(struct.pack("<II", obj_extruder, len(parts)))
+    for part in parts:
+        _feed_str(part["name"])
+        _feed_str(part["source_file"])
+        h.update(struct.pack("<I", part["extruder"]))
+        _feed_str(part["subtype"])
+        verts = part["vertices"]
+        h.update(struct.pack("<I", len(verts)))
+        for v in verts:
+            h.update(struct.pack("<3d", *(0.0 if c == 0.0 else c for c in v)))
+        faces = part["faces"]
+        h.update(struct.pack("<I", len(faces)))
+        for f in faces:
+            h.update(struct.pack("<3I", *f))
+    return h.hexdigest()
 
 
 def _load_project_settings(
@@ -263,6 +321,10 @@ def _load_project_settings(
 
     if not machine_profile or not process_profile or not filament_profiles:
         raise ValueError("machine_profile, process_profile, and at least one filament_profile are required")
+    if len(filament_profiles) < extruder_count:
+        raise ValueError(
+            f"project references extruder {extruder_count}, but only {len(filament_profiles)} filament profile(s) provided"
+        )
     merged: dict[str, Any] = {}
     for label, pth in [("machine", machine_profile), ("process", process_profile)]:
         data = json.loads(Path(pth).read_text(encoding="utf-8"))
@@ -272,15 +334,56 @@ def _load_project_settings(
             raise ValueError(
                 f"{label} profile has unresolved 'inherits': {data['inherits']!r}; resolve via orca_cli first"
             )
+        if "type" in data and data["type"] != label:
+            raise ValueError(f"{label} profile has unexpected type {data['type']!r}; expected {label!r}")
         merged.update(data)
+        if "name" in data:
+            if label == "machine":
+                merged["printer_settings_id"] = str(data["name"])
+            else:
+                merged["print_settings_id"] = str(data["name"])
+
+    loaded_filaments: list[tuple[Path, dict[str, Any]]] = []
     for idx, fp in enumerate(filament_profiles, 1):
-        fdata = json.loads(Path(fp).read_text(encoding="utf-8"))
+        fp_path = Path(fp)
+        fdata = json.loads(fp_path.read_text(encoding="utf-8"))
         if not isinstance(fdata, dict):
             raise ValueError(f"filament profile #{idx} must be a JSON object")
         if fdata.get("inherits"):
             raise ValueError(
                 f"filament profile #{idx} has unresolved 'inherits': {fdata['inherits']!r}; resolve via orca_cli first"
             )
+        if "type" in fdata and fdata["type"] != "filament":
+            raise ValueError(
+                f"filament profile #{idx} has unexpected type {fdata['type']!r}; expected 'filament'"
+            )
+        loaded_filaments.append((fp_path, fdata))
+
+    filament_keys: list[str] = []
+    seen_keys: set[str] = set()
+    for _, fdata in loaded_filaments:
+        for key in fdata:
+            if key not in _FILAMENT_META_KEYS and key not in seen_keys:
+                seen_keys.add(key)
+                filament_keys.append(key)
+
+    for key in filament_keys:
+        slot_values: list[Any] = []
+        for slot_idx, (_, fdata) in enumerate(loaded_filaments, 1):
+            if key in fdata:
+                slot_values.append(_extract_filament_slot_value(key, fdata[key], slot_idx))
+            elif key in merged:
+                base_val = merged[key]
+                if isinstance(base_val, list):
+                    slot_values.append(base_val[0] if len(base_val) == 1 else "")
+                else:
+                    slot_values.append(base_val)
+            else:
+                slot_values.append("")
+        merged[key] = slot_values
+
+    merged["filament_settings_id"] = [str(fdata.get("name") or fp.stem) for fp, fdata in loaded_filaments]
+    merged["extruder_count"] = len(loaded_filaments)
     merged["from"] = "project_settings"
     return merged, "resolved_json"
 
@@ -484,10 +587,11 @@ def generate_multiplate_3mf(
             if not isinstance(scale_raw, (list, tuple)) or len(scale_raw) != 3:
                 raise ValueError(f"object {obj_name!r}: scale must be 3 positive numbers")
             local_xy = (_finite(obj_spec["x"], "object.x"), _finite(obj_spec["y"], "object.y"))
-            z_offset = _finite(obj_spec.get("z_offset", 0.0), "object.z_offset")
+            z_offset = _nonnegative(obj_spec.get("z_offset", 0.0), "object.z_offset")
 
             # Check if an explicit reusable group_key matches a previously created object resource
             group_key = obj_spec.get("group_key")
+            candidate_sig = _object_resource_signature(obj_name, obj_extruder, parts)
             existing = next((ro for ro in root_objects if group_key is not None and ro.get("group_key") == group_key), None)
             if existing is None:
                 part_entries = []
@@ -511,6 +615,7 @@ def generate_multiplate_3mf(
                 root_obj = {
                     "id": root_id,
                     "group_key": group_key,
+                    "signature": candidate_sig,
                     "name": obj_name,
                     "extruder": obj_extruder,
                     "parts": part_entries,
@@ -518,6 +623,10 @@ def generate_multiplate_3mf(
                 }
                 root_objects.append(root_obj)
             else:
+                if existing["signature"] != candidate_sig:
+                    raise ValueError(
+                        f"conflicting group_key {group_key!r}: geometry, parts, name, or extruder metadata differs from existing resource"
+                    )
                 root_obj = existing
                 root_id = root_obj["id"]
 

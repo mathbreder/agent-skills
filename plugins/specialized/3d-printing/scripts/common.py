@@ -1,7 +1,9 @@
 """Portable executable discovery, bounded subprocesses and no-clobber publishing."""
+import errno
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -31,20 +33,49 @@ def run(command, timeout, *, env=None, cwd=None):
 
 
 def publish(source, destination):
+    source = Path(source)
     destination = Path(destination)
     if destination.is_symlink() or destination.exists():
         raise FileExistsError(f"output already exists: {destination}")
     if not destination.parent.is_dir():
         raise ValueError(f"output directory does not exist: {destination.parent}")
-    # Exclusive create; no overwrite even if a different process wins the race.
-    with destination.open("xb") as out:
-        try:
-            with Path(source).open("rb") as inp:
+    # Stage completely in destination.parent, fsync, then atomically hard-link without overwrite.
+    fd, staged_raw = tempfile.mkstemp(dir=destination.parent, prefix=".publish-", suffix=".tmp")
+    staged = Path(staged_raw)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            with source.open("rb") as inp:
                 shutil.copyfileobj(inp, out)
-        except BaseException:
-            out.close()
-            destination.unlink(missing_ok=True)
-            raise
+            out.flush()
+            os.fsync(out.fileno())
+        try:
+            os.link(staged, destination)
+        except FileExistsError:
+            raise FileExistsError(f"output already exists: {destination}") from None
+        except OSError as exc:
+            unsupported = (
+                errno.EPERM,
+                errno.EXDEV,
+                errno.ENOTSUP,
+                getattr(errno, "EOPNOTSUPP", -1),
+                errno.EACCES,
+            )
+            if exc.errno not in unsupported:
+                raise
+            if destination.is_symlink() or destination.exists():
+                raise FileExistsError(f"output already exists: {destination}") from None
+            with destination.open("xb") as out:
+                try:
+                    with staged.open("rb") as inp:
+                        shutil.copyfileobj(inp, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                except BaseException:
+                    out.close()
+                    destination.unlink(missing_ok=True)
+                    raise
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def candidates(app, windows_names, mac_binary):

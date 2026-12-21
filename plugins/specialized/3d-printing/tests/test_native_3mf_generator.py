@@ -3,6 +3,7 @@ import json
 import math
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -10,6 +11,7 @@ from xml.etree import ElementTree as ET
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import common
 import inspect_3mf
 import native_3mf_generator as gen
 import native_layout
@@ -123,6 +125,10 @@ class Native3MFGeneratorTests(unittest.TestCase):
         res = gen.generate_multiplate_3mf(spec, out, machine_profile=m, process_profile=p, filament_profiles=[f])
         self.assertEqual(res["profile_mode"], "resolved_json")
         self.assertFalse(res["structural_only_not_print_ready"])
+        with zipfile.ZipFile(out) as archive:
+            cfg = json.loads(archive.read("Metadata/project_settings.config").decode("utf-8"))
+        self.assertEqual(cfg["filament_type"], ["PLA"])
+        self.assertEqual(cfg["extruder_count"], 1)
 
         # Reject unresolved inherits
         p.write_text(json.dumps({"type": "process", "inherits": "parent_preset"}))
@@ -160,6 +166,233 @@ class Native3MFGeneratorTests(unittest.TestCase):
         bad_ext["plates"][0]["objects"][0]["parts"][0]["extruder"] = 0
         with self.assertRaises(ValueError):
             gen.generate_multiplate_3mf(bad_ext, self.root / "ext.3mf", structural_only=True)
+
+    def test_multifilament_settings_persisted_and_validated(self):
+        m = self.root / "machine.json"
+        p = self.root / "process.json"
+        f1 = self.root / "pla.json"
+        f2 = self.root / "petg.json"
+        m.write_text(json.dumps({
+            "type": "machine",
+            "name": "Test Printer",
+            "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+            "printable_height": "250",
+        }), encoding="utf-8")
+        p.write_text(json.dumps({
+            "type": "process",
+            "name": "0.20mm Standard",
+            "layer_height": "0.2",
+        }), encoding="utf-8")
+        f1.write_text(json.dumps({
+            "type": "filament",
+            "name": "PLA Slot 1",
+            "filament_type": ["PLA"],
+            "nozzle_temperature": ["200"],
+            "filament_colour": ["#FF0000"],
+            "slot1_only_flag": "1",
+        }), encoding="utf-8")
+        f2.write_text(json.dumps({
+            "type": "filament",
+            "name": "PETG Slot 2",
+            "filament_type": ["PETG"],
+            "nozzle_temperature": ["240"],
+            "filament_colour": ["#00FF00"],
+        }), encoding="utf-8")
+
+        out = self.root / "multi_fil.3mf"
+        spec = {
+            "bed_size": [220, 220, 250],
+            "plates": [{
+                "name": "P1",
+                "objects": [{
+                    "name": "Dual",
+                    "x": 20.0, "y": 20.0,
+                    "extruder": 1,
+                    "parts": [
+                        _cube_part(10, 10, 5, name="Base", extruder=1),
+                        _cube_part(5, 5, 5, name="Top", extruder=2, z0=5.0),
+                    ],
+                }],
+            }],
+        }
+        res = gen.generate_multiplate_3mf(
+            spec, out, machine_profile=m, process_profile=p, filament_profiles=[f1, f2]
+        )
+        self.assertEqual(res["profile_mode"], "resolved_json")
+        with zipfile.ZipFile(out) as archive:
+            cfg = json.loads(archive.read("Metadata/project_settings.config").decode("utf-8"))
+        self.assertEqual(cfg["filament_type"], ["PLA", "PETG"])
+        self.assertEqual(cfg["nozzle_temperature"], ["200", "240"])
+        self.assertEqual(cfg["filament_colour"], ["#FF0000", "#00FF00"])
+        self.assertEqual(cfg["filament_settings_id"], ["PLA Slot 1", "PETG Slot 2"])
+        self.assertEqual(cfg["extruder_count"], 2)
+        self.assertEqual(cfg["slot1_only_flag"], ["1", ""])
+
+        # Extruder 3 referenced with only 2 filament profiles must fail
+        spec_ext3 = json.loads(json.dumps(spec))
+        spec_ext3["plates"][0]["objects"][0]["parts"][1]["extruder"] = 3
+        with self.assertRaisesRegex(ValueError, "extruder 3.*2 filament"):
+            gen.generate_multiplate_3mf(
+                spec_ext3, self.root / "bad_ext3.3mf",
+                machine_profile=m, process_profile=p, filament_profiles=[f1, f2],
+            )
+
+        # Wrong profile type must fail
+        bad_fil = self.root / "bad_fil.json"
+        bad_fil.write_text(json.dumps({"type": "process", "filament_type": ["PLA"]}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unexpected type"):
+            gen.generate_multiplate_3mf(
+                spec, self.root / "bad_type.3mf",
+                machine_profile=m, process_profile=p, filament_profiles=[f1, bad_fil],
+            )
+
+    def test_group_key_reuse_and_collision_rejection(self):
+        out = self.root / "grouped.3mf"
+        spec = {
+            "bed_size": [220, 220, 250],
+            "plates": [
+                {
+                    "name": "P1",
+                    "objects": [{
+                        "name": "SharedCube",
+                        "group_key": "k1",
+                        "x": 20.0, "y": 20.0,
+                        "parts": [_cube_part(10, 10, 10, name="cube", extruder=1)],
+                    }],
+                },
+                {
+                    "name": "P2",
+                    "objects": [{
+                        "name": "SharedCube",
+                        "group_key": "k1",
+                        "x": 50.0, "y": 50.0,
+                        "parts": [_cube_part(10, 10, 10, name="cube", extruder=1)],
+                    }],
+                },
+            ],
+        }
+        res = gen.generate_multiplate_3mf(spec, out, structural_only=True)
+        self.assertEqual(res["unique_resource_count"], 1)
+        self.assertEqual(res["object_count"], 2)
+        with zipfile.ZipFile(out) as archive:
+            cfg = ET.fromstring(archive.read("Metadata/model_settings.config"))
+        inst_ids = [
+            meta.attrib["value"]
+            for mi in cfg.findall(".//model_instance")
+            for meta in mi.findall("metadata")
+            if meta.attrib.get("key") == "instance_id"
+        ]
+        self.assertEqual(inst_ids, ["0", "1"])
+
+        cases = [
+            ("mesh", lambda o: o["parts"].__setitem__(0, _cube_part(12, 10, 10, name="cube", extruder=1))),
+            ("extruder", lambda o: o["parts"][0].__setitem__("extruder", 2)),
+            ("subtype", lambda o: o["parts"][0].__setitem__("subtype", "modifier_part")),
+            ("name", lambda o: o.__setitem__("name", "DifferentName")),
+        ]
+        for label, mutate in cases:
+            with self.subTest(conflict=label):
+                bad = json.loads(json.dumps(spec))
+                mutate(bad["plates"][1]["objects"][0])
+                with self.assertRaisesRegex(ValueError, "conflicting group_key"):
+                    gen.generate_multiplate_3mf(bad, self.root / f"conflict_{label}.3mf", structural_only=True)
+
+    def test_negative_z_offset_rejected_and_positive_accepted(self):
+        base_spec = {
+            "bed_size": [220, 220, 250],
+            "plates": [{
+                "name": "P1",
+                "objects": [{
+                    "name": "A", "x": 10.0, "y": 10.0,
+                    "z_offset": -0.5,
+                    "parts": [_cube_part()],
+                }],
+            }],
+        }
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            gen.generate_multiplate_3mf(base_spec, self.root / "neg_z.3mf", structural_only=True)
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            gen._build_transform_before_seating(((0.0, 0.0, 0.0), (10.0, 10.0, 10.0)), (0.0, 0.0), (0.0, 0.0, 0.0), z_offset=-1.0)
+
+        pos_spec = json.loads(json.dumps(base_spec))
+        pos_spec["plates"][0]["objects"][0]["z_offset"] = 2.5
+        out = self.root / "pos_z.3mf"
+        gen.generate_multiplate_3mf(pos_spec, out, structural_only=True)
+        report = inspect_3mf.inspect(out, detailed=True)
+        self.assertAlmostEqual(report["items"][0]["world_bounds"][0][2], 2.5, places=5)
+
+    def test_atomic_publish_concurrent_no_clobber(self):
+        dest = self.root / "race.bin"
+        n_threads = 6
+        sources = []
+        payloads = set()
+        for i in range(n_threads):
+            src = self.root / f"src_{i}.bin"
+            data = (f"PAYLOAD-{i}-" * 2048).encode("utf-8")
+            src.write_bytes(data)
+            sources.append(src)
+            payloads.add(data)
+
+        barrier = threading.Barrier(n_threads)
+        results = []
+        lock = threading.Lock()
+
+        def worker(src):
+            barrier.wait()
+            try:
+                common.publish(src, dest)
+                outcome = "ok"
+            except FileExistsError:
+                outcome = "exists"
+            with lock:
+                results.append(outcome)
+
+        threads = [threading.Thread(target=worker, args=(s,)) for s in sources]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(results.count("ok"), 1)
+        self.assertEqual(results.count("exists"), n_threads - 1)
+        self.assertIn(dest.read_bytes(), payloads)
+        self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
+
+    def test_generate_multiplate_concurrent_race_no_clobber(self):
+        dest = self.root / "race.3mf"
+        spec = {
+            "bed_size": [220, 220, 250],
+            "plates": [{
+                "name": "P1",
+                "objects": [{"name": "A", "x": 10.0, "y": 10.0, "parts": [_cube_part()]}],
+            }],
+        }
+        n_threads = 4
+        barrier = threading.Barrier(n_threads)
+        outcomes = []
+        lock = threading.Lock()
+
+        def worker():
+            barrier.wait()
+            try:
+                gen.generate_multiplate_3mf(spec, dest, structural_only=True)
+                outcome = "ok"
+            except (FileExistsError, ValueError):
+                outcome = "refused"
+            with lock:
+                outcomes.append(outcome)
+
+        threads = [threading.Thread(target=worker) for _ in range(n_threads)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(outcomes.count("ok"), 1)
+        self.assertEqual(outcomes.count("refused"), n_threads - 1)
+        report = inspect_3mf.inspect(dest, detailed=True)
+        self.assertEqual(len(report["items"]), 1)
+        self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
 
 
 if __name__ == "__main__":
