@@ -23,7 +23,7 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 
 Use [batch manifest protocol](references/batch-manifest.md) and [batch_manifest.py](../../scripts/batch_manifest.py) for multi-item work. Persist an independent plan before mutations and checkpoint intent before each operation, observed outcome afterward. Resume only after checking source/profile fingerprints, artifact hashes and live scene/job state. A checkpoint is not proof of current state. Reconcile unknown jobs before retrying; preserve unrelated validated items.
 
-For headless multi-plate batch generation, validation, and optional isolated slicing, use [multiplate_pipeline.py](../../scripts/multiplate_pipeline.py), delegating CLI flags and `inherits` resolution to [orca-cli](../orca-cli/SKILL.md) and layout routing to [orca-plate-nesting](../orca-plate-nesting/SKILL.md).
+For headless multi-plate batch generation, validation, and optional isolated slicing, use [multiplate_pipeline.py](../../scripts/multiplate_pipeline.py), delegating CLI flags and `inherits` resolution to [orca-cli](../orca-cli/SKILL.md) and layout routing to [orca-plate-nesting](../orca-plate-nesting/SKILL.md). Production runs require explicit FDM compatibility metadata (no silent `PLA` default) and resolve/propagate sequential `by object` gantry clearance parameters upfront before nesting.
 
 ## Reproduce bugs
 

@@ -22,9 +22,11 @@ import math
 import random
 import time
 import tracemalloc
+from pathlib import Path
 from typing import Any, Callable, Sequence
 
 import geometry_2d as g2d
+from mesh import bounds as mesh_bounds, indexed as mesh_indexed, read_stl
 
 
 def _validate_positive_finite(val: float, name: str) -> float:
@@ -47,32 +49,61 @@ def partition_items_for_fdm(
     height_risk_threshold_mm: float = 80.0,
     max_thermal_delta_c: float = 20.0,
     force_shared_plate: bool = False,
+    require_explicit_metadata: bool = False,
 ) -> list[dict[str, Any]]:
     """Partition items into FDM-compatible plate groups.
 
-    Always partitions by: machine, bed_type, material_thermal_group, process_profile, print_sequence.
+    Required effective compatibility fields:
+      machine, bed_type, material_thermal_group (or alias `material`), process_profile, print_sequence.
     Optionally partitions by color/purge policy and tall-part risk policy (configurable, NOT universal).
+    Never silently defaults missing material to PLA; uses "UNSPECIFIED" when omitted and marks
+    the group `compatibility_status="provisional_unverified"` (or raises if require_explicit_metadata=True).
     If force_shared_plate=True and incompatible thermal/machine items are mixed, raises ValueError.
     """
     if not items:
         return []
     groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    group_missing: dict[tuple[Any, ...], set[str]] = {}
     for item in items:
-        machine = str(item.get("machine") or "default")
-        bed_type = str(item.get("bed_type") or "default")
-        thermal_group = str(item.get("material_thermal_group") or item.get("material") or "PLA")
-        process = str(item.get("process_profile") or "default")
-        sequence = str(item.get("print_sequence") or "by layer")
+        missing: list[str] = []
+        raw_machine = item.get("machine")
+        raw_bed = item.get("bed_type")
+        raw_thermal = item.get("material_thermal_group") or item.get("material")
+        raw_process = item.get("process_profile")
+        raw_sequence = item.get("print_sequence")
+
+        if not raw_machine:
+            missing.append("machine")
+        if not raw_bed:
+            missing.append("bed_type")
+        if not raw_thermal:
+            missing.append("material_thermal_group")
+        if not raw_process:
+            missing.append("process_profile")
+        if not raw_sequence:
+            missing.append("print_sequence")
+
+        if missing and require_explicit_metadata:
+            raise ValueError(
+                f"item {item.get('name')!r} missing required explicit FDM metadata: {', '.join(missing)}"
+            )
+
+        machine = str(raw_machine or "UNSPECIFIED")
+        bed_type = str(raw_bed or "UNSPECIFIED")
+        thermal_group = str(raw_thermal or "UNSPECIFIED")
+        process = str(raw_process or "UNSPECIFIED")
+        sequence = str(raw_sequence or "by layer")
         if sequence not in ("by layer", "by object"):
             raise ValueError(f"unsupported print_sequence: {sequence!r}")
         key_parts: list[Any] = [machine, bed_type, thermal_group, process, sequence]
         if group_by_color:
-            key_parts.append(str(item.get("color") or item.get("extruder") or "1"))
+            key_parts.append(str(item.get("color") or item.get("extruder") or "UNSPECIFIED"))
         if group_by_height_risk:
             h = float(item.get("height_mm", 0.0))
             key_parts.append("tall" if h >= height_risk_threshold_mm else "standard")
         key = tuple(key_parts)
         groups.setdefault(key, []).append(item)
+        group_missing.setdefault(key, set()).update(missing)
 
     if force_shared_plate and len(groups) > 1:
         keys_desc = [str(k) for k in sorted(groups)]
@@ -88,6 +119,7 @@ def partition_items_for_fdm(
                 f"group {key} has incompatible bed temperatures: {min(temps)}C..{max(temps)}C "
                 f"(delta > {max_thermal_delta_c}C)"
             )
+        missing_fields = sorted(group_missing[key])
         result.append({
             "key": {
                 "machine": key[0],
@@ -97,21 +129,138 @@ def partition_items_for_fdm(
                 "print_sequence": key[4],
                 "extra": list(key[5:]),
             },
+            "compatibility_status": "provisional_unverified" if missing_fields else "explicit_metadata",
+            "missing_metadata_fields": missing_fields,
             "items": members,
         })
     return result
 
 
-def _item_local_xy_tris(item: dict[str, Any]) -> list[g2d.Tri2D]:
+def _apply_optional_3d_transform(
+    vertices: Sequence[tuple[float, float, float]],
+    *,
+    scale: Sequence[float] | None = None,
+    rotation_deg: Sequence[float] | None = None,
+) -> list[tuple[float, float, float]]:
+    sx, sy, sz = (1.0, 1.0, 1.0)
+    if scale is not None:
+        if len(scale) != 3:
+            raise ValueError("scale must have 3 positive finite values")
+        sx, sy, sz = (_validate_positive_finite(float(v), "scale") for v in scale)
+    rx, ry, rz = (0.0, 0.0, 0.0)
+    if rotation_deg is not None:
+        if len(rotation_deg) != 3:
+            raise ValueError("rotation_deg must have 3 finite values")
+        rx, ry, rz = (float(v) for v in rotation_deg)
+        if not all(math.isfinite(a) for a in (rx, ry, rz)):
+            raise ValueError("rotation_deg values must be finite")
+    if (sx, sy, sz) == (1.0, 1.0, 1.0) and (rx, ry, rz) == (0.0, 0.0, 0.0):
+        return list(vertices)
+    ax, ay, az = math.radians(rx), math.radians(ry), math.radians(rz)
+    cx, sx_a = math.cos(ax), math.sin(ax)
+    cy, sy_a = math.cos(ay), math.sin(ay)
+    cz, sz_a = math.cos(az), math.sin(az)
+    r00, r01, r02 = cz * cy, cz * sy_a * sx_a - sz_a * cx, cz * sy_a * cx + sz_a * sx_a
+    r10, r11, r12 = sz_a * cy, sz_a * sy_a * sx_a + cz * cx, sz_a * sy_a * cx - cz * sx_a
+    r20, r21, r22 = -sy_a, cy * sx_a, cy * cx
+    out: list[tuple[float, float, float]] = []
+    for x, y, z in vertices:
+        vx, vy, vz = x * sx, y * sy, z * sz
+        out.append((
+            r00 * vx + r01 * vy + r02 * vz,
+            r10 * vx + r11 * vy + r12 * vz,
+            r20 * vx + r21 * vy + r22 * vz,
+        ))
+    return out
+
+
+def _load_3d_part_triangles(part_spec: dict[str, Any]) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
+    if "path" in part_spec and part_spec["path"]:
+        stl_path = Path(part_spec["path"])
+        if not stl_path.is_file():
+            raise ValueError(f"STL file not found: {stl_path}")
+        tris_3d = read_stl(stl_path)
+        verts, faces = mesh_indexed(tris_3d)
+        return verts, faces
+    if "vertices" in part_spec and "faces" in part_spec:
+        verts = [(float(v[0]), float(v[1]), float(v[2])) for v in part_spec["vertices"]]
+        faces = [(int(f[0]), int(f[1]), int(f[2])) for f in part_spec["faces"]]
+        return verts, faces
+    raise ValueError(f"part spec requires 'path' or 'vertices'+'faces': {part_spec.get('name')!r}")
+
+
+def extract_item_footprint(item: dict[str, Any]) -> tuple[list[g2d.Tri2D], float | None]:
+    """Extract full transformed XY triangle silhouette and optional Z height from an item spec.
+
+    Supported inputs:
+      1. `xy_tris` (pre-projected 2D triangles)
+      2. `parts` (list of part dicts with `path` or `vertices`+`faces`, loaded via mesh.py)
+      3. `path` (single STL file path loaded via mesh.py)
+      4. `vertices` + `faces` (inline 3D mesh)
+      5. `width_mm` + `depth_mm` (explicit synthetic rectangular fallback only)
+    """
     if "xy_tris" in item:
-        return list(item["xy_tris"])
+        return list(item["xy_tris"]), None
+    if "parts" in item and item["parts"]:
+        all_xy: list[g2d.Tri2D] = []
+        min_z, max_z = math.inf, -math.inf
+        scale = item.get("scale")
+        rot = item.get("rotation_deg")
+        for part in item["parts"]:
+            verts, faces = _load_3d_part_triangles(part)
+            t_verts = _apply_optional_3d_transform(verts, scale=scale, rotation_deg=rot)
+            lo, hi = mesh_bounds(t_verts)
+            min_z = min(min_z, lo[2])
+            max_z = max(max_z, hi[2])
+            all_xy.extend(g2d.project_mesh_xy_triangles(t_verts, faces))
+        if not all_xy:
+            raise ValueError(f"item {item.get('name')!r} produced empty XY projection from parts")
+        return all_xy, max_z - min_z
+    if "path" in item and item["path"]:
+        verts, faces = _load_3d_part_triangles(item)
+        t_verts = _apply_optional_3d_transform(verts, scale=item.get("scale"), rotation_deg=item.get("rotation_deg"))
+        lo, hi = mesh_bounds(t_verts)
+        xy = g2d.project_mesh_xy_triangles(t_verts, faces)
+        if not xy:
+            raise ValueError(f"item {item.get('name')!r} produced empty XY projection from {item['path']!r}")
+        return xy, hi[2] - lo[2]
     if "vertices" in item and "faces" in item:
-        return g2d.project_mesh_xy_triangles(item["vertices"], item["faces"])
+        verts, faces = _load_3d_part_triangles(item)
+        t_verts = _apply_optional_3d_transform(verts, scale=item.get("scale"), rotation_deg=item.get("rotation_deg"))
+        lo, hi = mesh_bounds(t_verts)
+        xy = g2d.project_mesh_xy_triangles(t_verts, faces)
+        if not xy:
+            raise ValueError(f"item {item.get('name')!r} produced empty XY projection")
+        return xy, hi[2] - lo[2]
     if "width_mm" in item and "depth_mm" in item:
         w = _validate_positive_finite(float(item["width_mm"]), "width_mm")
         d = _validate_positive_finite(float(item["depth_mm"]), "depth_mm")
-        return [((0.0, 0.0), (w, 0.0), (w, d)), ((0.0, 0.0), (w, d), (0.0, d))]
-    raise ValueError(f"item {item.get('name')!r} needs 'xy_tris', 'vertices'+'faces', or 'width_mm'+'depth_mm'")
+        return [((0.0, 0.0), (w, 0.0), (w, d)), ((0.0, 0.0), (w, d), (0.0, d))], None
+    raise ValueError(
+        f"item {item.get('name')!r} needs 'xy_tris', 'parts', 'path', 'vertices'+'faces', or 'width_mm'+'depth_mm'"
+    )
+
+
+def _item_local_xy_tris(item: dict[str, Any]) -> list[g2d.Tri2D]:
+    return extract_item_footprint(item)[0]
+
+
+def _normalize_tris_with_offset(tris: Sequence[g2d.Tri2D], angle_deg: float) -> tuple[list[g2d.Tri2D], float, float, float, float]:
+    """Rotate triangles around origin, then shift so bbox min corner is (0, 0).
+
+    Returns (shifted_tris, width, depth, orig_min_x, orig_min_y).
+    """
+    rot = g2d.transform_triangles_2d(tris, 0.0, 0.0, angle_deg)
+    bx0, by0, bx1, by1 = g2d.shape_bbox(rot)
+    shifted = [
+        (
+            (t[0][0] - bx0, t[0][1] - by0),
+            (t[1][0] - bx0, t[1][1] - by0),
+            (t[2][0] - bx0, t[2][1] - by0),
+        )
+        for t in rot
+    ]
+    return shifted, bx1 - bx0, by1 - by0, bx0, by0
 
 
 def _item_margin(item: dict[str, Any]) -> float:
@@ -261,12 +410,12 @@ def _maxrects_pack_plate(
             timed_out = True
             remaining.append(item)
             continue
-        best: tuple[float, float, float, float, float, float, list[g2d.Tri2D], float] | None = None
+        best: tuple[float, float, float, float, float, float, list[g2d.Tri2D], float, float, float, float] | None = None
         req_pad = clearance_mm + item["margin_mm"]
         if seq_radius is not None:
             req_pad = max(req_pad, seq_radius)
         for angle in item["allowed_rotations_deg"]:
-            norm_tris, w, d = _normalize_tris(item["local_tris"], angle)
+            norm_tris, w, d, bx0, by0 = _normalize_tris_with_offset(item["local_tris"], angle)
             rw = w + req_pad
             rd = d + req_pad
             for fx, fy, fw, fd in free_rects:
@@ -288,16 +437,16 @@ def _maxrects_pack_plate(
                             sequential_height_to_lid_mm=seq_h_lid,
                             max_height_mm=max_height_mm,
                         ):
-                            best = (score, fx, fy, rw, rd, angle, cand_tris, tx)
-                            best_ty = ty  # type: ignore[possibly-undefined]
+                            best = (score, fx, fy, rw, rd, angle, cand_tris, tx, ty, bx0, by0)
         if best is None:
             remaining.append(item)
             continue
-        _, fx, fy, rw, rd, angle, cand_tris, tx = best
+        _, fx, fy, rw, rd, angle, cand_tris, tx, ty, bx0, by0 = best
         placed.append({
             "name": item["name"],
             "x": tx,
-            "y": best_ty,  # type: ignore[possibly-undefined]
+            "y": ty,
+            "mesh_translation_xy": [tx - bx0, ty - by0],
             "rotation_deg": angle,
             "margin_mm": item["margin_mm"],
             "height_mm": item["height_mm"],
@@ -351,10 +500,10 @@ def _polygon_or_cavity_pack_plate(
             remaining.append(item)
             continue
 
-        best_placement: tuple[float, float, float, float, list[g2d.Tri2D]] | None = None
+        best_placement: tuple[float, float, float, float, list[g2d.Tri2D], float, float] | None = None
 
         for angle in item["allowed_rotations_deg"]:
-            norm_tris, w, d = _normalize_tris(item["local_tris"], angle)
+            norm_tris, w, d, bx0, by0 = _normalize_tris_with_offset(item["local_tris"], angle)
             x_min = skirt_margin_mm + item["margin_mm"]
             y_min = skirt_margin_mm + item["margin_mm"]
             x_max = bed_width - skirt_margin_mm - item["margin_mm"] - w
@@ -416,7 +565,7 @@ def _polygon_or_cavity_pack_plate(
                     sequential_height_to_lid_mm=seq_h_lid,
                     max_height_mm=max_height_mm,
                 ):
-                    best_placement = (score, tx, ty, angle, cand_tris)
+                    best_placement = (score, tx, ty, angle, cand_tris, bx0, by0)
 
             if timed_out:
                 break
@@ -424,11 +573,12 @@ def _polygon_or_cavity_pack_plate(
         if best_placement is None:
             remaining.append(item)
             continue
-        _, tx, ty, angle, cand_tris = best_placement
+        _, tx, ty, angle, cand_tris, bx0, by0 = best_placement
         placed.append({
             "name": item["name"],
             "x": tx,
             "y": ty,
+            "mesh_translation_xy": [tx - bx0, ty - by0],
             "rotation_deg": angle,
             "margin_mm": item["margin_mm"],
             "height_mm": item["height_mm"],
@@ -496,7 +646,7 @@ def nest_items(
 
     prepared: list[dict[str, Any]] = []
     for idx, src in enumerate(items):
-        local_tris = _item_local_xy_tris(src)
+        local_tris, derived_height = extract_item_footprint(src)
         bx0, by0, bx1, by1 = g2d.shape_bbox(local_tris)
         rots = src.get("allowed_rotations_deg")
         if rots is None:
@@ -504,12 +654,15 @@ def nest_items(
         rots_clean = [float(a) for a in rots]
         if not rots_clean or not all(math.isfinite(a) for a in rots_clean):
             raise ValueError(f"invalid allowed_rotations_deg on item {src.get('name')!r}")
+        height_val = src.get("height_mm")
+        if height_val is None:
+            height_val = derived_height if derived_height is not None else 0.0
         prepared.append({
             "orig_index": idx,
             "name": str(src.get("name") or f"item_{idx}"),
             "local_tris": local_tris,
             "bbox_area": (bx1 - bx0) * (by1 - by0),
-            "height_mm": _validate_nonneg_finite(float(src.get("height_mm", 0.0)), "height_mm"),
+            "height_mm": _validate_nonneg_finite(float(height_val), "height_mm"),
             "margin_mm": _item_margin(src),
             "allowed_rotations_deg": rots_clean,
             "source": src,
@@ -564,6 +717,10 @@ def nest_items(
                         "name": p["name"],
                         "x": round(p["x"], 6),
                         "y": round(p["y"], 6),
+                        "mesh_translation_xy": [
+                            round(p["mesh_translation_xy"][0], 6),
+                            round(p["mesh_translation_xy"][1], 6),
+                        ],
                         "rotation_deg": p["rotation_deg"],
                         "margin_mm": p["margin_mm"],
                         "height_mm": p["height_mm"],

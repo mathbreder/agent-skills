@@ -103,3 +103,21 @@ This document inventories all existing skills and scripts in `plugins/specialize
 20. `fdm-materials` — PLA/PETG material selection, drying, and qualification evidence.
 21. `fdm-troubleshooting` — Defect diagnosis, validator error remediation mapping, and controlled tests.
 22. `print-cost-estimation` — Itemized batch/SKU cost calculation and pricing.
+
+---
+
+## 5. Operational Cross-Skill Contracts
+
+1. **STL-by-path XY silhouette extraction (`orca-plate-nesting` ↔ `mesh.py` ↔ `orca-automation`)**
+   - `plate_nester.extract_item_footprint(item)` is the single adapter that converts `xy_tris`, `parts`, `path` (STL loaded via `mesh.read_stl` + `mesh.indexed`), `vertices`+`faces`, or explicit synthetic `width_mm`+`depth_mm` into full transformed XY triangle projections (including optional explicit `scale` and `rotation_deg`, deriving `height_mm` from Z span when omitted).
+   - Every placement returned by `plate_nester.nest_items` emits `mesh_translation_xy` (`[tx - orig_min_x, ty - orig_min_y]`), which `multiplate_pipeline.py` forwards to `native_3mf_generator.py` so rotated or offset STLs align identically between nesting and serialization.
+
+2. **Sequential (`by object`) gantry clearance propagation (`orca-settings` ↔ `orca-automation` ↔ `orca-plate-nesting` ↔ validator)**
+   - `multiplate_pipeline._resolve_printer_geometry()` extracts `extruder_clearance_radius_mm`, `extruder_clearance_height_to_rod_mm`, and `extruder_clearance_height_to_lid_mm` from (in priority order) `donor_3mf`, `machine_profile` JSON (via `part_plate_grid.parse_printer_geometry`), explicit `printer_geometry`, or explicit `sequential_*` arguments.
+   - Before Stage 2 nesting begins, the pipeline enforces an upfront precondition: if any partitioned group uses `print_sequence == "by object"` and any of the three clearance values is missing, it fails fast with `ValueError` naming the missing fields.
+   - When present, the three clearance values are propagated to both `plate_nester.nest_items()` and `validate_3mf_multiplate.validate_3mf()`.
+
+3. **Explicit FDM compatibility metadata (no silent `PLA` / `default` assumptions)**
+   - `plate_nester.partition_items_for_fdm()` requires `machine`, `bed_type`, `material_thermal_group` (or `material`), `process_profile`, and `print_sequence`.
+   - Missing fields are **never** silently labeled `"PLA"`: they are recorded as `"UNSPECIFIED"` with `compatibility_status="provisional_unverified"` and explicit `missing_metadata_fields`.
+   - `multiplate_pipeline.run_hybrid_pipeline()` defaults `require_explicit_metadata` to `not structural_only` (rejecting incomplete compatibility metadata in production runs while allowing `provisional_unverified` only in explicit `structural_only=True` tests, surfacing warnings in `compatibility_warnings`).

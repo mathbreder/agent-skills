@@ -9,8 +9,8 @@ Use this skill to compute and benchmark candidate multi-plate layouts before 3MF
 
 ## Procedure
 
-1. Extract full transformed XY silhouettes (not first layer only) so overhangs and covered cavities are treated as solid occupancy. Never silently repair, tilt, mirror, or scale source meshes.
-2. Partition items with `partition_items_for_fdm` in [plate_nester.py](../../scripts/plate_nester.py) by machine, bed type, material thermal group, process profile, and print sequence (with optional color/purge and height-risk policies).
+1. Extract full transformed XY silhouettes (not first layer only) via `extract_item_footprint` in [plate_nester.py](../../scripts/plate_nester.py) (supports `xy_tris`, `parts`, STL `path` via `mesh.py`, `vertices`+`faces`, or explicit `width_mm`+`depth_mm`). Never silently repair, tilt, mirror, or scale source meshes.
+2. Partition items with `partition_items_for_fdm` by explicit `machine`, `bed_type`, `material_thermal_group`, `process_profile`, and `print_sequence` (never silently assume `PLA`; incomplete inputs are rejected when `require_explicit_metadata=True` or marked `provisional_unverified` with `UNSPECIFIED`).
 3. Reserve real per-object brim/support expansion, global skirt margin, prime tower polygon, `bed_exclude_area`, allowed rotations, and sequential swept gantry clearance (fail closed if gantry parameters are missing for `by object`).
 4. Route deterministically across `maxrects` (baseline), `nfp_polygon` (concave true-shape), and `cavity_raster_vector` (conservative raster + exact vector check for true through-holes).
 5. Always report unplaced items, timeout/budget status, seed, measured runtime, and peak Python allocation. Keep geometric utilization separate from slice time/material per accepted piece.

@@ -116,6 +116,108 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
         self.assertTrue(out.is_file())
         self.assertTrue(manifest.is_file())
         self.assertEqual(res["unplaced_items"], [])
+        self.assertTrue(len(res["compatibility_warnings"]) > 0)
+
+    def test_pipeline_stl_path_input_and_offset_immutability(self):
+        import geometry_2d as g2d
+        # Write concave L-shape STL with non-zero local XY offset
+        l_poly = [(15, 25), (55, 25), (55, 37), (27, 37), (27, 65), (15, 65)]
+        tris = g2d.polygon_to_triangles(l_poly)
+        lines = ["solid lshape"]
+        def emit(a, b, c):
+            lines.append("  facet normal 0 0 0")
+            lines.append("    outer loop")
+            for x, y, z in (a, b, c):
+                lines.append(f"      vertex {x} {y} {z}")
+            lines.append("    endloop")
+            lines.append("  endfacet")
+        for a, b, c in tris:
+            emit((a[0], a[1], 12.0), (b[0], b[1], 12.0), (c[0], c[1], 12.0))
+            emit((a[0], a[1], 0.0), (c[0], c[1], 0.0), (b[0], b[1], 0.0))
+        for i in range(len(l_poly)):
+            a, b = l_poly[i], l_poly[(i + 1) % len(l_poly)]
+            emit((a[0], a[1], 0.0), (b[0], b[1], 0.0), (b[0], b[1], 12.0))
+            emit((a[0], a[1], 0.0), (b[0], b[1], 12.0), (a[0], a[1], 12.0))
+        lines.append("endsolid lshape")
+        stl_path = self.root / "offset_l.stl"
+        stl_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        pre_hash = hashlib.sha256(stl_path.read_bytes()).hexdigest()
+
+        items = [
+            {
+                "name": f"L_{i}",
+                "path": str(stl_path),
+                "is_concave": True,
+                "machine": "M1",
+                "bed_type": "textured",
+                "material_thermal_group": "PLA",
+                "process_profile": "0.20mm",
+                "print_sequence": "by layer",
+                "allowed_rotations_deg": [0, 90, 180, 270],
+            }
+            for i in range(2)
+        ]
+        out = self.root / "stl_path.3mf"
+        res = pipeline.run_hybrid_pipeline(
+            items, (140.0, 140.0, 200.0), out, structural_only=True, clearance_mm=2.0
+        )
+        self.assertTrue(res["valid"], res["validation"]["issues"])
+        self.assertTrue(res["sources_intact"])
+        self.assertEqual(hashlib.sha256(stl_path.read_bytes()).hexdigest(), pre_hash)
+        self.assertEqual(res["routing"][0]["compatibility_status"], "explicit_metadata")
+
+    def test_pipeline_sequential_precondition_and_propagation(self):
+        verts, faces = _cube_mesh(15.0)
+        seq_items = [
+            {
+                "name": f"Seq_{i}",
+                "vertices": verts,
+                "faces": faces,
+                "height_mm": 15.0,
+                "machine": "M1",
+                "bed_type": "smooth",
+                "material_thermal_group": "PLA",
+                "process_profile": "0.20mm",
+                "print_sequence": "by object",
+            }
+            for i in range(2)
+        ]
+        # Missing gantry params must fail fast upfront
+        with self.assertRaisesRegex(ValueError, "sequential 'by object' pipeline requires"):
+            pipeline.run_hybrid_pipeline(
+                seq_items, (220.0, 220.0, 240.0), self.root / "seq_fail.3mf", structural_only=True
+            )
+
+        # Valid gantry params via machine_profile JSON succeed end-to-end
+        m_path = self.root / "machine.json"
+        p_path = self.root / "process.json"
+        f_path = self.root / "filament.json"
+        m_path.write_text(json.dumps({
+            "type": "machine",
+            "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+            "printable_height": "240",
+            "extruder_clearance_radius": "45",
+            "extruder_clearance_height_to_rod": "25",
+            "extruder_clearance_height_to_lid": "120",
+        }), encoding="utf-8")
+        p_path.write_text(json.dumps({"type": "process", "layer_height": "0.2"}), encoding="utf-8")
+        f_path.write_text(json.dumps({"type": "filament", "filament_type": ["PLA"]}), encoding="utf-8")
+        out_ok = self.root / "seq_ok.3mf"
+        res = pipeline.run_hybrid_pipeline(
+            seq_items, (220.0, 220.0, 240.0), out_ok,
+            machine_profile=m_path, process_profile=p_path, filament_profiles=[f_path],
+            clearance_mm=2.0,
+        )
+        self.assertTrue(res["valid"], res["validation"]["issues"])
+        self.assertEqual(res["metrics"]["plate_count"], 1)
+
+    def test_pipeline_production_mode_rejects_missing_metadata(self):
+        verts, faces = _cube_mesh(15.0)
+        items = [{"name": "NoMeta", "vertices": verts, "faces": faces, "height_mm": 15.0}]
+        with self.assertRaisesRegex(ValueError, "missing required explicit FDM metadata"):
+            pipeline.run_hybrid_pipeline(
+                items, (220.0, 220.0, 240.0), self.root / "prod_nometa.3mf", structural_only=False
+            )
 
 
 if __name__ == "__main__":

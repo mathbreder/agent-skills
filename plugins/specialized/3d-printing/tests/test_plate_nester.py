@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,28 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import geometry_2d as g2d
 import plate_nester as nester
+
+
+def _write_prism_ascii_stl(path: Path, poly_xy: list[tuple[float, float]], z0: float = 0.0, z1: float = 10.0) -> None:
+    tris = g2d.polygon_to_triangles(poly_xy)
+    lines = ["solid part"]
+    def emit(a, b, c):
+        lines.append("  facet normal 0 0 0")
+        lines.append("    outer loop")
+        for x, y, z in (a, b, c):
+            lines.append(f"      vertex {x} {y} {z}")
+        lines.append("    endloop")
+        lines.append("  endfacet")
+    for a, b, c in tris:
+        emit((a[0], a[1], z1), (b[0], b[1], z1), (c[0], c[1], z1))
+        emit((a[0], a[1], z0), (c[0], c[1], z0), (b[0], b[1], z0))
+    n = len(poly_xy)
+    for i in range(n):
+        a, b = poly_xy[i], poly_xy[(i + 1) % n]
+        emit((a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1))
+        emit((a[0], a[1], z0), (b[0], b[1], z1), (a[0], a[1], z1))
+    lines.append("endsolid part")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _oracle_verify_no_collisions(nest_result: dict, clearance_mm: float = 0.0) -> None:
@@ -96,6 +119,31 @@ class PlateNesterTests(unittest.TestCase):
                 (220.0, 220.0, 250.0),
                 print_sequence="by object",
             )
+
+    def test_no_silent_pla_default_and_explicit_metadata_mode(self):
+        sparse_items = [{"name": "UnknownPart", "width_mm": 20, "depth_mm": 20}]
+        groups = nester.partition_items_for_fdm(sparse_items)
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["key"]["material_thermal_group"], "UNSPECIFIED")
+        self.assertEqual(groups[0]["compatibility_status"], "provisional_unverified")
+        self.assertIn("material_thermal_group", groups[0]["missing_metadata_fields"])
+        self.assertIn("machine", groups[0]["missing_metadata_fields"])
+        self.assertIn("print_sequence", groups[0]["missing_metadata_fields"])
+        with self.assertRaisesRegex(ValueError, "missing required explicit FDM metadata"):
+            nester.partition_items_for_fdm(sparse_items, require_explicit_metadata=True)
+
+    def test_extract_item_footprint_from_stl_path_and_parts(self):
+        with tempfile.TemporaryDirectory(prefix="nester-stl-") as td:
+            stl = Path(td) / "l_shape.stl"
+            l_poly = [(10, 20), (50, 20), (50, 32), (22, 32), (22, 60), (10, 60)]
+            _write_prism_ascii_stl(stl, l_poly, z0=0.0, z1=14.0)
+            xy_path, h_path = nester.extract_item_footprint({"name": "L", "path": str(stl)})
+            self.assertGreater(len(xy_path), 0)
+            self.assertAlmostEqual(h_path, 14.0, places=5)
+
+            xy_parts, h_parts = nester.extract_item_footprint({"name": "L2", "parts": [{"path": str(stl)}]})
+            self.assertEqual(len(xy_parts), len(xy_path))
+            self.assertAlmostEqual(h_parts, 14.0, places=5)
 
 
 if __name__ == "__main__":
