@@ -1,4 +1,5 @@
 """Unit tests for native_3mf_generator.py."""
+import errno
 import json
 import math
 import sys
@@ -7,6 +8,7 @@ import threading
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -392,6 +394,157 @@ class Native3MFGeneratorTests(unittest.TestCase):
         self.assertEqual(outcomes.count("refused"), n_threads - 1)
         report = inspect_3mf.inspect(dest, detailed=True)
         self.assertEqual(len(report["items"]), 1)
+        self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
+
+    def test_atomic_publish_os_link_fallback_concurrent_readers_and_no_clobber(self):
+        n_rounds = 6
+        n_writers = 4
+        with patch("common.os.link", side_effect=OSError(errno.EPERM, "hard link unsupported")):
+            for round_idx in range(n_rounds):
+                dest = self.root / f"fallback_race_{round_idx}.bin"
+                sources = []
+                payloads = set()
+                for w in range(n_writers):
+                    src = self.root / f"fb_src_{round_idx}_{w}.bin"
+                    tag = f"R{round_idx}-W{w}-".encode("utf-8")
+                    data = (tag * ((256 * 1024 // len(tag)) + 1))[:256 * 1024]
+                    src.write_bytes(data)
+                    sources.append(src)
+                    payloads.add(data)
+
+                stop_reader = threading.Event()
+                reads_seen = 0
+                bad_reads = []
+
+                def reader():
+                    nonlocal reads_seen
+                    while not stop_reader.is_set():
+                        try:
+                            blob = dest.read_bytes()
+                        except (FileNotFoundError, PermissionError):
+                            # Windows may deny opens while the rename is in flight; never a partial read.
+                            continue
+                        reads_seen += 1
+                        if blob not in payloads:
+                            bad_reads.append(len(blob))
+
+                barrier = threading.Barrier(n_writers)
+                results = []
+                lock = threading.Lock()
+
+                def writer(src):
+                    barrier.wait()
+                    try:
+                        common.publish(src, dest)
+                        outcome = "ok"
+                    except FileExistsError:
+                        outcome = "exists"
+                    with lock:
+                        results.append(outcome)
+
+                r_thread = threading.Thread(target=reader)
+                w_threads = [threading.Thread(target=writer, args=(s,)) for s in sources]
+                r_thread.start()
+                for t in w_threads:
+                    t.start()
+                for t in w_threads:
+                    t.join()
+                final_blob = dest.read_bytes()
+                stop_reader.set()
+                r_thread.join()
+
+                self.assertEqual(results.count("ok"), 1)
+                self.assertEqual(results.count("exists"), n_writers - 1)
+                self.assertIn(final_blob, payloads)
+                self.assertEqual(bad_reads, [], f"partial/corrupt reads observed: {bad_reads}")
+                # Ensure a subsequent publish still refuses to overwrite.
+                extra = self.root / f"fb_extra_{round_idx}.bin"
+                extra.write_bytes(b"OVERWRITE-ATTEMPT")
+                with self.assertRaises(FileExistsError):
+                    common.publish(extra, dest)
+                self.assertEqual(dest.read_bytes(), final_blob)
+                self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
+                self.assertGreaterEqual(reads_seen, 0)
+
+        # Verify OS-level rename primitive directly enforces no-clobber without pre-check.
+        existing = self.root / "existing_target.bin"
+        staged = self.root / "staged_replacement.bin"
+        existing.write_bytes(b"ORIGINAL-DATA")
+        staged.write_bytes(b"NEW-DATA")
+        with self.assertRaises(FileExistsError):
+            common._atomic_rename_noreplace(staged, existing)
+        self.assertEqual(existing.read_bytes(), b"ORIGINAL-DATA")
+        self.assertTrue(staged.exists())
+
+    def test_atomic_publish_fallback_errnos_and_concurrent_3mf_reader(self):
+        spec = {
+            "bed_size": [220, 220, 250],
+            "plates": [
+                {"name": "P1", "objects": [{"name": "A", "x": 10.0, "y": 10.0, "parts": [_cube_part()]}]},
+                {"name": "P2", "objects": [{"name": "B", "x": 20.0, "y": 20.0, "parts": [_cube_part(size_x=15.0)]}]},
+            ],
+        }
+        source_3mf = self.root / "source_multiplate.3mf"
+        gen.generate_multiplate_3mf(spec, source_3mf, structural_only=True)
+        expected_size = source_3mf.stat().st_size
+
+        for err_no in (errno.EPERM, errno.EXDEV, errno.ENOTSUP, errno.EACCES):
+            dest = self.root / f"published_{err_no}.3mf"
+            stop_reader = threading.Event()
+            bad_events = []
+            verified_reads = 0
+
+            def reader():
+                nonlocal verified_reads
+                while not stop_reader.is_set():
+                    try:
+                        size = dest.stat().st_size
+                        with zipfile.ZipFile(dest, "r") as zf:
+                            bad_member = zf.testzip()
+                    except (FileNotFoundError, PermissionError):
+                        continue
+                    except zipfile.BadZipFile as exc:
+                        bad_events.append(f"BadZipFile: {exc}")
+                        continue
+                    if size != expected_size or bad_member is not None:
+                        bad_events.append(f"size={size} expected={expected_size} bad={bad_member}")
+                    else:
+                        verified_reads += 1
+
+            r_thread = threading.Thread(target=reader)
+            r_thread.start()
+            try:
+                with patch("common.os.link", side_effect=OSError(err_no, "hard link unsupported")):
+                    common.publish(source_3mf, dest)
+                # Ensure reader observes the published archive at least once.
+                deadline_loops = 0
+                while verified_reads == 0 and deadline_loops < 1000:
+                    deadline_loops += 1
+                    threading.Event().wait(0.001)
+            finally:
+                stop_reader.set()
+                r_thread.join()
+
+            self.assertEqual(bad_events, [], f"errno={err_no}: {bad_events}")
+            self.assertGreaterEqual(verified_reads, 1)
+            self.assertEqual(dest.stat().st_size, expected_size)
+            self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
+
+    def test_atomic_publish_fails_closed_when_atomic_rename_unsupported(self):
+        src = self.root / "fail_closed_src.bin"
+        src.write_bytes(b"COMPLETE-CONTENT")
+        dest = self.root / "fail_closed_dest.bin"
+        with (
+            patch("common.os.link", side_effect=OSError(errno.ENOTSUP, "no hard link")),
+            patch(
+                "common._atomic_rename_noreplace",
+                side_effect=OSError(errno.ENOTSUP, "atomic no-clobber publish unsupported"),
+            ),
+        ):
+            with self.assertRaises(OSError) as ctx:
+                common.publish(src, dest)
+        self.assertEqual(ctx.exception.errno, errno.ENOTSUP)
+        self.assertFalse(dest.exists())
         self.assertEqual(list(self.root.glob(".publish-*.tmp")), [])
 
 
