@@ -69,13 +69,29 @@ This ledger records pinned upstream revisions, verified source locators, license
 | Aspect | Classification | Handling in this plugin |
 |---|---|---|
 | Valid ZIP/OPC, `[Content_Types].xml`, `_rels/.rels`, unique IDs, XML escaping | **Universal** (3MF Core / OPC) | Enforced unconditionally (fail closed) |
-| Finite coordinates, valid triangle indices, finite/invertible 12-value transforms | **Universal** (3MF Core / geometric soundness) | Enforced unconditionally (fail closed) |
+| Finite coordinates, valid triangle indices, finite 12-value affine transform syntax (12 finite floats) | **Universal** (`MUST`, 3MF Core v1.4.0 §3.3 / §4.1) | Enforced unconditionally (`scope="universal"`) |
+| Non-singular / invertible 12-value transform (`\|det\| > 0`) | **Core recommendation (`SHOULD NOT`, 3MF Core v1.4.0 §3.3) + stricter plugin geometric/print-ready policy** | Rejected by `validate_3mf_multiplate.py` under `scope="geometry"` (`TRANSFORM_SINGULAR`); explicitly **not** a universal Core `MUST NOT` prohibition |
 | `p:path` on Production sub-models (`3D/Objects/*.model`) | **Universal** (3MF Production Extension) | Enforced when Production extension is used |
 | Specific namespace prefix string (e.g. `p:` vs `prod:`) | **Version-specific / XML convention** | Accept any valid prefix bound to the Production URI in Core/Production validation; warn/check `p:` only under strict native dialect mode |
 | Extension case (`.model` vs `.MODEL`, `.3mf` vs `.3MF`) | **Version-specific** | Normalize case safely for collision checks; flag uppercase extensions as native-compatibility warnings rather than claiming universal invalidity |
 | Empty plates (`<plate>` with zero `<model_instance>`) | **Version-specific** | Rejected by default for production generation; allowed only with explicit `allow_empty_plates=True` and tracked separately from printable plates |
 | `Application` tag prefix (`BambuStudio-` / `OrcaSlicer-`) & `OrcaSlicer` tag | **Version-specific** (native `bbs_3mf.cpp`) | Checked under native dialect profile, NOT as universal 3MF Core rule |
 | `inherits` resolution & `.opc` packaging | **Version-specific** (Orca/Bambu CLI) | Explicitly resolved in `orca_cli.py`; cycles/missing parents fail closed |
+
+### 2.6 Requirement-to-Evidence Traceability Matrix (#97)
+
+| Requirement | Pinned Source / Commit / Line | Evidence Type | Status & Explicit Unverified Gaps |
+|---|---|---|---|
+| `Application` prefix, `OrcaSlicer` tag, `BambuStudio:3mfVersion` | OrcaSlicer `77e54242` `src/libslic3r/Format/bbs_3mf.cpp` L174–178, L202–204, L4192–4208, L7325–7375 | `source` + `synthetic` | Verified in source; real GUI reopen across multiple Orca/Bambu versions **unverified** (#106). |
+| Production namespace prefix (`p:path` vs generic prefix) | OrcaSlicer `77e54242` `bbs_3mf.cpp` L332, L7259, L7614 (hardcoded `p:path` string) | `source` + `synthetic` | Verified OrcaSlicer writes/reads `p:path`; real OrcaSlicer handling of a non-`p:` XML prefix bound to the Production URI is **unverified**. |
+| Extension case (`.model`, `Metadata/*.config`, `.3mf`) | OrcaSlicer `77e54242` `bbs_3mf.cpp` L216 (`MODEL_EXTENSION = ".model"`); L1704–1722, L2033–2130 (`boost::algorithm::iequals` for metadata configs) | `source` + `synthetic` | Lowercase `.model` and case-insensitive metadata config matching verified in source; real OrcaSlicer handling of uppercase `.MODEL`/`.3MF` is **unverified**. |
+| Empty plates (`<plate>` with zero instances) | OrcaSlicer `77e54242` `bbs_3mf.cpp` L8518–8520 (write loop); `OrcaSlicer.cpp` L224, L6655–6664, L7149–7150 (`CLI_NO_SUITABLE_OBJECTS`) | `source` + `synthetic` | Verified CLI rejects slicing empty plates with `CLI_NO_SUITABLE_OBJECTS`; real GUI reopen/preservation of empty plates is **unverified** (#106). |
+| `PartPlate` grid `n=1,2,3,4,5+`, non-square beds & stride | OrcaSlicer `77e54242` `src/slic3r/GUI/PartPlate.hpp` L62, L64–76; `PartPlate.cpp` L133, L6027–6076, L7064–7078 | `source` + `synthetic` | Formula verified in source and tested in `test_part_plate_grid.py`; real native GUI reopen for `n=2..5+` and non-square beds is **unverified** (#106). |
+| 12-value affine vs 16-value `<part matrix>` vs `<assemble_item>` | 3MF Core `997b385e` §3.3 L388–392 (`SHOULD NOT` be singular); OrcaSlicer `77e54242` `bbs_3mf.cpp` L650–675, L5047–5076, L5283–5398, L8446–8455 | `source` + `synthetic` | Semantics verified in source (neither `<part matrix>` nor `<assemble_item>` is re-applied geometrically on top of `<component>`/`<item>`); singular matrix rejection is plugin `geometry` policy, not Core `MUST NOT`. |
+| CLI flags, `--arrange 0/1`, `--slice 0/N`, `--info`, exit codes | OrcaSlicer `77e54242` `src/OrcaSlicer.cpp` L198–247, L5148–5190, L6426–6431, L6532–6534 | `source` + `synthetic` + `real` (CLI 2.0.0.0) | Verified in source; local Windows `OrcaSlicer 2.0.0.0` round-trip (`--arrange 0`), slice (`--slice 0`), and `--arrange 1` collapse observed in `docs/native-3mf-real-acceptance.md`. Cross-version flag parity **unverified**. |
+| `inherits` resolution | OrcaSlicer `#14718` / PR `#15438`; `OrcaSlicer.cpp` L2183–2519 | `source` + `synthetic` | Confirmed historical gap in 2.3.0/2.4.2; real installed build CLI `inherits` parity on vendor profiles is **unverified** (mitigated by explicit pre-flattening in `orca_cli.py`). |
+| `.opc` packaging | Upstream `.opc` serializer/deserializer **not verified in source** | `real` (local header inspection) | Local Windows `OrcaSlicer 2.0.0.0` `Creality.opc` observed with binary `ZCRO\x02\x00\x00\x00` header (not ZIP); `orca_cli.extract_opc` fails closed on non-ZIP. |
+| Interactive GUI reopen, calibrated vendor profiles, physical print | N/A | Pending | Explicitly **not verified** in #97; tracked separately in [#106](https://github.com/mathbreder/agent-skills/issues/106). |
 
 ---
 
@@ -100,6 +116,25 @@ This ledger records pinned upstream revisions, verified source locators, license
 | [MOVIBALE/fatcat-metadata](https://github.com/MOVIBALE/fatcat-metadata) | `e00faee5d5813b5a50d5f905d5f27a11f56d66e8` (active, 2026-12-08) | **AGPL-3.0** (`LICENSE` blob `be3f7b28e564e7dd05eaf59d64adba1a4065ac0e`) | **AGPL-3.0 — do NOT copy or incorporate code.** Reference only. |
 | [kainpl/platenest](https://github.com/kainpl/platenest) | `079cc5d92edf525280bccb9804a9a58317496147` (active, 2026-12-02) | **AGPL-3.0** (`LICENSE` blob `0ad25db4bd1d86c452db3f9602ccdbe172438f52`) | **AGPL-3.0 — do NOT copy or incorporate code.** Reference only. |
 | `owebeeone/to-3mf` | GitHub API returned 404 (`commits`) | **Unverified / unavailable** | Excluded from dependencies; zero code incorporated. |
+
+### 3.1 Per-Tool Nesting & Geometry Capability Matrix
+
+Capabilities are recorded from pinned README/source inspection only. Sheet-cutting author benchmarks are **not** treated as independent FDM evidence.
+
+| Tool (Pinned SHA / License) | Mode | Item Holes / Part-in-Part | Determinism / Seed | CLI / Interface | FDM Constraints (brim/skirt, exclusions, purge tower, sequential clearance, plate limits, rotation) | Verification Status |
+|---|---|---|---|---|---|---|
+| `JeroenGar/sparrow` (`6186a79e`, MIT) | Strip packing (Rust) | **No** — README explicitly states *"item holes are rejected"* (sparrow 0.3.0 / jagua-rs 1.0.0) | Yes (`--rng-seed` CLI flag; wall-clock limits vary across hardware) | CLI (`-i`, `-t`, `-e`, `-c`, `-x`, `-s`, `--workers`) | Discrete/stepped/continuous rotation via `orientation.rotation`; `min_item_separation`; **no** multi-bin plates, brim/skirt, purge tower, exclusions, or sequential gantry clearance | Verified from pinned `README.md` |
+| `JeroenGar/jagua-rs` (`95ed1800`, MPL-2.0) | 2D CDE / library (Rust) | **Unverified** (not audited beyond `sparrow` 1.0.0 note rejecting item holes) | Deterministic engine (caller-managed) | Rust crate (no standalone FDM CLI) | Collision detection primitive only; **no** built-in FDM constraints | License verified; internal hole/FDM API **unverified** |
+| `skulitom/Nestbolt` (`35539e2e`, MIT; uses `sparrow` + `jagua-rs` MPL-2.0) | Fixed multi-sheet (Rust/Python/WASM) | **Yes** (README documents part-in-part inside frame holes / letters) | Configurable (`--repeatable`, `--time-limit`, `--seconds`) | CLI (`nestbolt nest`), WASM, MCP server | 2D sheet rotations & spacing for laser/CNC/plasma/waterjet; **no** FDM brim/skirt, purge tower, thermal groups, or sequential gantry clearance | Verified from pinned `README.md` (sheet cutting only) |
+| `iyulab/u-nesting` (`7eba77a6`, MIT) | 2D NFP + 3D box bin packing (Rust) | **Boundary holes** (README notes parts never placed over a boundary hole); part-in-part **unverified** | Yes (`.with_seed(42)`, `.with_time_limit`) | Rust crate, C FFI, JSON request | Rotations (`with_rotations_deg`), mirroring; **no** FDM brim/skirt, purge tower, thermal groups, or sequential gantry clearance | Verified from pinned `README.md` |
+| `kainpl/platenest` (`079cc5d9`, AGPL-3.0) | Multi-plate bitmap packer + Bambu 3MF writer (Python) | **Yes** (bitmap path places parts in frame holes & concavities; optional `spyrrow` path treats holes as solid) | Yes for `pack()` (deterministic byte-identical 3MF); `optimize()` wall-clock limited | Python API (`pack`, `optimize`, `write_project`, `read_project`) | `Zone` with `excluded`, `max_height`, uniform `spacing`, Z `rotations`, `fill=True`; **no** per-object brim/support, purge tower, thermal partitioning, or sequential gantry clearance | Verified from pinned `README.md`; **AGPL-3.0 reference only** |
+| `secnot/rectpack` (`123d57e0`, Apache-2.0) | Multi-bin rectangular (Python) | **No** (axis-aligned rectangles only) | Deterministic input ordering | Python API | 90° rotation only; **no** concave/holes or FDM constraints | Unmaintained since 2021-11-24; license verified |
+| `p-ramcharan-dev/fastrectpack` (`f474cb04`, Apache-2.0) | Multi-bin rectangular C++ accelerator (Python) | **No** (drop-in for `rectpack`) | Same as `rectpack` | Python API | 90° rotation only; **no** concave/holes or FDM constraints | License verified; runtime **unverified** |
+| `tamasmeszaros/libnest2d` (`663daa69`, LGPL-3.0) | 2D irregular library (C++) | **Unverified** (stale repo; `platenest` README notes documented default lacks full holes/concavities) | Library-dependent | C++ library | Used inside slicers; **no** standalone FDM CLI | Stale since 2022-11-16; license verified; transitives **unverified** |
+| `AngusJohnson/Clipper2` (`4be46556`, BSL-1.0) | Geometry library (C++/C#) | Polygon offsetting & boolean ops (not a packer) | Deterministic integer math | Library | Primitive only (offsets/booleans); **no** packing or FDM logic | License verified |
+| `mikedh/trimesh` (`b185452c`, MIT) | Mesh library (Python) | N/A (3D mesh I/O & analysis, not a packer) | Deterministic | Python API | Primitive only | License verified |
+| `shapely/shapely` (`c4948b31`, BSD-3-Clause) | 2D geometry library (Python/GEOS) | N/A (polygon ops, not a packer) | Deterministic | Python API | Primitive only | License verified |
+| `libgeos/geos` (`2c43533c`, LGPL-2.1) | 2D geometry engine (C++) | N/A (Shapely backend, not a packer) | Deterministic | C/C++ library | Primitive only | License verified |
 
 ---
 
