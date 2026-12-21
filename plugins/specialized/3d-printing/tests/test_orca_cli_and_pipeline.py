@@ -206,6 +206,28 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 orca_cli.run_cli_operation("orca", src, mode="slice", plate_index=bad_idx)  # type: ignore[arg-type]
 
+    def test_roundtrip_rejects_rotation_that_preserves_aabb(self):
+        verts, faces = _cube_mesh(10.0)
+
+        def build(name, rot):
+            obj = {"name": "A", "x": 10, "y": 10, "parts": [{"name": "p", "vertices": verts, "faces": faces}]}
+            if rot is not None:
+                obj["rotation_deg"] = rot
+            path = self.root / name
+            gen.generate_multiplate_3mf(
+                {"bed_size": [220, 220, 250], "plates": [{"name": "P1", "objects": [obj]}]},
+                path, structural_only=True,
+            )
+            return path
+
+        base = build("rot_base.3mf", None)
+        rotated = build("rot_90.3mf", [0, 0, 90])
+        same = orca_cli.compare_layout_and_materials(base, build("rot_same.3mf", None))
+        self.assertTrue(same["preserved"], same["diffs"])
+        rep = orca_cli.compare_layout_and_materials(base, rotated)
+        self.assertFalse(rep["preserved"])
+        self.assertTrue(any("orientation/scale matrix changed" in d for d in rep["diffs"]), rep["diffs"])
+
     def test_cli_export_and_slice_verification_before_publish(self):
         src = self.root / "src_plate.3mf"
         verts, faces = _cube_mesh(10.0)

@@ -434,6 +434,30 @@ def compare_layout_and_materials(
                 o_parts = [(p["name"], p["extruder"], p["subtype"]) for p in o_inst["parts"]]
                 if i_parts != o_parts:
                     diffs.append(f"plate {pid} {i_inst['name']}: part material/subtype bindings differ")
+                if (i_inst["object_id"], i_inst["instance_id"]) != (o_inst["object_id"], o_inst["instance_id"]):
+                    diffs.append(
+                        f"plate {pid} {i_inst['name']}: instance identity differs "
+                        f"({(i_inst['object_id'], i_inst['instance_id'])} vs {(o_inst['object_id'], o_inst['instance_id'])})"
+                    )
+                if i_inst.get("geometry_sha256") != o_inst.get("geometry_sha256"):
+                    diffs.append(f"plate {pid} {i_inst['name']}: geometry fingerprint differs")
+                if i_inst.get("printable") != o_inst.get("printable"):
+                    diffs.append(f"plate {pid} {i_inst['name']}: printable flag differs")
+                i_tf, o_tf = list(i_inst["transform"]), list(o_inst["transform"])
+                if len(i_tf) != 12 or len(o_tf) != 12:
+                    diffs.append(f"plate {pid} {i_inst['name']}: transform is not a 12-value affine matrix")
+                else:
+                    # First nine values are the linear (rotation/scale) part; last three are translation.
+                    lin_delta = max(abs(a - b) for a, b in zip(i_tf[:9], o_tf[:9]))
+                    trans_delta = max(abs(a - b) for a, b in zip(i_tf[9:], o_tf[9:]))
+                    if lin_delta > 1e-4:
+                        diffs.append(
+                            f"plate {pid} {i_inst['name']}: orientation/scale matrix changed (max delta {lin_delta:.6f})"
+                        )
+                    if trans_delta > tolerance_mm:
+                        diffs.append(
+                            f"plate {pid} {i_inst['name']}: translation shifted by {trans_delta:.4f} mm > {tolerance_mm:.4f} mm"
+                        )
                 ilo, ihi = i_inst["world_bounds"]
                 olo, ohi = o_inst["world_bounds"]
                 max_delta = max(abs(a - b) for a, b in zip(ilo + ihi, olo + ohi))
