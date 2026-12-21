@@ -1,14 +1,16 @@
 # 3D Printing
 
-Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Eighteen complementary skills:
+Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Twenty-two complementary skills:
 
 | Skill | Purpose |
 |---|---|
 | [openscad-stl](skills/openscad-stl/SKILL.md) | Trusted SCAD models to STL, typed parameters, batch variants and mesh checks |
 | [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md) | Cross-section bore-wall measurement, local reinforcement and fit validation |
 | [mesh-segmentation](skills/mesh-segmentation/SKILL.md) | Semantic/color mesh splitting, printable solids, calibrated assembly joints and glue fit |
-| [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, native slicer export, inspection/comparison and optional Orca MCP |
+| [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, programmatic native multi-plate 3MF, independent validation, and inspection |
 | [bambu-3mf](skills/bambu-3mf/SKILL.md) | Bambu-specific profiles, presets, overrides and native project verification |
+| [orca-cli](skills/orca-cli/SKILL.md) | Headless OrcaSlicer CLI contracts, `inherits` resolution, `.opc` extraction and `--arrange 0` guards |
+| [orca-plate-nesting](skills/orca-plate-nesting/SKILL.md) | Multi-plate 2D/FDM nesting, compatibility partitioning, solver selection and benchmarking |
 | [orca-mcp](skills/orca-mcp/SKILL.md) | Connection, tool discovery, jobs and dialogs |
 | [orca-scene](skills/orca-scene/SKILL.md) | Objects, instances, assemblies, plates and mesh repair |
 | [orcaslicer-print-planning](skills/orcaslicer-print-planning/SKILL.md) | End-to-end production batches, multi-plate layouts, colour changes and verification |
@@ -20,8 +22,10 @@ Experimental development candidate (available in the marketplace; live compatibi
 | [print-cost-estimation](skills/print-cost-estimation/SKILL.md) | Itemized production, machine, labor and material costs, batch allocation and optional pricing |
 | [orca-calibration](skills/orca-calibration/SKILL.md) | Calibration jobs and measured settings |
 | [orca-cad](skills/orca-cad/SKILL.md) | Editable Design-tab CAD |
-| [orca-automation](skills/orca-automation/SKILL.md) | Replays, scripts and development reproduction |
+| [orca-automation](skills/orca-automation/SKILL.md) | Replays, scripts, batch manifests, hybrid pipeline and development reproduction |
 | [orca-plugin-development](skills/orca-plugin-development/SKILL.md) | Embedded Python plugins, permissions and test lifecycle |
+| [fdm-materials](skills/fdm-materials/SKILL.md) | PLA and PETG material selection, drying, qualification and supplier evidence |
+| [fdm-troubleshooting](skills/fdm-troubleshooting/SKILL.md) | Defect diagnosis, validator error remediation mapping and controlled corrective tests |
 
 For live Orca workflows start with [orca-mcp](skills/orca-mcp/SKILL.md). The twelve Orca skills are instruction-only, use the locally configured MCP server, and do not register a server or grant permissions automatically. See [pinned source map](skills/orca-mcp/references/source-map.md). Live tests are pending. For end-to-end batch preparation use [orcaslicer-print-planning](skills/orcaslicer-print-planning/SKILL.md); for bore-wall diagnosis use [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md). The latter requires suitable section/SVG analysis tooling; no dedicated SVG measurement executable is bundled.
 
