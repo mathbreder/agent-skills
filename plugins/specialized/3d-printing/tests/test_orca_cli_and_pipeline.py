@@ -735,6 +735,96 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
         self.assertEqual(mdoc2["items"]["plate_1"]["checks"]["slice"]["state"], "pass")
         self.assertEqual(mdoc2["items"]["plate_2"]["checks"]["slice"]["state"], "pass")
 
+        # Changing the slicing tool/config invalidates the plate checkpoint even with identical items.
+        called_run3: list[int] = []
+
+        def worker_run3(binary, inp, outp, **kwargs):
+            pid = kwargs["plate_index"]
+            called_run3.append(pid)
+            _write_fake_sliced_3mf(Path(outp), pid)
+            return {"returncode": 0, "exit_name": "CLI_SUCCESS", "verification_failed": False}
+
+        out3 = self.root / "batch_run3.3mf"
+        with patch.object(orca_cli, "run_cli_operation", side_effect=worker_run3):
+            res3 = pipeline.run_hybrid_pipeline(
+                items, (120.0, 120.0, 200.0), out3,
+                structural_only=True, slice_binary="orca-other-version",
+                slice_output_dir=slice_dir, manifest_path=manifest,
+            )
+        self.assertEqual(called_run3, [1, 2])
+        self.assertTrue(res3["valid"])
+        self.assertFalse(any(r["resumed_from_checkpoint"] for r in res3["slicing"]))
+
+    def test_archive_content_hash_ignores_timestamps_but_detects_changes(self):
+        def make(path, payload, ts):
+            with zipfile.ZipFile(path, "w") as zf:
+                zi = zipfile.ZipInfo("Metadata/project_settings.config", date_time=ts)
+                zf.writestr(zi, payload)
+
+        a, b, c = self.root / "a.3mf", self.root / "b.3mf", self.root / "c.3mf"
+        make(a, b'{"nozzle": 0.4}', (2020, 1, 1, 0, 0, 0))
+        make(b, b'{"nozzle": 0.4}', (2024, 6, 6, 6, 6, 6))
+        make(c, b'{"nozzle": 0.6}', (2020, 1, 1, 0, 0, 0))
+        self.assertEqual(pipeline._archive_content_sha256(a), pipeline._archive_content_sha256(b))
+        self.assertNotEqual(pipeline._archive_content_sha256(a), pipeline._archive_content_sha256(c))
+
+    def test_pipeline_never_promotes_invalid_candidate_with_fewer_errors(self):
+        verts, faces = _cube_mesh(20.0)
+        items = [{"name": "A", "vertices": verts, "faces": faces, "material_thermal_group": "PLA"}]
+        calls = []
+
+        def fake_validate(nest_result, *a, **k):
+            calls.append(nest_result["strategy"])
+            if nest_result["strategy"] == "maxrects":
+                return {"valid": False, "error_count": 2}
+            return {"valid": False, "error_count": 1}
+
+        def fake_objective(res):
+            return (0, 0, 0.0) if res["strategy"] != "maxrects" else (1, 0, 0.0)
+
+        out = self.root / "no_promote.3mf"
+        with patch.object(pipeline, "_validate_nesting_candidate", side_effect=fake_validate), \
+                patch.object(pipeline, "_objective_tuple", side_effect=fake_objective):
+            res = pipeline.run_hybrid_pipeline(
+                items, (120.0, 120.0, 200.0), out, structural_only=True, allow_irregular_routing=True,
+            )
+        self.assertGreater(len(calls), 1, "an alternative candidate must have been evaluated")
+        route = res["routing"][0]
+        self.assertEqual(route["selected_strategy"], "maxrects")
+        alts = [c for c in route["candidates_tried"] if c["strategy"] != "maxrects"]
+        self.assertTrue(alts)
+        self.assertTrue(all(c["accepted"] is False for c in alts))
+        self.assertTrue(any(c.get("rejection_reason") == "failed_independent_validation" for c in alts))
+
+    def test_pipeline_budget_exhausted_is_fail_closed_before_new_baselines(self):
+        verts, faces = _cube_mesh(20.0)
+        items = [
+            {"name": "PLA_1", "vertices": verts, "faces": faces, "material_thermal_group": "PLA"},
+            {"name": "PETG_1", "vertices": verts, "faces": faces, "material_thermal_group": "PETG"},
+        ]
+        real_nest = pipeline.nester.nest_items
+        nest_calls = []
+
+        def slow_nest(*args, **kwargs):
+            nest_calls.append(kwargs.get("strategy"))
+            import time as _t
+            _t.sleep(0.12)
+            return real_nest(*args, **kwargs)
+
+        out = self.root / "budget.3mf"
+        with patch.object(pipeline.nester, "nest_items", side_effect=slow_nest):
+            res = pipeline.run_hybrid_pipeline(
+                items, (120.0, 120.0, 200.0), out, structural_only=True, time_budget_s=0.05,
+            )
+        self.assertEqual(len(nest_calls), 1)
+        self.assertTrue(res["metrics"]["nesting_budget_exceeded"])
+        self.assertEqual(len(res["unplaced_items"]), 1)
+        self.assertFalse(res["order_complete"])
+        self.assertFalse(res["valid"])
+        self.assertFalse(res["published"])
+        reasons = [r["fallback_reason"] for r in res["routing"]]
+        self.assertIn("global_time_budget_exhausted_before_baseline", reasons)
+
 
 if __name__ == "__main__":
     unittest.main()

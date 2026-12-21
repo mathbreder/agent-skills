@@ -21,6 +21,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import shutil
 import sys
 import tempfile
 import time
@@ -45,6 +47,40 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _archive_content_sha256(path: Path) -> str:
+    """Deterministic digest of ZIP member names + bytes (ignores ZIP timestamps/compression)."""
+    h = hashlib.sha256()
+    with zipfile.ZipFile(path) as archive:
+        for name in sorted(archive.namelist()):
+            data = archive.read(name)
+            h.update(name.encode("utf-8") + b"\0" + str(len(data)).encode() + b"\0")
+            h.update(data)
+    return h.hexdigest()
+
+
+def _optional_file_sha256(path: Any) -> str | None:
+    if path is None:
+        return None
+    p = Path(path)
+    return _sha256_file(p) if p.is_file() else "missing"
+
+
+def _slice_tool_fingerprint(slice_binary: Any, verified_flag_contract: Any) -> dict[str, Any] | None:
+    if slice_binary is None:
+        return None
+    resolved = shutil.which(str(slice_binary)) or (str(slice_binary) if Path(str(slice_binary)).is_file() else None)
+    stat_sig: list[int] | None = None
+    if resolved:
+        st = os.stat(resolved)
+        stat_sig = [st.st_size, st.st_mtime_ns]
+    return {
+        "binary": str(slice_binary),
+        "resolved": resolved,
+        "size_mtime_ns": stat_sig,
+        "verified_flag_contract": repr(verified_flag_contract),
+    }
 
 
 def _objective_tuple(nest_result: dict[str, Any]) -> tuple[int, int, float]:
@@ -421,6 +457,7 @@ def run_hybrid_pipeline(
         routing_log: list[dict[str, Any]] = []
         compatibility_warnings: list[dict[str, Any]] = []
         total_unplaced: list[str] = []
+        nesting_budget_exceeded = False
 
         for g_idx, grp in enumerate(groups):
             g_items = grp["items"]
@@ -432,7 +469,25 @@ def run_hybrid_pipeline(
                     "missing_metadata_fields": grp["missing_metadata_fields"],
                 })
 
-            rem_budget = max(0.05, nesting_deadline - time.perf_counter())
+            rem_budget = nesting_deadline - time.perf_counter()
+            if rem_budget <= 0:
+                # Fail closed: never start new nesting work once the global budget is spent.
+                skipped_names = [str(it.get("name")) for it in g_items]
+                total_unplaced.extend(skipped_names)
+                nesting_budget_exceeded = True
+                routing_log.append({
+                    "group_index": g_idx,
+                    "group_key": grp["key"],
+                    "compatibility_status": grp["compatibility_status"],
+                    "missing_metadata_fields": grp["missing_metadata_fields"],
+                    "selected_strategy": None,
+                    "fallback_reason": "global_time_budget_exhausted_before_baseline",
+                    "candidates_tried": [],
+                    "bbox_utilization": 0.0,
+                    "unplaced": skipped_names,
+                    "seed": seed,
+                })
+                continue
             baseline = nester.nest_items(
                 g_items,
                 effective_bed_size,
@@ -527,9 +582,8 @@ def run_hybrid_pipeline(
                         skirt_margin_mm=skirt_margin_mm,
                         prime_tower_polygon=prime_tower_polygon,
                     )
-                    accept_alt = bool(alt_val["valid"]) or (
-                        not chosen_val["valid"] and alt_val["error_count"] < chosen_val["error_count"]
-                    )
+                    # Only a candidate that independently validates may replace the baseline.
+                    accept_alt = alt_val["valid"] is True
                     cand_entry: dict[str, Any] = {
                         "strategy": alt_strat,
                         "objective": list(alt_obj),
@@ -605,6 +659,7 @@ def run_hybrid_pipeline(
                 base_origin=effective_base_origin,
             )
             stage_timings["generation"] = round(time.perf_counter() - t_gen, 4)
+            staged_content_sha256 = _archive_content_sha256(staged_3mf)
 
             t_val = time.perf_counter()
             val_report = validator.validate_3mf(
@@ -657,6 +712,14 @@ def run_hybrid_pipeline(
                         for o in ps["objects"]
                     ],
                     "profiles": {"mode": gen_report["profile_mode"], "print_sequence": ps["print_sequence"]},
+                    "native_3mf_content_sha256": staged_content_sha256,
+                    "profile_inputs": {
+                        "machine": _optional_file_sha256(machine_profile),
+                        "process": _optional_file_sha256(process_profile),
+                        "filaments": [_optional_file_sha256(p) for p in (filament_profiles or [])],
+                        "donor_3mf": _optional_file_sha256(donor_3mf),
+                    },
+                    "slice_tool": _slice_tool_fingerprint(slice_binary, verified_flag_contract),
                     "output_kind": "sliced_3mf" if slice_binary is not None else "native_3mf",
                 }
                 if pkey in prior_items:
@@ -823,6 +886,7 @@ def run_hybrid_pipeline(
                 "stage_timings_s": stage_timings,
                 "python_peak_bytes": peak_bytes,
                 "plate_count": total_plates,
+                "nesting_budget_exceeded": nesting_budget_exceeded,
                 "note": "Geometric utilization and slice time/material per piece are tracked separately.",
             },
         }
