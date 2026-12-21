@@ -1,6 +1,7 @@
 """Independent oracle tests for plate_nester.py & geometry_2d.py."""
 from __future__ import annotations
 
+import math
 import sys
 import tempfile
 import unittest
@@ -35,19 +36,164 @@ def _write_prism_ascii_stl(path: Path, poly_xy: list[tuple[float, float]], z0: f
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _oracle_verify_no_collisions(nest_result: dict, clearance_mm: float = 0.0) -> None:
-    """Independent brute-force pairwise triangle distance oracle."""
+def _ind_cross(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _ind_point_in_tri(p, tri):
+    a, b, c = tri
+    d1, d2, d3 = _ind_cross(a, b, p), _ind_cross(b, c, p), _ind_cross(c, a, p)
+    has_neg = (d1 < -1e-9) or (d2 < -1e-9) or (d3 < -1e-9)
+    has_pos = (d1 > 1e-9) or (d2 > 1e-9) or (d3 > 1e-9)
+    return not (has_neg and has_pos)
+
+
+def _ind_point_to_seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    denom = dx * dx + dy * dy
+    if denom <= 1e-18:
+        return math.hypot(p[0] - a[0], p[1] - a[1])
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / denom))
+    return math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy))
+
+
+def _ind_on_seg(a, b, p):
+    return (
+        min(a[0], b[0]) - 1e-9 <= p[0] <= max(a[0], b[0]) + 1e-9
+        and min(a[1], b[1]) - 1e-9 <= p[1] <= max(a[1], b[1]) + 1e-9
+    )
+
+
+def _ind_segs_intersect(a, b, c, d):
+    d1 = _ind_cross(a, b, c)
+    d2 = _ind_cross(a, b, d)
+    d3 = _ind_cross(c, d, a)
+    d4 = _ind_cross(c, d, b)
+    if ((d1 > 1e-9 and d2 < -1e-9) or (d1 < -1e-9 and d2 > 1e-9)) and (
+        (d3 > 1e-9 and d4 < -1e-9) or (d3 < -1e-9 and d4 > 1e-9)
+    ):
+        return True
+    if abs(d1) <= 1e-9 and _ind_on_seg(a, b, c):
+        return True
+    if abs(d2) <= 1e-9 and _ind_on_seg(a, b, d):
+        return True
+    if abs(d3) <= 1e-9 and _ind_on_seg(c, d, a):
+        return True
+    if abs(d4) <= 1e-9 and _ind_on_seg(c, d, b):
+        return True
+    return False
+
+
+def _ind_tri_tri_dist(t1, t2):
+    # Check intersection / containment first
+    for p in t1:
+        if _ind_point_in_tri(p, t2):
+            return 0.0
+    for p in t2:
+        if _ind_point_in_tri(p, t1):
+            return 0.0
+    e1 = [(t1[i], t1[(i + 1) % 3]) for i in range(3)]
+    e2 = [(t2[i], t2[(i + 1) % 3]) for i in range(3)]
+    for a, b in e1:
+        for c, d in e2:
+            if _ind_segs_intersect(a, b, c, d):
+                return 0.0
+    best = math.inf
+    for p in t1:
+        for c, d in e2:
+            best = min(best, _ind_point_to_seg_dist(p, c, d))
+    for p in t2:
+        for a, b in e1:
+            best = min(best, _ind_point_to_seg_dist(p, a, b))
+    return best
+
+
+def _ind_shapes_dist(tris_a, tris_b):
+    best = math.inf
+    for ta in tris_a:
+        for tb in tris_b:
+            d = _ind_tri_tri_dist(ta, tb)
+            if d == 0.0:
+                return 0.0
+            if d < best:
+                best = d
+    return best
+
+
+def _ind_point_in_poly(p, poly):
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if _ind_point_to_seg_dist(p, (x1, y1), (x2, y2)) <= 1e-9:
+            return True
+        if (y1 > p[1]) != (y2 > p[1]):
+            x_int = x1 + (p[1] - y1) * (x2 - x1) / (y2 - y1)
+            if p[0] < x_int:
+                inside = not inside
+    return inside
+
+
+def _ind_poly_edge_dist(p, poly):
+    return min(_ind_point_to_seg_dist(p, poly[i], poly[(i + 1) % len(poly)]) for i in range(len(poly)))
+
+
+def _ind_poly_to_tris(poly):
+    # Fan triangulation for convex/simple test fixture polygons (used only for independent oracle)
+    return [(poly[0], poly[i], poly[i + 1]) for i in range(1, len(poly) - 1)]
+
+
+def _independent_oracle_verify_layout(
+    nest_result: dict,
+    bed_size_mm: tuple[float, float, float] | None = None,
+    *,
+    bed_polygon=None,
+    exclude_polygons=(),
+    prime_tower_polygon=None,
+    clearance_mm: float = 0.0,
+    skirt_margin_mm: float = 0.0,
+) -> None:
+    """Self-contained independent 2D geometry oracle (never imports geometry_2d)."""
+    bed_w, bed_d, bed_h = bed_size_mm if bed_size_mm is not None else (None, None, None)
+    bed_poly = list(bed_polygon) if bed_polygon is not None else (
+        [(0.0, 0.0), (bed_w, 0.0), (bed_w, bed_d), (0.0, bed_d)] if bed_w is not None else None
+    )
+    obstacles = [_ind_poly_to_tris(poly) for poly in exclude_polygons if poly]
+    if prime_tower_polygon:
+        obstacles.append(_ind_poly_to_tris(prime_tower_polygon))
+
     for pl in nest_result["plates"]:
         ps = pl["placements"]
+        for p in ps:
+            if bed_h is not None and p["height_mm"] > bed_h + 1e-6:
+                raise AssertionError(f"Oracle height violation: {p['name']} h={p['height_mm']} > {bed_h}")
+            if bed_poly is not None:
+                req_edge = skirt_margin_mm + p["margin_mm"]
+                for tri in p["xy_tris"]:
+                    for v in tri:
+                        if not _ind_point_in_poly(v, bed_poly):
+                            raise AssertionError(f"Oracle bed escape on plate {pl['plate_index']}: {p['name']} vertex {v}")
+                        if req_edge > 0.0 and _ind_poly_edge_dist(v, bed_poly) < req_edge - 1e-5:
+                            raise AssertionError(
+                                f"Oracle bed edge margin violation on plate {pl['plate_index']}: {p['name']} vertex {v}"
+                            )
+            for obs_idx, obs_tris in enumerate(obstacles):
+                req_obs = clearance_mm + p["margin_mm"]
+                dist = _ind_shapes_dist(p["xy_tris"], obs_tris)
+                if dist == 0.0 or dist <= req_obs - 1e-5:
+                    raise AssertionError(
+                        f"Oracle obstacle #{obs_idx} violation on plate {pl['plate_index']}: {p['name']} dist={dist:.4f} <= {req_obs:.4f}"
+                    )
         for i in range(len(ps)):
             for j in range(i + 1, len(ps)):
                 a, b = ps[i], ps[j]
                 req = clearance_mm + a["margin_mm"] + b["margin_mm"]
-                viol, dist = g2d.shapes_within_clearance(a["xy_tris"], b["xy_tris"], req)
-                if viol:
+                dist = _ind_shapes_dist(a["xy_tris"], b["xy_tris"])
+                if dist == 0.0 or dist <= req - 1e-5:
                     raise AssertionError(
                         f"Oracle collision on plate {pl['plate_index']}: {a['name']} vs {b['name']} "
-                        f"dist={dist:.4f} < req={req:.4f}"
+                        f"dist={dist:.4f} <= req={req:.4f}"
                     )
 
 
@@ -81,10 +227,10 @@ class PlateNesterTests(unittest.TestCase):
             self.assertTrue(row["deterministic_repeat"])
             self.assertEqual(row["unplaced_count"], 0)
 
-        # Verify each strategy through independent brute-force oracle
+        # Verify each strategy through independent self-contained oracle
         for strat in ("maxrects", "nfp_polygon"):
             res = nester.nest_items(items, (120.0, 120.0, 200.0), strategy=strat, seed=7, clearance_mm=2.0)
-            _oracle_verify_no_collisions(res, clearance_mm=2.0)
+            _independent_oracle_verify_layout(res, (120.0, 120.0, 200.0), clearance_mm=2.0)
 
     def test_cavity_raster_places_small_part_inside_through_hole_and_reports_error_bound(self):
         # 100x100 frame with 60x60 through-hole
@@ -108,7 +254,103 @@ class PlateNesterTests(unittest.TestCase):
         self.assertGreater(res["raster_error_bound_mm"], 0.0)
         self.assertGreater(res["raster_stats"]["raster_pruned_candidates"], 0)
         self.assertGreater(res["raster_stats"]["vector_verified_candidates"], 0)
-        _oracle_verify_no_collisions(res, clearance_mm=2.0)
+        _independent_oracle_verify_layout(res, (110.0, 110.0, 200.0), clearance_mm=2.0)
+
+    def test_independent_oracle_catches_containment_and_touching_and_golden_distances(self):
+        def sq_tris(x0, y0, x1, y1):
+            return [((x0, y0), (x1, y0), (x1, y1)), ((x0, y0), (x1, y1), (x0, y1))]
+
+        # Containment without edge crossings -> dist == 0.0
+        nested_in = {
+            "plates": [{
+                "plate_index": 0,
+                "placements": [
+                    {"name": "Outer", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(0, 0, 40, 40)},
+                    {"name": "Inner", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(10, 10, 20, 20)},
+                ],
+            }]
+        }
+        with self.assertRaisesRegex(AssertionError, "Oracle collision"):
+            _independent_oracle_verify_layout(nested_in, (100, 100, 100), clearance_mm=0.0)
+
+        # Exact touching -> dist == 0.0 fails clearance > 0
+        touching = {
+            "plates": [{
+                "plate_index": 0,
+                "placements": [
+                    {"name": "Left", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(0, 0, 20, 20)},
+                    {"name": "Right", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(20, 0, 40, 20)},
+                ],
+            }]
+        }
+        with self.assertRaisesRegex(AssertionError, "Oracle collision"):
+            _independent_oracle_verify_layout(touching, (100, 100, 100), clearance_mm=0.5)
+
+        # Golden analytical gap == 2.0 mm passes clearance == 1.0 mm
+        self.assertAlmostEqual(_ind_shapes_dist(sq_tris(0, 0, 20, 20), sq_tris(22, 0, 42, 20)), 2.0, places=6)
+        spaced = {
+            "plates": [{
+                "plate_index": 0,
+                "placements": [
+                    {"name": "Left", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(0, 0, 20, 20)},
+                    {"name": "Right", "height_mm": 10.0, "margin_mm": 0.0, "xy_tris": sq_tris(22, 0, 42, 20)},
+                ],
+            }]
+        }
+        _independent_oracle_verify_layout(spaced, (100, 100, 100), clearance_mm=1.0)
+
+    def test_oblique_raster_aliasing_conservative_cavity_erosion_and_disallowed_rotation(self):
+        # 1) Oblique 45-degree thin diagonal bar: conservative rasterization must NEVER miss sample points
+        diag_tri = ((5.0, 5.0), (45.0, 45.0), (44.0, 46.0))
+        cell = 4.0
+        occ, err_bound = g2d.conservative_rasterize([diag_tri], (0.0, 0.0), 60.0, 60.0, cell)
+        self.assertAlmostEqual(err_bound, cell * math.sqrt(2.0), places=6)
+        for k in range(41):
+            t = k / 40.0
+            sx = 5.0 + t * 40.0
+            sy = 5.0 + t * 40.0
+            self.assertIn((int(sx // cell), int(sy // cell)), occ)
+
+        # 2) Conservative cavity erosion: 68x68 plug cannot fit inside 70x70 through-hole with clearance 2.0
+        bars = [
+            [(0, 0), (100, 0), (100, 15), (0, 15)],
+            [(0, 85), (100, 85), (100, 100), (0, 100)],
+            [(0, 15), (15, 15), (15, 85), (0, 85)],
+            [(85, 15), (100, 15), (100, 85), (85, 85)],
+        ]
+        ring_tris = [t for b in bars for t in g2d.polygon_to_triangles(b)]
+        res_tight = nester.nest_items(
+            [
+                {"name": "Frame", "xy_tris": ring_tris, "height_mm": 10.0, "allowed_rotations_deg": [0]},
+                {"name": "TooWidePlug", "width_mm": 68.0, "depth_mm": 68.0, "height_mm": 10.0, "allowed_rotations_deg": [0]},
+            ],
+            (110.0, 110.0, 200.0), strategy="cavity_raster_vector", clearance_mm=2.0, raster_cell_mm=5.0,
+        )
+        self.assertEqual(res_tight["plate_count"], 2)
+        _independent_oracle_verify_layout(res_tight, (110.0, 110.0, 200.0), clearance_mm=2.0)
+
+        # 3) Disallowed rotation prevents placement; allowing 90 deg succeeds
+        bar_item = [{"name": "Bar", "width_mm": 80.0, "depth_mm": 20.0, "height_mm": 10.0, "allowed_rotations_deg": [0]}]
+        self.assertEqual(nester.nest_items(bar_item, (50.0, 100.0, 100.0))["unplaced"], ["Bar"])
+        bar_rot = [{"name": "Bar", "width_mm": 80.0, "depth_mm": 20.0, "height_mm": 10.0, "allowed_rotations_deg": [0, 90]}]
+        res_bar = nester.nest_items(bar_rot, (50.0, 100.0, 100.0))
+        self.assertEqual(res_bar["placed_count"], 1)
+        _independent_oracle_verify_layout(res_bar, (50.0, 100.0, 100.0))
+
+        # 4) Exclusion zone + prime tower + skirt margin verified by independent oracle
+        excl = [[(0.0, 0.0), (25.0, 0.0), (25.0, 25.0), (0.0, 25.0)]]
+        tower = [(80.0, 80.0), (100.0, 80.0), (100.0, 100.0), (80.0, 100.0)]
+        res_obs = nester.nest_items(
+            [{"name": "P1", "width_mm": 20.0, "depth_mm": 20.0, "height_mm": 10.0}, {"name": "P2", "width_mm": 20.0, "depth_mm": 20.0, "height_mm": 10.0}],
+            (120.0, 120.0, 200.0),
+            strategy="nfp_polygon",
+            clearance_mm=2.0, skirt_margin_mm=5.0, exclude_polygons=excl, prime_tower_polygon=tower,
+        )
+        self.assertEqual(res_obs["placed_count"], 2)
+        _independent_oracle_verify_layout(
+            res_obs, (120.0, 120.0, 200.0),
+            exclude_polygons=excl, prime_tower_polygon=tower, clearance_mm=2.0, skirt_margin_mm=5.0,
+        )
 
     def test_sequential_fail_closed_and_invalid_gantry_configs(self):
         items = [

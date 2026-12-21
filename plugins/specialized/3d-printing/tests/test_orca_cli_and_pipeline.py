@@ -305,6 +305,87 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
                 self.assertEqual(dec["canonical_code"], canon)
                 self.assertEqual(dec["exit_name"], name)
 
+    def test_cli_slice_missing_artifact_swapped_plate_and_valid_slice(self):
+        src = self.root / "src_slice_cases.3mf"
+        verts, faces = _cube_mesh(10.0)
+        gen.generate_multiplate_3mf(
+            {"bed_size": [220, 220, 250], "plates": [{"name": "P1", "objects": [{"name": "A", "x": 10, "y": 10, "parts": [{"name": "p", "vertices": verts, "faces": faces}]}]}]},
+            src, structural_only=True,
+        )
+        help_ok = "--datadir --info --arrange --slice --export-3mf"
+
+        def _make_sliced(dst: Path, gcode_pid: int, info_pid: int) -> None:
+            gcode = "; HEADER_BLOCK_START\n; HEADER_BLOCK_END\n; EXECUTABLE_BLOCK_START\nG1 X1 Y1\n; EXECUTABLE_BLOCK_END\n"
+            with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(dst, "w") as zout:
+                for info in zin.infolist():
+                    if info.filename == "Metadata/model_settings.config":
+                        from xml.etree import ElementTree as ET
+                        root_cfg = ET.fromstring(zin.read(info.filename))
+                        plate_el = root_cfg.find("plate")
+                        assert plate_el is not None
+                        ET.SubElement(plate_el, "metadata", {"key": "gcode_file", "value": f"Metadata/plate_{gcode_pid}.gcode"})
+                        zout.writestr(info.filename, ET.tostring(root_cfg, encoding="utf-8", xml_declaration=True))
+                    else:
+                        zout.writestr(info, zin.read(info.filename))
+                zout.writestr(f"Metadata/plate_{gcode_pid}.gcode", gcode)
+                zout.writestr(
+                    "Metadata/_rels/model_settings.config.rels",
+                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                    f'<Relationship Id="r1" Type="http://schemas.bambulab.com/package/2021/gcode" Target="/Metadata/plate_{gcode_pid}.gcode"/>'
+                    '</Relationships>',
+                )
+                zout.writestr("Metadata/slice_info.config", f'<config><plate><metadata key="index" value="{info_pid}"/></plate></config>')
+
+        # 1) exit 0 but missing output archive
+        def fake_missing(cmd, timeout, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, help_ok if "--help" in cmd else "ok", "")
+
+        out_missing = self.root / "slice_missing.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_missing):
+            rep_m = orca_cli.run_cli_operation("orca", src, out_missing, mode="slice", plate_index=1)
+        self.assertTrue(rep_m["verification_failed"])
+        self.assertFalse(out_missing.exists())
+
+        # 2) valid slice publishes output
+        def fake_valid(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            _make_sliced(Path(cmd[cmd.index("--export-3mf") + 1]), 1, 1)
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        out_valid = self.root / "slice_valid.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_valid):
+            rep_v = orca_cli.run_cli_operation("orca", src, out_valid, mode="slice", plate_index=1)
+        self.assertFalse(rep_v["verification_failed"], rep_v)
+        self.assertEqual(rep_v["gcode_verification"]["mode"], "single_plate")
+        self.assertTrue(out_valid.is_file())
+
+        # 3) swapped plate G-code (plate_2.gcode when plate 1 requested) refused
+        def fake_swapped(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            _make_sliced(Path(cmd[cmd.index("--export-3mf") + 1]), 2, 2)
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        out_swapped = self.root / "slice_swapped.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_swapped):
+            rep_s = orca_cli.run_cli_operation("orca", src, out_swapped, mode="slice", plate_index=1)
+        self.assertTrue(rep_s["verification_failed"])
+        self.assertFalse(out_swapped.exists())
+
+        # 4) wrong slice_info index refused
+        def fake_bad_info(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            _make_sliced(Path(cmd[cmd.index("--export-3mf") + 1]), 1, 2)
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        out_bad_info = self.root / "slice_bad_info.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_bad_info):
+            rep_i = orca_cli.run_cli_operation("orca", src, out_bad_info, mode="slice", plate_index=1)
+        self.assertTrue(rep_i["verification_failed"])
+        self.assertFalse(out_bad_info.exists())
+
     def test_hybrid_pipeline_end_to_end_with_manifest_and_immutability(self):
         verts, faces = _cube_mesh(20.0)
         items = [

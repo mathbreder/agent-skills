@@ -152,28 +152,49 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         self.addCleanup(td.cleanup)
         self.root = Path(td.name)
 
+    def _assert_error(self, report: dict, code: str) -> None:
+        self.assertFalse(report["valid"], f"expected valid=False for {code}, got issues={report['issues']}")
+        self.assertGreater(report["error_count"], 0, f"expected error_count>0 for {code}")
+        self.assertIn("error", _severity_of(report, code), f"expected severity=error for {code}, got {report['issues']}")
+
     def test_valid_two_plates_and_aabb_false_positive_concave_l_shapes(self):
-        # Two L-shapes whose AABBs overlap, but true concave footprints do NOT touch!
+        # Plate 1: Two L-shapes whose AABBs overlap, but true concave footprints do NOT touch!
+        # Plate 2: A 3rd prism at independent origin [264, 0].
         l1 = [(0, 0), (30, 0), (30, 10), (10, 10), (10, 30), (0, 30)]
         l2 = [(15, 15), (45, 15), (45, 45), (35, 45), (35, 25), (15, 25)]
-        objs = _prism_obj_xml(1, l1, name="L1") + _prism_obj_xml(2, l2, name="L2")
+        sq = [(0, 0), (20, 0), (20, 20), (0, 20)]
+        objs = _prism_obj_xml(1, l1, name="L1") + _prism_obj_xml(2, l2, name="L2") + _prism_obj_xml(3, sq, name="P2Obj")
         items = (
             f'<item objectid="1" transform="{IDENTITY}"/>'
             f'<item objectid="2" transform="{IDENTITY}"/>'
+            '<item objectid="3" transform="1 0 0 0 1 0 0 0 1 284 20 0"/>'
         )
         cfg = (
             '<config>'
             '<object id="1"><metadata key="name" value="L1"/></object>'
             '<object id="2"><metadata key="name" value="L2"/></object>'
+            '<object id="3"><metadata key="name" value="P2Obj"/></object>'
             '<plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value="P1"/>'
             '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
             '<model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate>'
+            '<plate><metadata key="plater_id" value="2"/><metadata key="plater_name" value="P2"/>'
+            '<model_instance><metadata key="object_id" value="3"/><metadata key="instance_id" value="0"/></model_instance>'
             '</plate></config>'
         )
-        p = self.root / "concave.3mf"
+        p = self.root / "two_plates_concave.3mf"
         _write_raw_3mf(p, objs, items, cfg)
-        rep = validator.validate_3mf(p, clearance_mm=1.0)
+        rep = validator.validate_3mf(
+            p,
+            clearance_mm=1.0,
+            expected_plates_layout={
+                "1": {"origin": [0, 0], "width_mm": 220, "depth_mm": 220, "height_mm": 250},
+                "2": {"origin": [264, 0], "width_mm": 220, "depth_mm": 220, "height_mm": 250},
+            },
+        )
         self.assertTrue(rep["valid"], rep["issues"])
+        self.assertEqual(rep["error_count"], 0)
+        self.assertEqual(len(rep["summary"]["plates"]), 2)
         self.assertEqual(len(rep["broad_phase_aabb_overlaps"]), 1)
         self.assertEqual(len(rep["aabb_false_positives"]), 1)
         self.assertEqual(len(rep["proven_collisions"]), 0)
@@ -230,9 +251,8 @@ class Validate3MFMultiplateTests(unittest.TestCase):
             },
         )
         rep = validator.validate_3mf(p)
-        self.assertFalse(rep["valid"])
-        self.assertIn("OPC_DANGLING_REL_TARGET", _codes(rep))
-        self.assertIn("OPC_UNDECLARED_CONTENT_TYPE", _codes(rep))
+        self._assert_error(rep, "OPC_DANGLING_REL_TARGET")
+        self._assert_error(rep, "OPC_UNDECLARED_CONTENT_TYPE")
 
     def test_malformed_transforms_and_part_matrix_not_double_applied(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
@@ -254,14 +274,20 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         )
         self.assertTrue(rep_ok["valid"], rep_ok["issues"])
 
-        # Malformed <item transform> (wrong arity) & nonfinite <part matrix>
-        cfg_bad = cfg_ok.replace("500", "NaN")
-        p_bad = self.root / "bad_mat.3mf"
-        _write_raw_3mf(p_bad, _prism_obj_xml(1, sq), '<item objectid="1" transform="1 0 0"/>', cfg_bad)
-        rep_bad = validator.validate_3mf(p_bad)
-        self.assertFalse(rep_bad["valid"])
-        self.assertIn("TRANSFORM_INVALID_ARITY", _codes(rep_bad))
-        self.assertIn("PART_MATRIX_NON_FINITE", _codes(rep_bad))
+        # Isolated <item transform> wrong arity
+        p_arity = self.root / "bad_arity.3mf"
+        _write_raw_3mf(p_arity, _prism_obj_xml(1, sq), '<item objectid="1" transform="1 0 0"/>', cfg_ok)
+        rep_arity = validator.validate_3mf(p_arity)
+        self._assert_error(rep_arity, "TRANSFORM_INVALID_ARITY")
+        self.assertNotIn("PART_MATRIX_NON_FINITE", _codes(rep_arity))
+
+        # Isolated <part matrix> non-finite
+        cfg_nan = cfg_ok.replace("500", "NaN")
+        p_nan = self.root / "bad_part_nan.3mf"
+        _write_raw_3mf(p_nan, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg_nan)
+        rep_nan = validator.validate_3mf(p_nan)
+        self._assert_error(rep_nan, "PART_MATRIX_NON_FINITE")
+        self.assertNotIn("TRANSFORM_INVALID_ARITY", _codes(rep_nan))
 
     def test_floating_below_bed_outside_exclusion_and_prime_tower(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
@@ -273,11 +299,11 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         )
         p_float = self.root / "floating.3mf"
         _write_raw_3mf(p_float, _prism_obj_xml(1, sq, z0=2.0, z1=12.0), f'<item objectid="1" transform="{IDENTITY}"/>', cfg)
-        self.assertIn("GEOM_FLOATING", _codes(validator.validate_3mf(p_float)))
+        self._assert_error(validator.validate_3mf(p_float), "GEOM_FLOATING")
 
         p_below = self.root / "below.3mf"
         _write_raw_3mf(p_below, _prism_obj_xml(1, sq, z0=-2.0, z1=8.0), f'<item objectid="1" transform="{IDENTITY}"/>', cfg)
-        self.assertIn("GEOM_BELOW_BED", _codes(validator.validate_3mf(p_below)))
+        self._assert_error(validator.validate_3mf(p_below), "GEOM_BELOW_BED")
 
         p_excl = self.root / "excl.3mf"
         _write_raw_3mf(p_excl, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg)
@@ -291,8 +317,8 @@ class Validate3MFMultiplateTests(unittest.TestCase):
             },
             prime_tower_polygon=[(5, 5), (25, 5), (25, 25), (5, 25)],
         )
-        self.assertIn("GEOM_IN_EXCLUSION_ZONE", _codes(rep_excl))
-        self.assertIn("GEOM_COLLIDES_PRIME_TOWER", _codes(rep_excl))
+        self._assert_error(rep_excl, "GEOM_IN_EXCLUSION_ZONE")
+        self._assert_error(rep_excl, "GEOM_COLLIDES_PRIME_TOWER")
 
     def test_sequential_mode_fails_closed_without_gantry_params(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
@@ -310,7 +336,7 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         p = self.root / "seq.3mf"
         _write_raw_3mf(p, _prism_obj_xml(1, sq) + _prism_obj_xml(2, sq), items, cfg)
         rep_missing = validator.validate_3mf(p)
-        self.assertIn("SEQUENTIAL_CONSTRAINTS_MISSING", _codes(rep_missing))
+        self._assert_error(rep_missing, "SEQUENTIAL_CONSTRAINTS_MISSING")
 
         rep_collision = validator.validate_3mf(
             p,
@@ -320,7 +346,7 @@ class Validate3MFMultiplateTests(unittest.TestCase):
                 "extruder_clearance_height_to_lid_mm": 120.0,
             },
         )
-        self.assertIn("SEQUENTIAL_GANTRY_COLLISION", _codes(rep_collision))
+        self._assert_error(rep_collision, "SEQUENTIAL_GANTRY_COLLISION")
 
     def test_dialect_checks_empty_duplicate_orphan_and_extension_case(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
@@ -344,13 +370,12 @@ class Validate3MFMultiplateTests(unittest.TestCase):
             app_tag="CustomTool-1.0",
         )
         rep = validator.validate_3mf(p, strict_native_dialect=True)
-        codes = _codes(rep)
-        self.assertIn("META_ORPHAN_OBJECT_ID", codes)
-        self.assertIn("PLATE_DUPLICATE_ID", codes)
-        self.assertIn("PLATE_EMPTY", codes)
-        self.assertIn("PROFILE_UNRESOLVED_INHERITS", codes)
-        self.assertIn("EXT_CASE_NON_LOWERCASE", codes)
-        self.assertIn("DIALECT_APPLICATION_TAG", codes)
+        self._assert_error(rep, "META_ORPHAN_OBJECT_ID")
+        self._assert_error(rep, "PLATE_DUPLICATE_ID")
+        self._assert_error(rep, "PLATE_EMPTY")
+        self._assert_error(rep, "PROFILE_UNRESOLVED_INHERITS")
+        self.assertIn("warning", _severity_of(rep, "EXT_CASE_NON_LOWERCASE"))
+        self.assertIn("warning", _severity_of(rep, "DIALECT_APPLICATION_TAG"))
 
     def test_strict_opc_vs_native_metadata_config_content_type(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
@@ -373,8 +398,241 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         self.assertIn("OPC_UNDECLARED_NATIVE_CONFIG_CONTENT_TYPE", _codes(rep_default))
 
         rep_strict = validator.validate_3mf(p, strict_opc=True)
-        self.assertFalse(rep_strict["valid"])
-        self.assertIn("OPC_UNDECLARED_CONTENT_TYPE", _codes(rep_strict))
+        self._assert_error(rep_strict, "OPC_UNDECLARED_CONTENT_TYPE")
+
+    def test_isolated_mutation_matrix(self):
+        sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        base_cfg = (
+            '<config><object id="1"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        # Positive control
+        p_ctrl = self.root / "mut_ctrl.3mf"
+        _write_raw_3mf(p_ctrl, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', base_cfg)
+        rep_ctrl = validator.validate_3mf(p_ctrl)
+        self.assertTrue(rep_ctrl["valid"], rep_ctrl["issues"])
+        self.assertEqual(rep_ctrl["error_count"], 0)
+
+        # 1) Swapped column-major translation indices (det == 0 -> TRANSFORM_SINGULAR)
+        p_sing = self.root / "mut_sing.3mf"
+        _write_raw_3mf(p_sing, _prism_obj_xml(1, sq), '<item objectid="1" transform="1 0 0 500 0 1 0 0 0 0 1 0"/>', base_cfg)
+        self._assert_error(validator.validate_3mf(p_sing), "TRANSFORM_SINGULAR")
+
+        # 2) Duplicate (object_id, instance_id) across two plates
+        cfg_dup = (
+            '<config><object id="1"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate>'
+            '<plate><metadata key="plater_id" value="2"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        p_dup = self.root / "mut_dup_inst.3mf"
+        _write_raw_3mf(p_dup, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg_dup)
+        self._assert_error(validator.validate_3mf(p_dup), "PLATE_DUPLICATE_INSTANCE")
+
+        # 3) Empty <mesh>
+        empty_obj = '<object id="1" name="empty" type="model"><mesh><vertices/><triangles/></mesh></object>'
+        p_empty = self.root / "mut_empty_mesh.3mf"
+        _write_raw_3mf(p_empty, empty_obj, f'<item objectid="1" transform="{IDENTITY}"/>', base_cfg)
+        self._assert_error(validator.validate_3mf(p_empty), "MESH_EMPTY")
+
+        # 4) Missing component ref
+        dangling_comp = (
+            '<object id="1" name="assy" type="model"><components>'
+            '<component objectid="99" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+            '</components></object>'
+        )
+        p_dangling = self.root / "mut_dangling_comp.3mf"
+        _write_raw_3mf(p_dangling, dangling_comp, f'<item objectid="1" transform="{IDENTITY}"/>', base_cfg)
+        self._assert_error(validator.validate_3mf(p_dangling), "COMPONENT_MISSING_REF")
+
+        # 5) Singular component matrix in root<->component composition
+        sing_comp = (
+            _prism_obj_xml(1, sq)
+            + '<object id="2" name="assy" type="model"><components>'
+            '<component objectid="1" transform="1 0 0 0 0 0 0 0 1 0 0 0"/>'
+            '</components></object>'
+        )
+        cfg_2 = base_cfg.replace('id="1"', 'id="2"').replace('value="1"/><metadata key="instance_id"', 'value="2"/><metadata key="instance_id"')
+        p_comp_sing = self.root / "mut_comp_sing.3mf"
+        _write_raw_3mf(p_comp_sing, sing_comp, f'<item objectid="2" transform="{IDENTITY}"/>', cfg_2)
+        self._assert_error(validator.validate_3mf(p_comp_sing), "TRANSFORM_SINGULAR")
+
+        # 6) Alternative XML namespace prefix bound to Production URI (valid!)
+        ct = (
+            f'<Types xmlns="{CT_NS}">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+            '<Default Extension="config" ContentType="application/xml"/>'
+            '</Types>'
+        )
+        rr = (
+            f'<Relationships xmlns="{REL_NS}">'
+            f'<Relationship Id="r0" Type="{MODEL_REL}" Target="/3D/3dmodel.model"/>'
+            '</Relationships>'
+        )
+        mrels = (
+            f'<Relationships xmlns="{REL_NS}">'
+            f'<Relationship Id="r1" Type="{MODEL_REL}" Target="/3D/Objects/part_1.model"/>'
+            '</Relationships>'
+        )
+        sub_xml = f'<model xmlns="{CORE_NS}" unit="millimeter"><resources>{_prism_obj_xml(1, sq)}</resources><build/></model>'
+        root_alt = (
+            f'<model xmlns="{CORE_NS}" xmlns:prod="{PROD_NS}" unit="millimeter">'
+            '<resources><object id="2" name="assy" type="model"><components>'
+            f'<component prod:path="/3D/Objects/part_1.model" objectid="1" transform="{IDENTITY}"/>'
+            '</components></object></resources>'
+            f'<build><item objectid="2" transform="{IDENTITY}"/></build></model>'
+        )
+        p_alt_ns = self.root / "mut_alt_prod_prefix.3mf"
+        with zipfile.ZipFile(p_alt_ns, "w") as zf:
+            zf.writestr("[Content_Types].xml", ct)
+            zf.writestr("_rels/.rels", rr)
+            zf.writestr("3D/_rels/3dmodel.model.rels", mrels)
+            zf.writestr("3D/3dmodel.model", root_alt)
+            zf.writestr("3D/Objects/part_1.model", sub_xml)
+            zf.writestr("Metadata/model_settings.config", cfg_2)
+            zf.writestr("Metadata/project_settings.config", json.dumps({
+                "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+                "printable_height": "250",
+                "filament_type": ["PLA"],
+            }))
+        rep_alt = validator.validate_3mf(p_alt_ns)
+        self.assertTrue(rep_alt["valid"], rep_alt["issues"])
+        self.assertEqual(rep_alt["error_count"], 0)
+
+    def test_independent_raw_3mf_multiplate_1_to_5_and_shifted_nonsquare(self):
+        sq = [(0, 0), (15, 0), (15, 15), (0, 15)]
+        scenarios = [
+            ("n1", (220.0, 220.0, 250.0), [(0.0, 0.0)]),
+            ("n2", (220.0, 220.0, 250.0), [(0.0, 0.0), (264.0, 0.0)]),
+            ("n3", (220.0, 220.0, 250.0), [(0.0, 0.0), (264.0, 0.0), (0.0, -264.0)]),
+            ("n4", (220.0, 220.0, 250.0), [(0.0, 0.0), (264.0, 0.0), (0.0, -264.0), (264.0, -264.0)]),
+            ("n5", (220.0, 220.0, 250.0), [(0.0, 0.0), (264.0, 0.0), (528.0, 0.0), (0.0, -264.0), (264.0, -264.0)]),
+            ("rect_shifted_3", (300.0, 200.0, 250.0), [(-150.0, -100.0), (210.0, -100.0), (-150.0, -340.0)]),
+        ]
+        for label, (w, d, h), origins in scenarios:
+            with self.subTest(scenario=label):
+                objs = "".join(_prism_obj_xml(i + 1, sq, name=f"O{i+1}") for i in range(len(origins)))
+                items = "".join(
+                    f'<item objectid="{i+1}" transform="1 0 0 0 1 0 0 0 1 {ox + 20.0} {oy + 20.0} 0"/>'
+                    for i, (ox, oy) in enumerate(origins)
+                )
+                obj_cfgs = "".join(
+                    f'<object id="{i+1}"><metadata key="name" value="O{i+1}"/><metadata key="extruder" value="{(i % 2) + 1}"/></object>'
+                    for i in range(len(origins))
+                )
+                plate_cfgs = "".join(
+                    f'<plate><metadata key="plater_id" value="{i+1}"/><metadata key="plater_name" value="Plate {i+1}"/>'
+                    f'<model_instance><metadata key="object_id" value="{i+1}"/><metadata key="instance_id" value="0"/></model_instance>'
+                    '</plate>'
+                    for i in range(len(origins))
+                )
+                p = self.root / f"raw_{label}.3mf"
+                _write_raw_3mf(
+                    p, objs, items, f"<config>{obj_cfgs}{plate_cfgs}</config>",
+                    project_settings={
+                        "printable_area": ["0x0", f"{w}x0", f"{w}x{d}", f"0x{d}"],
+                        "printable_height": str(h),
+                        "filament_type": ["PLA", "PETG"],
+                    },
+                )
+                layout = {
+                    str(i + 1): {"origin": [ox, oy], "width_mm": w, "depth_mm": d, "height_mm": h}
+                    for i, (ox, oy) in enumerate(origins)
+                }
+                rep = validator.validate_3mf(p, expected_plates_layout=layout)
+                self.assertTrue(rep["valid"], rep["issues"])
+                self.assertEqual(rep["error_count"], 0)
+                self.assertEqual(rep["summary"]["bed_bounds_status"], "validated")
+                self.assertEqual(rep["summary"]["material_validation_status"], "verified")
+                self.assertEqual(len(rep["summary"]["plates"]), len(origins))
+
+    def test_analytical_geometric_negatives_containment_touch_margins_and_seq_order(self):
+        cfg_2 = (
+            '<config><object id="1"/><object id="2"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '<model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        # Containment without edge crossing
+        p_cont = self.root / "containment.3mf"
+        _write_raw_3mf(
+            p_cont,
+            _prism_obj_xml(1, [(0, 0), (40, 0), (40, 40), (0, 40)], name="outer")
+            + _prism_obj_xml(2, [(10, 10), (20, 10), (20, 20), (10, 20)], name="inner"),
+            f'<item objectid="1" transform="{IDENTITY}"/><item objectid="2" transform="{IDENTITY}"/>',
+            cfg_2,
+        )
+        self._assert_error(validator.validate_3mf(p_cont), "GEOM_COLLISION")
+
+        # Exact touching vs 2mm gap
+        p_touch = self.root / "touching.3mf"
+        _write_raw_3mf(
+            p_touch,
+            _prism_obj_xml(1, [(0, 0), (20, 0), (20, 20), (0, 20)], name="L")
+            + _prism_obj_xml(2, [(20, 0), (40, 0), (40, 20), (20, 20)], name="R"),
+            f'<item objectid="1" transform="{IDENTITY}"/><item objectid="2" transform="{IDENTITY}"/>',
+            cfg_2,
+        )
+        self._assert_error(validator.validate_3mf(p_touch, clearance_mm=1.0), "GEOM_COLLISION")
+
+        p_gap = self.root / "gap2.3mf"
+        _write_raw_3mf(
+            p_gap,
+            _prism_obj_xml(1, [(0, 0), (20, 0), (20, 20), (0, 20)], name="L")
+            + _prism_obj_xml(2, [(22, 0), (42, 0), (42, 20), (22, 20)], name="R"),
+            f'<item objectid="1" transform="{IDENTITY}"/><item objectid="2" transform="{IDENTITY}"/>',
+            cfg_2,
+        )
+        self.assertTrue(validator.validate_3mf(p_gap, clearance_mm=1.0)["valid"])
+
+        # Brim/support/skirt near bed boundary
+        cfg_1 = (
+            '<config><object id="1"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        p_edge = self.root / "near_edge.3mf"
+        _write_raw_3mf(
+            p_edge,
+            _prism_obj_xml(1, [(2, 2), (12, 2), (12, 12), (2, 12)], name="edge_part"),
+            f'<item objectid="1" transform="{IDENTITY}"/>',
+            cfg_1,
+        )
+        self.assertTrue(validator.validate_3mf(p_edge)["valid"])
+        self._assert_error(validator.validate_3mf(p_edge, per_object_brim_mm={"edge_part": 5.0}), "GEOM_OUTSIDE_BED")
+        self._assert_error(validator.validate_3mf(p_edge, per_object_support_margin_mm={"edge_part": 5.0}), "GEOM_OUTSIDE_BED")
+        self._assert_error(validator.validate_3mf(p_edge, global_skirt_margin_mm=5.0), "GEOM_OUTSIDE_BED")
+
+        # Inverted sequential order (tall h=40 before short h=10 with h_rod=25)
+        cfg_seq = cfg_2.replace(
+            '<plate><metadata key="plater_id" value="1"/>',
+            '<plate><metadata key="plater_id" value="1"/><metadata key="print_sequence" value="by object"/>',
+        )
+        p_seq_inv = self.root / "seq_inv.3mf"
+        _write_raw_3mf(
+            p_seq_inv,
+            _prism_obj_xml(1, [(10, 10), (20, 10), (20, 20), (10, 20)], z0=0.0, z1=40.0, name="tall")
+            + _prism_obj_xml(2, [(120, 10), (130, 10), (130, 20), (120, 20)], z0=0.0, z1=10.0, name="short"),
+            f'<item objectid="1" transform="{IDENTITY}"/><item objectid="2" transform="{IDENTITY}"/>',
+            cfg_seq,
+        )
+        rep_inv = validator.validate_3mf(
+            p_seq_inv,
+            printer_geometry={
+                "extruder_clearance_radius_mm": 40.0,
+                "extruder_clearance_height_to_rod_mm": 25.0,
+                "extruder_clearance_height_to_lid_mm": 120.0,
+            },
+        )
+        self._assert_error(rep_inv, "SEQUENTIAL_HEIGHT_EXCEEDS_ROD")
 
     def test_bed_bounds_without_expected_layout_and_cli_flags(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
