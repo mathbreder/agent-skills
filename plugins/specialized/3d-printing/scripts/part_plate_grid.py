@@ -50,6 +50,8 @@ def compute_column_count(plate_count: int) -> int:
         raise ValueError("plate_count must be an integer")
     if plate_count < 1:
         raise ValueError("plate_count must be >= 1")
+    if plate_count > MAX_PLATE_COUNT:
+        raise ValueError(f"plate_count {plate_count} exceeds MAX_PLATE_COUNT ({MAX_PLATE_COUNT})")
     root = math.sqrt(float(plate_count))
     rounded = round(root)
     return int(rounded + 1 if root > rounded else rounded)
@@ -113,7 +115,10 @@ def plate_world_box(
     ox, oy, oz = plate_origin(
         plate_index_0, plate_count, w, d, gap_ratio, base_origin=base_origin
     )
-    return ([ox, oy, oz], [ox + w, oy + d, oz + h])
+    hi = [ox + w, oy + d, oz + h]
+    if not all(math.isfinite(v) for v in hi):
+        raise ValueError("plate world box overflow")
+    return ([ox, oy, oz], hi)
 
 
 def local_to_global(
@@ -133,7 +138,10 @@ def local_to_global(
     ox, oy, oz = plate_origin(
         plate_index_0, plate_count, width, depth, gap_ratio, base_origin=base_origin
     )
-    return (ox + lx, oy + ly, oz + lz)
+    out = (ox + lx, oy + ly, oz + lz)
+    if not all(math.isfinite(v) for v in out):
+        raise ValueError("coordinate conversion overflow")
+    return out
 
 
 def global_to_local(
@@ -153,7 +161,10 @@ def global_to_local(
     ox, oy, oz = plate_origin(
         plate_index_0, plate_count, width, depth, gap_ratio, base_origin=base_origin
     )
-    return (gx - ox, gy - oy, gz - oz)
+    out = (gx - ox, gy - oy, gz - oz)
+    if not all(math.isfinite(v) for v in out):
+        raise ValueError("coordinate conversion overflow")
+    return out
 
 
 def resolve_plate_for_point(
@@ -173,9 +184,20 @@ def resolve_plate_for_point(
     tol = _nonnegative(tolerance_mm, "tolerance_mm")
     w = _positive(width, "width")
     d = _positive(depth, "depth")
+    compute_column_count(plate_count)
+    if len(base_origin) != 2:
+        raise ValueError("base_origin must be a 2-tuple (x, y)")
+    _finite(base_origin[0], "base_origin[0]")
+    _finite(base_origin[1], "base_origin[1]")
     for idx in range(plate_count):
         ox, oy, _ = plate_origin(idx, plate_count, w, d, gap_ratio, base_origin=base_origin)
-        if ox - tol <= px <= ox + w + tol and oy - tol <= py <= oy + d + tol:
+        hi_x = ox + w + tol
+        hi_y = oy + d + tol
+        lo_x = ox - tol
+        lo_y = oy - tol
+        if not all(math.isfinite(v) for v in (lo_x, lo_y, hi_x, hi_y)):
+            raise ValueError("plate bounds overflow")
+        if lo_x <= px <= hi_x and lo_y <= py <= hi_y:
             return idx
     return None
 
@@ -253,7 +275,15 @@ def _optional_positive_setting(profile: dict[str, Any], key: str) -> float | Non
 
 
 def parse_printer_geometry(profile: dict[str, Any]) -> dict[str, Any]:
-    """Extract printable bed polygon, dimensions, exclusions, height, and gantry clearance."""
+    """Extract printable bed polygon, dimensions, exclusions, height, and gantry clearance.
+
+    Coordinate contract:
+      - ``base_origin`` is ``(min_x, min_y)`` of the raw profile ``printable_area``.
+      - ``bed_polygon`` and ``exclude_polygons`` are ALWAYS normalized to the plate-local
+        frame ``(x - min_x, y - min_y)`` spanning ``[0..width_mm] x [0..depth_mm]``, so
+        consumers adding ``origin`` once never double-translate shifted profiles.
+      - ``raw_bed_polygon`` and ``raw_exclude_polygons`` preserve the original profile values.
+    """
     if not isinstance(profile, dict):
         raise ValueError("printer profile must be a JSON object")
     printable_area = _parse_point_list(profile.get("printable_area"), "printable_area")
@@ -278,16 +308,28 @@ def parse_printer_geometry(profile: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"invalid printable_height: {height_raw!r}") from exc
     height = _positive(height, "printable_height")
 
-    # Normalize bed polygon relative to local origin (min_x, min_y) while preserving original origin
-    exclude_polygons = _parse_exclude_polygons(profile.get("bed_exclude_area"))
+    # Normalize bed polygon and all exclusion polygons to local origin (min_x, min_y)
+    raw_exclude_polygons = _parse_exclude_polygons(profile.get("bed_exclude_area"))
+    local_bed_polygon = [(px - min_x, py - min_y) for px, py in printable_area]
+    if not all(math.isfinite(x) and math.isfinite(y) for x, y in local_bed_polygon):
+        raise ValueError("normalized bed_polygon overflow")
+    local_exclude_polygons: list[list[tuple[float, float]]] = []
+    for poly in raw_exclude_polygons:
+        norm_poly = [(px - min_x, py - min_y) for px, py in poly]
+        if not all(math.isfinite(x) and math.isfinite(y) for x, y in norm_poly):
+            raise ValueError("normalized exclude_polygons overflow")
+        local_exclude_polygons.append(norm_poly)
 
     return {
+        "coordinate_frame": "local_normalized",
         "base_origin": (min_x, min_y),
         "width_mm": width,
         "depth_mm": depth,
         "height_mm": height,
-        "bed_polygon": printable_area,
-        "exclude_polygons": exclude_polygons,
+        "bed_polygon": local_bed_polygon,
+        "exclude_polygons": local_exclude_polygons,
+        "raw_bed_polygon": printable_area,
+        "raw_exclude_polygons": raw_exclude_polygons,
         "is_rectangular": len(printable_area) == 4
         and {round(p[0], 6) for p in printable_area} == {round(min_x, 6), round(max_x, 6)}
         and {round(p[1], 6) for p in printable_area} == {round(min_y, 6), round(max_y, 6)},

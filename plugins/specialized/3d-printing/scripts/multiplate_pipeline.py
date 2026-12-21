@@ -54,13 +54,20 @@ def _objective_tuple(nest_result: dict[str, Any]) -> tuple[int, int, float]:
     )
 
 
-def _select_candidate_strategies(items: Sequence[dict[str, Any]], allow_irregular: bool) -> list[str]:
+def _select_candidate_strategies(
+    items: Sequence[dict[str, Any]],
+    allow_irregular: bool,
+    *,
+    force_polygon_candidate: bool = False,
+) -> list[str]:
     if not allow_irregular:
         return []
     strats: list[str] = []
     if any(i.get("has_cavity") or i.get("through_hole") for i in items):
         strats.append("cavity_raster_vector")
-    if any(i.get("is_concave") or i.get("vertices") or i.get("path") or i.get("parts") for i in items):
+    if force_polygon_candidate or any(
+        i.get("is_concave") or i.get("vertices") or i.get("path") or i.get("parts") for i in items
+    ):
         strats.append("nfp_polygon")
     return strats
 
@@ -205,6 +212,23 @@ def run_hybrid_pipeline(
                     + " (supply via machine_profile, donor_3mf, printer_geometry, or explicit sequential_* args)"
                 )
 
+        effective_bed_size: tuple[float, float, float] = (
+            float(effective_printer_geom["width_mm"]),
+            float(effective_printer_geom["depth_mm"]),
+            float(effective_printer_geom["height_mm"]),
+        ) if all(k in effective_printer_geom for k in ("width_mm", "depth_mm", "height_mm")) else bed_size_mm
+        raw_bo = effective_printer_geom.get("base_origin", (0.0, 0.0))
+        effective_base_origin: tuple[float, float] = (float(raw_bo[0]), float(raw_bo[1]))
+        effective_bed_polygon = effective_printer_geom.get("bed_polygon")
+        effective_exclude_polygons: list[Sequence[tuple[float, float]]] = [
+            *(effective_printer_geom.get("exclude_polygons") or ()),
+            *exclude_polygons,
+        ]
+        force_poly_cand = bool(
+            (effective_bed_polygon is not None and not effective_printer_geom.get("is_rectangular", True))
+            or effective_exclude_polygons
+        )
+
         # Stage 2: Hybrid nesting router per compatible group
         all_plates_spec: list[dict[str, Any]] = []
         expected_layout_map: dict[str, dict[str, Any]] = {}
@@ -224,11 +248,12 @@ def run_hybrid_pipeline(
 
             baseline = nester.nest_items(
                 g_items,
-                bed_size_mm,
+                effective_bed_size,
                 strategy="maxrects",
                 clearance_mm=clearance_mm,
                 skirt_margin_mm=skirt_margin_mm,
-                exclude_polygons=exclude_polygons,
+                bed_polygon=effective_bed_polygon,
+                exclude_polygons=effective_exclude_polygons,
                 prime_tower_polygon=prime_tower_polygon,
                 print_sequence=g_seq,
                 sequential_gantry_radius_mm=seq_radius,
@@ -242,14 +267,17 @@ def run_hybrid_pipeline(
             fallback_reason = None
             candidates_tried = [{"strategy": "maxrects", "objective": list(_objective_tuple(baseline)), "accepted": True}]
 
-            for alt_strat in _select_candidate_strategies(g_items, allow_irregular_routing):
+            for alt_strat in _select_candidate_strategies(
+                g_items, allow_irregular_routing, force_polygon_candidate=force_poly_cand
+            ):
                 alt = nester.nest_items(
                     g_items,
-                    bed_size_mm,
+                    effective_bed_size,
                     strategy=alt_strat,
                     clearance_mm=clearance_mm,
                     skirt_margin_mm=skirt_margin_mm,
-                    exclude_polygons=exclude_polygons,
+                    bed_polygon=effective_bed_polygon,
+                    exclude_polygons=effective_exclude_polygons,
                     prime_tower_polygon=prime_tower_polygon,
                     print_sequence=g_seq,
                     sequential_gantry_radius_mm=seq_radius,
@@ -323,18 +351,24 @@ def run_hybrid_pipeline(
         # Compute independent expected plate bounds for validator
         total_plates = len(all_plates_spec)
         for idx, ps in enumerate(all_plates_spec):
-            ox, oy, _ = grid.plate_origin(idx, total_plates, bed_size_mm[0], bed_size_mm[1])
-            expected_layout_map[str(idx + 1)] = {
+            ox, oy, _ = grid.plate_origin(
+                idx, total_plates, effective_bed_size[0], effective_bed_size[1],
+                base_origin=effective_base_origin,
+            )
+            layout_entry: dict[str, Any] = {
                 "origin": [ox, oy],
-                "width_mm": bed_size_mm[0],
-                "depth_mm": bed_size_mm[1],
-                "height_mm": bed_size_mm[2],
-                "exclude_polygons": [list(poly) for poly in exclude_polygons],
+                "width_mm": effective_bed_size[0],
+                "depth_mm": effective_bed_size[1],
+                "height_mm": effective_bed_size[2],
+                "exclude_polygons": [list(poly) for poly in effective_exclude_polygons],
                 "print_sequence": ps["print_sequence"],
             }
+            if effective_bed_polygon is not None:
+                layout_entry["bed_polygon"] = [list(pt) for pt in effective_bed_polygon]
+            expected_layout_map[str(idx + 1)] = layout_entry
 
         # Stage 3: Generate native multi-plate 3MF
-        gen_spec = {"bed_size": list(bed_size_mm), "plates": all_plates_spec}
+        gen_spec = {"bed_size": list(effective_bed_size), "plates": all_plates_spec}
         gen_report = gen.generate_multiplate_3mf(
             gen_spec,
             output_path,
@@ -343,6 +377,7 @@ def run_hybrid_pipeline(
             process_profile=process_profile,
             filament_profiles=filament_profiles,
             structural_only=structural_only,
+            base_origin=effective_base_origin,
         )
 
         # Stage 4: Independent validation
