@@ -54,16 +54,16 @@ Profiles used: complete synthetic `"from": "User"` machine/process/filament JSON
 ### 3.1 Artifact Hashes & Sizes
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `input.3mf` | `4,794` | `539b088a61c2f49c2d612ec51e1318d5a0bb3fdd43682f5a5187aaf4c61691f5` |
-| `roundtrip.3mf` | `31,416` | `451863052750f83632e3e5b10b067f895edb60f0902626327151964f52751e6f` |
-| `sliced.gcode.3mf` | not produced | exited `4294967244` (`CLI_OBJECTS_PARTLY_INSIDE` / `-52`) |
+| `input.3mf` | `4,758` | `bf286ad01b51c2afe10398be8ce9b9388f29a5dff5a0d36bf42126c848c17eaf` |
+| `roundtrip.3mf` | `33,653` | `e9d1aaae9b657f6b0fac1fa3161b48f1c95b374a852f92b46bd33481e3ee09a4` |
+| `sliced.gcode.3mf` | `569,810` | `cf3c3497c8f2bf522768e110238f5f18ca4454d8092f82ed19fef604adc3249b` |
 
 ### 3.2 Stage Results & Child-Process Peak Working Set (RSS)
 | Stage | Sanitized Command | Exit / Code | Wall Time | Child Peak RSS | Result |
 |---|---|---|---:|---:|---|
 | `pre_validation` | `validate_3mf_multiplate` | `errors=0`, `warnings=0` | — | — | **PASS** (`bed_bounds_status=validated`, `material_validation_status=verified`) |
-| `headless_roundtrip` | `<ORCA_BIN> --datadir <TMP>\datadir --arrange 0 --export-3mf <TMP>\roundtrip.3mf <TMP>\input.3mf` | `0` (`CLI_SUCCESS`) | `0.8064s` | `102,506,496 B` (`97.8 MiB`) | **FAIL** (strict plan diff caught shifts & part metadata changes) |
-| `headless_slice` | `<ORCA_BIN> --datadir <TMP>\datadir --arrange 0 --slice 0 --export-3mf <TMP>\sliced.gcode.3mf <TMP>\input.3mf` | `4294967244` (`CLI_OBJECTS_PARTLY_INSIDE`, `-52`) | `0.6253s` | `80,560,128 B` (`76.8 MiB`) | **FAIL** |
+| `headless_roundtrip` | `<ORCA_BIN> --datadir <TMP>\datadir --arrange 0 --export-3mf <TMP>\roundtrip.3mf <TMP>\input.3mf` | `0` (`CLI_SUCCESS`) | `0.7101s` | `102,281,216 B` (`97.5 MiB`) | **FAIL** (strict plan diff caught Plate 1 shifts & part metadata normalization) |
+| `headless_slice` | `<ORCA_BIN> --datadir <TMP>\datadir --arrange 0 --slice 0 --export-3mf <TMP>\sliced.gcode.3mf <TMP>\input.3mf` | `0` (`CLI_SUCCESS`) | `0.9202s` | `159,371,264 B` (`152.0 MiB`) | **PASS** (both plates sliced & verified: `plate_1.gcode` `2,348,141 B`, `3663 s`, `12.12 g`; `plate_2.gcode` `890,741 B`, `1397 s`, `4.92 g`) |
 | `gui_reopen_gate` | manual interactive GUI required | — | — | — | **PENDING** (`pending_manual_interactive_gui`) |
 
 **Overall verdict:** `headless_acceptance_passed: false`, `full_issue_106_accepted: false`.
@@ -71,9 +71,9 @@ Profiles used: complete synthetic `"from": "User"` machine/process/filament JSON
 ### 3.3 Exact Expected vs Observed Round-Trip Findings
 - **Preserved verbatim in `Metadata/project_settings.config`:** `printer_model`, `printable_area`, `printable_height`, `layer_height` (`"0.2"`), `filament_type` (`["PLA", "PETG"]`), `filament_settings_id` (`["Synthetic PLA 1.24", "Synthetic PETG 1.27"]`), `filament_density` (`["1.24", "1.27"]`), `filament_diameter` (`["1.75", "1.75"]`), `nozzle_temperature` (`["210", "240"]`), `nozzle_temperature_initial_layer` (`["210", "240"]`), `hot_plate_temp` (`["60", "80"]`).
 - **Observed strict diffs caught by `orca_cli.compare_layout_and_materials` & `native_layout.verify`:**
-  - `plate 1 AlphaCube`: part material/subtype bindings differ; world bounds shifted by `40.2609 mm > 0.1000 mm`.
-  - `plate 1 AlphaRot`: part material/subtype bindings differ; world bounds shifted by `40.2609 mm > 0.1000 mm`.
-  - `plate 2 BetaBlock`: part material/subtype bindings differ; world bounds shifted by `37.5000 mm > 0.1000 mm`.
+  - `plate 1 AlphaCube`: part material/subtype bindings differ; geometry fingerprint differs; translation shifted by `57.2031 mm`; world bounds shifted by `72.2031 mm > 0.1000 mm`.
+  - `plate 1 AlphaRot`: part material/subtype bindings differ; geometry fingerprint differs; translation shifted by `57.2031 mm`; world bounds shifted by `72.2031 mm > 0.1000 mm`.
+  - `plate 2 BetaBlock` (centered at `(110, 110)`): `world_bounds` preserved (`0.0000 mm` shift), but part material/subtype bindings and geometry fingerprint differ (`source_offset_*` normalization).
   - `native_layout.verify`: `plate 1 instance ('2', 0): geometry_sha256 differs`.
   - Independent `validate_3mf(strict_opc=False)` on `roundtrip.3mf`: `validator_error_count=1`, `validator_warning_count=3` (`OPC_UNDECLARED_NATIVE_CONFIG_CONTENT_TYPE`).
 - **Why this matters:** count-only checks in the earlier run missed the object recentering and part-metadata/geometry-hash normalization performed by `OrcaSlicer 2.0.0.0`. The new acceptance runner fails closed on those exact semantic diffs.

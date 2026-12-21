@@ -330,14 +330,14 @@ def _default_acceptance_spec() -> dict[str, Any]:
             {
                 "name": "Plate Alpha",
                 "objects": [
-                    {"name": "AlphaCube", "x": 30.0, "y": 30.0, "extruder": 1, "parts": [_cube_part(30.0, 30.0, 15.0, "alpha_body", 1)]},
-                    {"name": "AlphaRot", "x": 110.0, "y": 40.0, "rotation_deg": [0.0, 0.0, 45.0], "extruder": 2, "parts": [_cube_part(25.0, 15.0, 20.0, "rot_body", 2)]},
+                    {"name": "AlphaCube", "x": 40.0, "y": 95.0, "extruder": 1, "parts": [_cube_part(30.0, 30.0, 15.0, "alpha_body", 1)]},
+                    {"name": "AlphaRot", "x": 150.0, "y": 95.0, "extruder": 2, "parts": [_cube_part(30.0, 30.0, 20.0, "rot_body", 2)]},
                 ],
             },
             {
                 "name": "Plate Beta",
                 "objects": [
-                    {"name": "BetaBlock", "x": 60.0, "y": 60.0, "extruder": 1, "parts": [_cube_part(40.0, 25.0, 12.0, "beta_body", 1)]},
+                    {"name": "BetaBlock", "x": 90.0, "y": 97.5, "extruder": 1, "parts": [_cube_part(40.0, 25.0, 12.0, "beta_body", 1)]},
                 ],
             },
         ],
@@ -392,6 +392,7 @@ def run_acceptance_gate(
     profile_origin: str | None = None,
     verified_contract_version: str | None = None,
     gui_reopen_3mf: str | Path | None = None,
+    artifacts_dir: str | Path | None = None,
     timeout: int = 120,
 ) -> dict[str, Any]:
     """Run reproducible end-to-end headless acceptance gate and optional GUI-reopen diff."""
@@ -526,7 +527,7 @@ def run_acceptance_gate(
             and gui_gate["status"] == "pass"
         )
 
-        return {
+        report = {
             "environment": {
                 "os": platform.platform(),
                 "python": platform.python_version(),
@@ -574,6 +575,19 @@ def run_acceptance_gate(
             "headless_acceptance_passed": headless_passed,
             "full_issue_106_accepted": full_accepted,
         }
+        if artifacts_dir is not None:
+            art_root = Path(artifacts_dir)
+            art_root.mkdir(parents=True, exist_ok=True)
+            for src_art in (input_3mf, rt_3mf, sliced_3mf):
+                if src_art.is_file():
+                    (art_root / src_art.name).write_bytes(src_art.read_bytes())
+            (art_root / "expected_native_plan.json").write_text(
+                json.dumps(expected_native_plan, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            (art_root / "acceptance_report.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        return report
 
 
 def run_paired_benchmark(
@@ -721,6 +735,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--donor-3mf", type=Path)
     g.add_argument("--verified-contract-version")
     g.add_argument("--gui-reopen-3mf", type=Path)
+    g.add_argument("--artifacts-dir", type=Path)
 
     b = sub.add_parser("benchmark", help="Run paired 4-way benchmark on identical batch")
     add_common(b)
@@ -742,6 +757,7 @@ def main(argv: list[str] | None = None) -> int:
                 use_synthetic_with_density=args.synthetic_with_density,
                 verified_contract_version=args.verified_contract_version,
                 gui_reopen_3mf=args.gui_reopen_3mf,
+                artifacts_dir=args.artifacts_dir,
                 timeout=args.timeout,
             )
             print(json.dumps(rep, ensure_ascii=False, indent=2))
