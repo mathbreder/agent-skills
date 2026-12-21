@@ -208,7 +208,11 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
             machine_profile=m_path, process_profile=p_path, filament_profiles=[f_path],
             clearance_mm=2.0,
         )
-        self.assertTrue(res["valid"], res["validation"]["issues"])
+        codes = {i["code"] for i in res["validation"]["issues"]}
+        self.assertNotIn("SEQUENTIAL_CONSTRAINTS_MISSING", codes)
+        self.assertNotIn("SEQUENTIAL_GANTRY_COLLISION", codes)
+        self.assertFalse(res["valid"])
+        self.assertIn("SEQUENTIAL_ORDER_AND_SWEPT_VOLUME_UNVERIFIED", codes)
         self.assertEqual(res["metrics"]["plate_count"], 1)
 
     def test_pipeline_production_mode_rejects_missing_metadata(self):

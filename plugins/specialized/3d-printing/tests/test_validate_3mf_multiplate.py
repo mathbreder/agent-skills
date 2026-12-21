@@ -122,7 +122,12 @@ def _write_raw_3mf(
         f'<resources>{objects_xml}</resources>'
         f'<build>{build_items_xml}</build></model>'
     )
-    ps = project_settings if project_settings is not None else {"printable_height": "250", "print_sequence": "by layer"}
+    ps = project_settings if project_settings is not None else {
+        "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+        "printable_height": "250",
+        "print_sequence": "by layer",
+        "filament_type": ["PLA"],
+    }
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", ct)
         zf.writestr("_rels/.rels", rr)
@@ -135,6 +140,10 @@ def _write_raw_3mf(
 
 def _codes(report: dict) -> set[str]:
     return {i["code"] for i in report["issues"]}
+
+
+def _severity_of(report: dict, code: str) -> set[str]:
+    return {i["severity"] for i in report["issues"] if i["code"] == code}
 
 
 class Validate3MFMultiplateTests(unittest.TestCase):
@@ -366,6 +375,288 @@ class Validate3MFMultiplateTests(unittest.TestCase):
         rep_strict = validator.validate_3mf(p, strict_opc=True)
         self.assertFalse(rep_strict["valid"])
         self.assertIn("OPC_UNDECLARED_CONTENT_TYPE", _codes(rep_strict))
+
+    def test_bed_bounds_without_expected_layout_and_cli_flags(self):
+        sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        cfg = (
+            '<config><object id="1"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        # 1) Outside embedded printable_area without expected_plates_layout -> error
+        p_out = self.root / "outside_embedded.3mf"
+        _write_raw_3mf(p_out, _prism_obj_xml(1, sq), '<item objectid="1" transform="1 0 0 0 1 0 0 0 1 250 10 0"/>', cfg)
+        rep_out = validator.validate_3mf(p_out)
+        self.assertFalse(rep_out["valid"])
+        self.assertIn("error", _severity_of(rep_out, "GEOM_OUTSIDE_BED"))
+        self.assertEqual(rep_out["summary"]["bed_bounds_status"], "validated")
+
+        # 2) Inside embedded bed_exclude_area without expected_plates_layout -> error
+        p_ex = self.root / "exclude_embedded.3mf"
+        _write_raw_3mf(
+            p_ex, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg,
+            project_settings={
+                "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+                "bed_exclude_area": ["0x0", "20x0", "20x20", "0x20"],
+                "printable_height": "250",
+                "filament_type": ["PLA"],
+            },
+        )
+        rep_ex = validator.validate_3mf(p_ex)
+        self.assertFalse(rep_ex["valid"])
+        self.assertIn("error", _severity_of(rep_ex, "GEOM_IN_EXCLUSION_ZONE"))
+
+        # 3) Missing printable_area fails closed unless explicitly waived
+        p_nobed = self.root / "nobed.3mf"
+        _write_raw_3mf(
+            p_nobed, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg,
+            project_settings={"printable_height": "250", "filament_type": ["PLA"]},
+        )
+        rep_closed = validator.validate_3mf(p_nobed)
+        self.assertFalse(rep_closed["valid"])
+        self.assertIn("error", _severity_of(rep_closed, "GEOM_BED_BOUNDS_UNVALIDATED"))
+        self.assertEqual(rep_closed["summary"]["bed_bounds_status"], "unvalidated")
+
+        rep_waived = validator.validate_3mf(p_nobed, require_bed_bounds=False)
+        self.assertTrue(rep_waived["valid"], rep_waived["issues"])
+        self.assertIn("warning", _severity_of(rep_waived, "GEOM_BED_BOUNDS_UNVALIDATED"))
+        self.assertEqual(rep_waived["summary"]["bed_bounds_status"], "unvalidated")
+
+        # 4) Multi-plate without expected_plates_layout fails closed
+        cfg_2p = (
+            '<config><object id="1"/><object id="2"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate>'
+            '<plate><metadata key="plater_id" value="2"/>'
+            '<model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        p_2p = self.root / "two_plates_no_layout.3mf"
+        _write_raw_3mf(
+            p_2p,
+            _prism_obj_xml(1, sq) + _prism_obj_xml(2, sq),
+            f'<item objectid="1" transform="{IDENTITY}"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 300 0 0"/>',
+            cfg_2p,
+        )
+        rep_2p = validator.validate_3mf(p_2p)
+        self.assertFalse(rep_2p["valid"])
+        self.assertIn("error", _severity_of(rep_2p, "GEOM_BED_BOUNDS_UNVALIDATED"))
+
+        # 5) CLI exposes --expected-layout-json / --printer-geometry-json
+        layout_ok = self.root / "layout_ok.json"
+        layout_ok.write_text(json.dumps({
+            "1": {"origin": [0, 0], "width_mm": 220, "depth_mm": 220, "height_mm": 250},
+            "2": {"origin": [264, 0], "width_mm": 220, "depth_mm": 220, "height_mm": 250},
+        }), encoding="utf-8")
+        self.assertEqual(validator.main([str(p_2p), "--expected-layout-json", str(layout_ok)]), 0)
+        self.assertEqual(validator.main([str(p_out)]), 1)
+
+    def test_material_and_extruder_slot_audit(self):
+        sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        cfg_ext2 = (
+            '<config><object id="1"><metadata key="extruder" value="2"/></object>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        # Missing filament_type in non-structural profile
+        p_nofil = self.root / "nofil.3mf"
+        _write_raw_3mf(
+            p_nofil, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>',
+            cfg_ext2.replace('value="2"', 'value="1"'),
+            project_settings={"printable_area": ["0x0", "220x0", "220x220", "0x220"], "printable_height": "250"},
+        )
+        rep_nofil = validator.validate_3mf(p_nofil)
+        self.assertFalse(rep_nofil["valid"])
+        self.assertIn("error", _severity_of(rep_nofil, "MATERIAL_FILAMENT_MISSING"))
+        self.assertEqual(rep_nofil["summary"]["material_validation_status"], "failed")
+
+        # Extruder 2 referenced with only 1 filament slot
+        p_slot = self.root / "slot_missing.3mf"
+        _write_raw_3mf(p_slot, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>', cfg_ext2)
+        rep_slot = validator.validate_3mf(p_slot)
+        self.assertFalse(rep_slot["valid"])
+        self.assertIn("error", _severity_of(rep_slot, "MATERIAL_EXTRUDER_SLOT_MISSING"))
+
+        # Invalid extruder 0
+        p_ext0 = self.root / "ext0.3mf"
+        _write_raw_3mf(
+            p_ext0, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>',
+            cfg_ext2.replace('value="2"', 'value="0"'),
+        )
+        rep_ext0 = validator.validate_3mf(p_ext0)
+        self.assertFalse(rep_ext0["valid"])
+        self.assertIn("error", _severity_of(rep_ext0, "MATERIAL_INVALID_EXTRUDER"))
+
+        # Mismatched filament vector length
+        p_mismatch = self.root / "vec_mismatch.3mf"
+        _write_raw_3mf(
+            p_mismatch, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>',
+            cfg_ext2.replace('value="2"', 'value="1"'),
+            project_settings={
+                "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+                "printable_height": "250",
+                "filament_type": ["PLA", "PETG"],
+                "nozzle_temperature": ["200"],
+            },
+        )
+        rep_mismatch = validator.validate_3mf(p_mismatch)
+        self.assertFalse(rep_mismatch["valid"])
+        self.assertIn("error", _severity_of(rep_mismatch, "MATERIAL_SLOT_LENGTH_MISMATCH"))
+
+        # Structural-only profile distinguished cleanly
+        p_struct = self.root / "struct_only.3mf"
+        _write_raw_3mf(
+            p_struct, _prism_obj_xml(1, sq), f'<item objectid="1" transform="{IDENTITY}"/>',
+            cfg_ext2.replace('value="2"', 'value="1"'),
+            project_settings={
+                "structural_only_not_print_ready": True,
+                "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+                "printable_height": "250",
+                "extruder_count": 1,
+            },
+        )
+        rep_struct_warn = validator.validate_3mf(p_struct, allow_structural_only=True)
+        self.assertTrue(rep_struct_warn["valid"], rep_struct_warn["issues"])
+        self.assertEqual(rep_struct_warn["summary"]["material_validation_status"], "skipped_structural_only")
+        self.assertIn("warning", _severity_of(rep_struct_warn, "PROFILE_STRUCTURAL_ONLY"))
+
+        rep_struct_err = validator.validate_3mf(p_struct, allow_structural_only=False)
+        self.assertFalse(rep_struct_err["valid"])
+        self.assertIn("error", _severity_of(rep_struct_err, "PROFILE_STRUCTURAL_ONLY"))
+
+    def test_post_transform_overflow_and_span_rejected(self):
+        cfg = (
+            '<config><object id="1"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        # Finite vertex + finite transform scale overflowing to inf
+        big_obj = (
+            '<object id="1" name="huge" type="model"><mesh>'
+            '<vertices>'
+            '<vertex x="0" y="0" z="0"/>'
+            '<vertex x="1e200" y="0" z="0"/>'
+            '<vertex x="0" y="1e200" z="0"/>'
+            '</vertices>'
+            '<triangles><triangle v1="0" v2="1" v3="2"/></triangles>'
+            '</mesh></object>'
+        )
+        p_inf = self.root / "overflow_inf.3mf"
+        _write_raw_3mf(p_inf, big_obj, '<item objectid="1" transform="1e200 0 0 0 1 0 0 0 1 0 0 0"/>', cfg)
+        rep_inf = validator.validate_3mf(p_inf)
+        self.assertFalse(rep_inf["valid"])
+        self.assertIn("error", _severity_of(rep_inf, "TRANSFORM_OVERFLOW_NON_FINITE"))
+
+        # Finite transformed coordinate exceeding MAX_WORLD_COORD_MM (1e6)
+        span_obj = (
+            '<object id="1" name="span" type="model"><mesh>'
+            '<vertices>'
+            '<vertex x="0" y="0" z="0"/>'
+            '<vertex x="10000" y="0" z="0"/>'
+            '<vertex x="0" y="10000" z="0"/>'
+            '</vertices>'
+            '<triangles><triangle v1="0" v2="1" v3="2"/></triangles>'
+            '</mesh></object>'
+        )
+        p_span = self.root / "span_exceeded.3mf"
+        _write_raw_3mf(p_span, span_obj, '<item objectid="1" transform="1000 0 0 0 1 0 0 0 1 0 0 0"/>', cfg)
+        rep_span = validator.validate_3mf(p_span)
+        self.assertFalse(rep_span["valid"])
+        self.assertIn("error", _severity_of(rep_span, "GEOM_COORD_SPAN_EXCEEDED"))
+
+    def test_production_component_rels_checked_per_owner(self):
+        sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        submodel = (
+            f'<model xmlns="{CORE_NS}" xmlns:p="{PROD_NS}" unit="millimeter">'
+            f'<resources>{_prism_obj_xml(1, sq, name="sub")}</resources>'
+            '<build/></model>'
+        ).encode("utf-8")
+        root_comp = (
+            '<object id="2" name="assy" type="model"><components>'
+            '<component p:path="/3D/Objects/part_1.model" objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+            '</components></object>'
+        )
+        cfg = (
+            '<config><object id="2"/>'
+            '<plate><metadata key="plater_id" value="1"/>'
+            '<model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        valid_rels = (
+            f'<Relationships xmlns="{REL_NS}">'
+            f'<Relationship Id="rel-1" Type="{MODEL_REL}" Target="/3D/Objects/part_1.model"/>'
+            '</Relationships>'
+        ).encode("utf-8")
+
+        # Valid: declared on owning 3D/3dmodel.model
+        p_ok = self.root / "prod_ok.3mf"
+        _write_raw_3mf(
+            p_ok, root_comp, f'<item objectid="2" transform="{IDENTITY}"/>', cfg,
+            extra_files={
+                "3D/Objects/part_1.model": submodel,
+                "3D/_rels/3dmodel.model.rels": valid_rels,
+            },
+        )
+        rep_ok = validator.validate_3mf(p_ok)
+        self.assertTrue(rep_ok["valid"], rep_ok["issues"])
+
+        # Missing relationship -> error
+        p_missing = self.root / "prod_missing_rel.3mf"
+        _write_raw_3mf(
+            p_missing, root_comp, f'<item objectid="2" transform="{IDENTITY}"/>', cfg,
+            extra_files={"3D/Objects/part_1.model": submodel},
+        )
+        rep_missing = validator.validate_3mf(p_missing)
+        self.assertFalse(rep_missing["valid"])
+        self.assertIn("error", _severity_of(rep_missing, "PROD_UNDECLARED_COMPONENT_REL"))
+
+        # Relationship under WRONG owner -> error
+        p_wrong_owner = self.root / "prod_wrong_owner.3mf"
+        _write_raw_3mf(
+            p_wrong_owner, root_comp, f'<item objectid="2" transform="{IDENTITY}"/>', cfg,
+            extra_files={
+                "3D/Objects/part_1.model": submodel,
+                "Metadata/_rels/model_settings.config.rels": valid_rels,
+            },
+        )
+        rep_wrong = validator.validate_3mf(p_wrong_owner)
+        self.assertFalse(rep_wrong["valid"])
+        self.assertIn("error", _severity_of(rep_wrong, "PROD_UNDECLARED_COMPONENT_REL"))
+
+    def test_sequential_fails_closed_without_verified_order_and_swept_volume(self):
+        sq = [(0, 0), (10, 0), (10, 10), (0, 10)]
+        cfg = (
+            '<config><object id="1"/><object id="2"/>'
+            '<plate><metadata key="plater_id" value="1"/><metadata key="print_sequence" value="by object"/>'
+            '<model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance>'
+            '<model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance>'
+            '</plate></config>'
+        )
+        items = (
+            '<item objectid="1" transform="1 0 0 0 1 0 0 0 1 10 10 0"/>'
+            '<item objectid="2" transform="1 0 0 0 1 0 0 0 1 120 10 0"/>'
+        )
+        p = self.root / "seq_spaced.3mf"
+        _write_raw_3mf(p, _prism_obj_xml(1, sq) + _prism_obj_xml(2, sq), items, cfg)
+        pg = {
+            "extruder_clearance_radius_mm": 40.0,
+            "extruder_clearance_height_to_rod_mm": 25.0,
+            "extruder_clearance_height_to_lid_mm": 120.0,
+        }
+        rep_closed = validator.validate_3mf(p, printer_geometry=pg)
+        self.assertFalse(rep_closed["valid"])
+        self.assertNotIn("SEQUENTIAL_GANTRY_COLLISION", _codes(rep_closed))
+        self.assertIn("error", _severity_of(rep_closed, "SEQUENTIAL_ORDER_AND_SWEPT_VOLUME_UNVERIFIED"))
+        self.assertEqual(rep_closed["summary"]["sequential_validation_status"], "failed_closed_unsupported")
+
+        rep_heuristic = validator.validate_3mf(p, printer_geometry=pg, allow_unverified_sequential_order=True)
+        self.assertTrue(rep_heuristic["valid"], rep_heuristic["issues"])
+        self.assertIn("warning", _severity_of(rep_heuristic, "SEQUENTIAL_ORDER_AND_SWEPT_VOLUME_UNVERIFIED"))
+        self.assertEqual(rep_heuristic["summary"]["sequential_validation_status"], "heuristic_only_unverified")
 
 
 if __name__ == "__main__":

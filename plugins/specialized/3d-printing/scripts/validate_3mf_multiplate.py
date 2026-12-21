@@ -51,6 +51,16 @@ from inspect_3mf import (
 
 CT_NS = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 GCODE_REL = "http://schemas.bambulab.com/package/2021/gcode"
+MAX_WORLD_COORD_MM = 1e6
+_FILAMENT_VECTOR_KEYS = (
+    "filament_settings_id",
+    "nozzle_temperature",
+    "nozzle_temperature_initial_layer",
+    "filament_colour",
+    "filament_diameter",
+    "filament_density",
+    "hot_plate_temp",
+)
 
 TROUBLESHOOT = "../fdm-troubleshooting/SKILL.md"
 
@@ -101,6 +111,123 @@ def _apply_12(pt: tuple[float, float, float], m12: tuple[float, ...]) -> tuple[f
         x * m12[1] + y * m12[4] + z * m12[7] + m12[10],
         x * m12[2] + y * m12[5] + z * m12[8] + m12[11],
     )
+
+
+def _apply_12_checked(
+    pt: tuple[float, float, float],
+    m12: tuple[float, ...],
+    context: str,
+    issues: list[dict[str, str]],
+) -> tuple[float, float, float] | None:
+    out = _apply_12(pt, m12)
+    if not all(math.isfinite(c) for c in out):
+        issues.append(_issue(
+            "TRANSFORM_OVERFLOW_NON_FINITE", "error", "geometry",
+            f"{context}: transformed vertex coordinate overflowed to non-finite value {out!r}",
+            "Reduce source vertex magnitudes or transform scales so transformed coordinates stay finite.",
+        ))
+        return None
+    if any(abs(c) > MAX_WORLD_COORD_MM for c in out):
+        issues.append(_issue(
+            "GEOM_COORD_SPAN_EXCEEDED", "error", "geometry",
+            f"{context}: transformed vertex coordinate {out!r} exceeds limit {MAX_WORLD_COORD_MM:g} mm",
+            "Verify unit scaling (mm) and transform translation/scale magnitudes.",
+        ))
+        return None
+    return out
+
+
+def _parse_positive_extruder(raw: str | None, context: str, issues: list[dict[str, str]]) -> int | None:
+    if raw is None or not str(raw).strip():
+        return None
+    text = str(raw).strip()
+    if not text.isdigit() or int(text) < 1:
+        issues.append(_issue(
+            "MATERIAL_INVALID_EXTRUDER", "error", "native_dialect",
+            f"{context}: invalid extruder slot {raw!r} (expected positive 1-based integer)",
+            "Set extruder metadata to a valid 1-based integer matching a configured filament slot.",
+        ))
+        return None
+    return int(text)
+
+
+def _parse_xy_point_list(raw: Any) -> list[tuple[float, float]] | None:
+    if not isinstance(raw, list) or len(raw) < 3:
+        return None
+    pts: list[tuple[float, float]] = []
+    for entry in raw:
+        if isinstance(entry, str) and "x" in entry.lower():
+            parts = entry.lower().split("x", 1)
+            try:
+                x, y = float(parts[0].strip()), float(parts[1].strip())
+            except ValueError:
+                return None
+        elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+            if isinstance(entry[0], bool) or isinstance(entry[1], bool):
+                return None
+            try:
+                x, y = float(entry[0]), float(entry[1])
+            except (TypeError, ValueError):
+                return None
+        else:
+            return None
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return None
+        pts.append((x, y))
+    if abs(g2d.polygon_signed_area(pts)) <= 1e-9:
+        return None
+    return pts
+
+
+def _derive_bed_from_settings(
+    project_settings: dict[str, Any],
+) -> tuple[list[tuple[float, float]] | None, list[list[tuple[float, float]]]]:
+    bed_poly = _parse_xy_point_list(project_settings.get("printable_area"))
+    excl_polys: list[list[tuple[float, float]]] = []
+    raw_excl = project_settings.get("bed_exclude_area")
+    if isinstance(raw_excl, list) and raw_excl:
+        single = _parse_xy_point_list(raw_excl)
+        if single is not None:
+            excl_polys.append(single)
+        else:
+            for item in raw_excl:
+                poly = _parse_xy_point_list(item)
+                if poly is not None:
+                    excl_polys.append(poly)
+    return bed_poly, excl_polys
+
+
+def _derive_bed_from_printer_geometry(
+    printer_geometry: dict[str, Any] | None,
+) -> tuple[list[tuple[float, float]] | None, list[list[tuple[float, float]]], tuple[float, float]]:
+    if not isinstance(printer_geometry, dict):
+        return None, [], (0.0, 0.0)
+    origin_raw = printer_geometry.get("base_origin") or printer_geometry.get("origin") or (0.0, 0.0)
+    origin = (0.0, 0.0)
+    if isinstance(origin_raw, (list, tuple)) and len(origin_raw) == 2:
+        try:
+            ox, oy = float(origin_raw[0]), float(origin_raw[1])
+            if math.isfinite(ox) and math.isfinite(oy):
+                origin = (ox, oy)
+        except (TypeError, ValueError):
+            pass
+    bed_poly = _parse_xy_point_list(printer_geometry.get("bed_polygon"))
+    if bed_poly is None:
+        w = printer_geometry.get("width_mm")
+        d = printer_geometry.get("depth_mm")
+        if w is not None and d is not None:
+            try:
+                wf, df = float(w), float(d)
+                if math.isfinite(wf) and math.isfinite(df) and wf > 0.0 and df > 0.0:
+                    bed_poly = [(0.0, 0.0), (wf, 0.0), (wf, df), (0.0, df)]
+            except (TypeError, ValueError):
+                pass
+    excl_polys: list[list[tuple[float, float]]] = []
+    for item in printer_geometry.get("exclude_polygons") or []:
+        poly = _parse_xy_point_list(item)
+        if poly is not None:
+            excl_polys.append(poly)
+    return bed_poly, excl_polys, origin
 
 
 def _parse_matrix_12(raw: str | None, context: str, issues: list[dict[str, str]]) -> tuple[float, ...] | None:
@@ -378,8 +505,10 @@ def _check_sequential_clearance(
     instances: list[dict[str, Any]],
     printer_geometry: dict[str, Any],
     issues: list[dict[str, str]],
-) -> None:
-    """Validate 'by object' sequential printing clearance; fail closed if gantry params missing."""
+    *,
+    allow_unverified_order: bool = False,
+) -> str:
+    """Validate 'by object' sequential printing clearance; fail closed if gantry params or order/volume unverified."""
     radius = printer_geometry.get("extruder_clearance_radius_mm")
     h_rod = printer_geometry.get("extruder_clearance_height_to_rod_mm")
     h_lid = printer_geometry.get("extruder_clearance_height_to_lid_mm")
@@ -390,15 +519,16 @@ def _check_sequential_clearance(
             "extruder_clearance_height_to_rod, and extruder_clearance_height_to_lid",
             "Supply measured machine gantry clearance parameters or switch print_sequence to 'by layer'.",
         ))
-        return
+        return "failed_closed_missing_params"
     if radius <= 0.0:
         issues.append(_issue(
             "SEQUENTIAL_INVALID_RADIUS", "error", "sequential",
             f"plate {plate_id}: extruder_clearance_radius must be > 0 for sequential mode",
             "Provide a positive measured gantry clearance radius.",
         ))
-        return
-    # Check tall objects against rod/lid limits (except possibly the last printed object)
+        return "failed_closed_invalid_params"
+    tall_rod = [inst for inst in instances if inst["world_box"][1][2] > h_rod + 1e-6]
+    # Check tall objects against rod/lid limits
     for idx, inst in enumerate(instances):
         max_z = inst["world_box"][1][2]
         if max_z > h_lid + 1e-6:
@@ -407,7 +537,7 @@ def _check_sequential_clearance(
                 f"plate {plate_id} object {inst['label']}: height {max_z:.2f} mm exceeds lid clearance {h_lid:.2f} mm",
                 "Move tall part off sequential plate or use 'by layer' sequence.",
             ))
-        if idx < len(instances) - 1 and max_z > h_rod + 1e-6:
+        if max_z > h_rod + 1e-6 and (len(tall_rod) > 1 or idx < len(instances) - 1):
             issues.append(_issue(
                 "SEQUENTIAL_HEIGHT_EXCEEDS_ROD", "error", "sequential",
                 f"plate {plate_id} object {inst['label']}: height {max_z:.2f} mm exceeds rod clearance {h_rod:.2f} mm before subsequent prints",
@@ -426,6 +556,18 @@ def _check_sequential_clearance(
                     f"distance {dist:.2f} mm < required gantry clearance radius {radius:.2f} mm",
                     "Increase object spacing to exceed machine extruder_clearance_radius or switch to 'by layer'.",
                 ))
+    if len(instances) <= 1:
+        return "single_object_only"
+    issues.append(_issue(
+        "SEQUENTIAL_ORDER_AND_SWEPT_VOLUME_UNVERIFIED",
+        "warning" if allow_unverified_order else "error",
+        "sequential",
+        f"plate {plate_id}: <model_instance> order does not prove actual slicer execution order, and "
+        "pairwise XY radius + rod/lid height checks do not verify the full 3D swept toolhead/gantry volume",
+        "Verify actual print order and swept collision volume inside OrcaSlicer/Bambu Studio, "
+        "switch print_sequence to 'by layer', or explicitly pass allow_unverified_sequential_order=True for heuristic review only.",
+    ))
+    return "heuristic_only_unverified" if allow_unverified_order else "failed_closed_unsupported"
 
 
 def validate_3mf(
@@ -442,6 +584,8 @@ def validate_3mf(
     allow_structural_only: bool = True,
     strict_native_dialect: bool = False,
     strict_opc: bool = False,
+    require_bed_bounds: bool = True,
+    allow_unverified_sequential_order: bool = False,
     z_tolerance_mm: float = 0.05,
 ) -> dict[str, Any]:
     """Independently validate a multi-plate 3MF archive and return a structured report.
@@ -482,6 +626,11 @@ def validate_3mf(
         "application": None,
         "orca_version": None,
         "profile_status": "missing",
+        "material_validation_status": "unverified",
+        "referenced_extruders": [],
+        "filament_slot_count": None,
+        "bed_bounds_status": "unvalidated",
+        "sequential_validation_status": "not_applicable",
         "extension_case_warnings": 0,
     }
 
@@ -509,7 +658,9 @@ def validate_3mf(
         summary["root_model"] = root_model
 
         # Validate all other .rels files in archive (3D/_rels/*.rels, Metadata/_rels/*.rels, etc.)
-        declared_targets: set[str] = {root_model}
+        owner_model_rels: dict[str, set[str]] = collections.defaultdict(set)
+        owner_model_rels[""].update(model_roots)
+        all_rel_targets: set[str] = {root_model}
         for rels_name in sorted(n for n in names if n.lower().endswith(".rels") and n != "_rels/.rels"):
             dir_part = posixpath.dirname(rels_name)
             owner_dir = posixpath.dirname(dir_part) if posixpath.basename(dir_part).lower() == "_rels" else ""
@@ -517,7 +668,9 @@ def validate_3mf(
             owner_part = posixpath.join(owner_dir, owner_file) if owner_dir else owner_file
             entries = _validate_rels_file(archive, rels_name, owner_part, names, budget, issues)
             for e in entries:
-                declared_targets.add(e["target"])
+                all_rel_targets.add(e["target"])
+                if e["type"] == MODEL_REL:
+                    owner_model_rels[owner_part].add(e["target"])
 
         # 3. Check model files (case-insensitive discovery, flag uppercase extension as dialect warning)
         model_parts = sorted(n for n in names if n.lower().endswith(".model"))
@@ -592,11 +745,15 @@ def validate_3mf(
                             except ValueError as exc:
                                 issues.append(_issue("PROD_UNSAFE_PATH", "error", "production", f"{part} obj {oid}: unsafe component path ({exc})", "Use valid package-absolute or relative path."))
                                 continue
-                            if target_part not in declared_targets:
+                            if target_part != part and target_part not in owner_model_rels.get(part, set()):
+                                hint = (
+                                    " (target appears under a different owner or non-model relationship type)"
+                                    if target_part in all_rel_targets else ""
+                                )
                                 issues.append(_issue(
-                                    "PROD_UNDECLARED_COMPONENT_REL", "warning", "production",
-                                    f"{part} obj {oid}: component target {target_part} not listed in a .rels file",
-                                    "Add a Relationship entry for every Production sub-model in 3D/_rels/3dmodel.model.rels.",
+                                    "PROD_UNDECLARED_COMPONENT_REL", "error", "production",
+                                    f"{part} obj {oid}: component target {target_part} lacks a 3D model Relationship owned by {part}{hint}",
+                                    "Add a 3D model Relationship entry in the owning model's _rels/*.rels part.",
                                 ))
                         try:
                             cid = object_id(c_el.get("objectid"))
@@ -657,7 +814,20 @@ def validate_3mf(
                         return None
                     cm = comp["transform"]
                     for a, b, c in child_tris:
-                        out_tris.append((_apply_12(a, cm), _apply_12(b, cm), _apply_12(c, cm)))
+                        ctx = f"resource({key[0]}#{key[1]})->comp({comp['target'][0]}#{comp['target'][1]})"
+                        ta = _apply_12_checked(a, cm, ctx, issues)
+                        if ta is None:
+                            active.remove(key)
+                            return None
+                        tb = _apply_12_checked(b, cm, ctx, issues)
+                        if tb is None:
+                            active.remove(key)
+                            return None
+                        tc = _apply_12_checked(c, cm, ctx, issues)
+                        if tc is None:
+                            active.remove(key)
+                            return None
+                        out_tris.append((ta, tb, tc))
                     if len(out_tris) > MAX_EXPANDED_TRIANGLES:
                         issues.append(_issue("EXPANDED_TRIANGLES_EXCEEDED", "error", "geometry", "expanded triangle budget exceeded", "Reduce mesh complexity."))
                         active.remove(key)
@@ -682,6 +852,16 @@ def validate_3mf(
                     except ValueError as exc:
                         issues.append(_issue("BUILD_UNSAFE_PATH", "error", "production", f"build item unsafe p:path ({exc})", "Use valid internal path."))
                         continue
+                    if target_part != root_model and target_part not in owner_model_rels.get(root_model, set()):
+                        hint = (
+                            " (target appears under a different owner or non-model relationship type)"
+                            if target_part in all_rel_targets else ""
+                        )
+                        issues.append(_issue(
+                            "PROD_UNDECLARED_BUILD_ITEM_REL", "error", "production",
+                            f"build item target {target_part} lacks a 3D model Relationship owned by {root_model}{hint}",
+                            "Add a 3D model Relationship entry in the root model's _rels/*.rels part.",
+                        ))
                 try:
                     oid = object_id(item_el.get("objectid"))
                 except ValueError:
@@ -693,12 +873,37 @@ def validate_3mf(
                 local_tris = flatten_resource((target_part, oid))
                 if local_tris is None:
                     continue
-                world_tris = [(_apply_12(a, im), _apply_12(b, im), _apply_12(c, im)) for a, b, c in local_tris]
+                world_tris: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]] = []
+                tx_ok = True
+                ctx = f"build#item({target_part}#{oid})"
+                for a, b, c in local_tris:
+                    wa = _apply_12_checked(a, im, ctx, issues)
+                    if wa is None:
+                        tx_ok = False
+                        break
+                    wb = _apply_12_checked(b, im, ctx, issues)
+                    if wb is None:
+                        tx_ok = False
+                        break
+                    wc = _apply_12_checked(c, im, ctx, issues)
+                    if wc is None:
+                        tx_ok = False
+                        break
+                    world_tris.append((wa, wb, wc))
+                if not tx_ok or not world_tris:
+                    continue
                 all_pts = [pt for tri in world_tris for pt in tri]
                 world_box = (
                     (min(pt[0] for pt in all_pts), min(pt[1] for pt in all_pts), min(pt[2] for pt in all_pts)),
                     (max(pt[0] for pt in all_pts), max(pt[1] for pt in all_pts), max(pt[2] for pt in all_pts)),
                 )
+                if not all(math.isfinite(world_box[1][i] - world_box[0][i]) for i in range(3)):
+                    issues.append(_issue(
+                        "TRANSFORM_OVERFLOW_NON_FINITE", "error", "geometry",
+                        f"{ctx}: world bounding box span overflowed to non-finite value",
+                        "Reduce source vertex magnitudes or transform scales so bounds stay finite.",
+                    ))
+                    continue
                 xy_tris = [
                     ((a[0], a[1]), (b[0], b[1]), (c[0], c[1]))
                     for a, b, c in world_tris
@@ -757,11 +962,12 @@ def validate_3mf(
                     "Embed a valid UTF-8 JSON object in Metadata/project_settings.config.",
                 ))
 
-        # 8. Model settings, <part matrix>, plate bijection & orphan IDs
+        # 8. Model settings, <part matrix>, extruder slots, plate bijection & orphan IDs
         by_key = {(bi["object_id"], bi["instance_id"]): bi for bi in build_items}
         seen_instances: set[tuple[str, int]] = set()
         seen_plates: set[str] = set()
         plate_objects: list[dict[str, Any]] = []
+        referenced_extruders: set[int] = set()
 
         if "Metadata/model_settings.config" not in names:
             issues.append(_issue(
@@ -779,10 +985,19 @@ def validate_3mf(
                     continue
                 if oid not in per_obj_idx:
                     issues.append(_issue("META_ORPHAN_OBJECT_ID", "error", "native_dialect", f"model_settings object id {oid} has no build item", "Remove orphan <object> entries or add matching build items."))
+                for meta in obj_cfg.iterfind("metadata"):
+                    if meta.get("key") == "extruder":
+                        ext = _parse_positive_extruder(meta.get("value"), f"model_settings obj#{oid}", issues)
+                        if ext is not None:
+                            referenced_extruders.add(ext)
                 for part_cfg in obj_cfg.iterfind("part"):
                     for meta in part_cfg.iterfind("metadata"):
                         if meta.get("key") == "matrix" and meta.get("value") is not None:
                             _parse_matrix_16(meta.get("value") or "", f"model_settings obj#{oid}/part#{part_cfg.get('id')}", issues)
+                        elif meta.get("key") == "extruder":
+                            ext = _parse_positive_extruder(meta.get("value"), f"model_settings obj#{oid}/part#{part_cfg.get('id')}", issues)
+                            if ext is not None:
+                                referenced_extruders.add(ext)
 
             for plate_el in cfg.iterfind("plate"):
                 budget.add("plate", MAX_PLATES)
@@ -810,6 +1025,10 @@ def validate_3mf(
                     except ValueError:
                         issues.append(_issue("PLATE_INVALID_INSTANCE_REF", "error", "native_dialect", f"plate {pid}: invalid model_instance object_id/instance_id", "Use valid object_id and zero-based integer instance_id."))
                         continue
+                    if "extruder" in mm:
+                        ext = _parse_positive_extruder(mm.get("extruder"), f"plate {pid} model_instance({moid}:{miid})", issues)
+                        if ext is not None:
+                            referenced_extruders.add(ext)
                     ikey = (moid, miid)
                     if ikey in seen_instances:
                         issues.append(_issue("PLATE_DUPLICATE_INSTANCE", "error", "native_dialect", f"plate {pid}: duplicate assignment of instance {ikey}", "Assign each build instance to exactly one plate."))
@@ -836,6 +1055,77 @@ def validate_3mf(
                 if raw_m:
                     _parse_matrix_12(raw_m, f"assemble_item({asm_el.get('object_id')}:{asm_el.get('instance_id')})", issues)
 
+        # 8b. Material / filament slot audit against referenced extruders
+        effective_extruders = set(referenced_extruders)
+        if not effective_extruders and build_items:
+            effective_extruders.add(1)
+        summary["referenced_extruders"] = sorted(effective_extruders)
+
+        ps_status = summary["profile_status"]
+        if ps_status in ("missing", "unresolved_inherits"):
+            summary["material_validation_status"] = "failed"
+        elif ps_status == "structural_only_not_print_ready":
+            summary["material_validation_status"] = "skipped_structural_only"
+            raw_ec = project_settings.get("extruder_count")
+            if isinstance(raw_ec, int) and not isinstance(raw_ec, bool) and raw_ec >= 1:
+                summary["filament_slot_count"] = raw_ec
+                for ext in sorted(effective_extruders):
+                    if ext > raw_ec:
+                        issues.append(_issue(
+                            "MATERIAL_EXTRUDER_SLOT_MISSING", "error", "native_dialect",
+                            f"object/part references extruder {ext}, but structural profile declares only {raw_ec} slot(s)",
+                            "Align extruder indices with available filament/extruder slots.",
+                        ))
+        elif ps_status == "present":
+            mat_errors_before = sum(1 for i in issues if i["severity"] == "error")
+            raw_ft = project_settings.get("filament_type")
+            if not isinstance(raw_ft, list) or not raw_ft:
+                issues.append(_issue(
+                    "MATERIAL_FILAMENT_MISSING", "error", "native_dialect",
+                    "project_settings.config lacks a non-empty filament_type array",
+                    "Embed resolved filament profile settings (filament_type and per-slot vectors) in Metadata/project_settings.config.",
+                ))
+            else:
+                slot_count = len(raw_ft)
+                summary["filament_slot_count"] = slot_count
+                raw_ec = project_settings.get("extruder_count")
+                if raw_ec is not None:
+                    if isinstance(raw_ec, bool) or not isinstance(raw_ec, int) or raw_ec < 1 or slot_count < raw_ec:
+                        issues.append(_issue(
+                            "MATERIAL_SLOT_COUNT_MISMATCH", "error", "native_dialect",
+                            f"extruder_count={raw_ec!r} does not match filament_type length {slot_count}",
+                            "Ensure filament_type contains at least extruder_count valid slots.",
+                        ))
+                for vkey in _FILAMENT_VECTOR_KEYS:
+                    if vkey in project_settings:
+                        vec = project_settings[vkey]
+                        if isinstance(vec, list) and vec and len(vec) != slot_count:
+                            issues.append(_issue(
+                                "MATERIAL_SLOT_LENGTH_MISMATCH", "error", "native_dialect",
+                                f"{vkey} has {len(vec)} entries, expected {slot_count} matching filament_type",
+                                "Align all per-slot filament arrays to the same slot count.",
+                            ))
+                for ext in sorted(effective_extruders):
+                    if ext > slot_count:
+                        issues.append(_issue(
+                            "MATERIAL_EXTRUDER_SLOT_MISSING", "error", "native_dialect",
+                            f"object/part references extruder {ext}, but project_settings.config provides only {slot_count} filament slot(s)",
+                            "Add a filament profile for every referenced extruder slot or fix the part/object extruder index.",
+                        ))
+                    elif not isinstance(raw_ft[ext - 1], str) or not raw_ft[ext - 1].strip():
+                        issues.append(_issue(
+                            "MATERIAL_FILAMENT_EMPTY_SLOT", "error", "native_dialect",
+                            f"filament_type slot {ext} is empty or non-string",
+                            "Provide a valid filament type string for every referenced extruder slot.",
+                        ))
+            mat_errors_after = sum(1 for i in issues if i["severity"] == "error")
+            if mat_errors_after == mat_errors_before:
+                summary["material_validation_status"] = "verified"
+                summary["profile_status"] = "verified"
+            else:
+                summary["material_validation_status"] = "failed"
+                summary["profile_status"] = "invalid_materials"
+
         unassigned = set(by_key) - seen_instances
         for ukey in sorted(unassigned):
             issues.append(_issue(
@@ -846,6 +1136,8 @@ def validate_3mf(
 
         # 9. Exact transformed geometry, Z seating, bed bounds, exclusions, brim/support/skirt/tower,
         #    broad-phase vs narrow-phase collisions, and sequential gantry clearance.
+        all_beds_checked = bool(plate_objects)
+        seq_statuses: list[str] = []
         for po in plate_objects:
             pid = po["id"]
             insts = po["instances"]
@@ -887,18 +1179,54 @@ def validate_3mf(
                         "Scale down, re-orient, or use a printer with sufficient Z height.",
                     ))
 
-            # Bed polygon & exclusion checks (when an independent plate layout is provided)
+            # Bed polygon & exclusion checks (from expected_plates_layout, or single-plate printer/settings)
+            origin: tuple[float, float] = (0.0, 0.0)
+            local_bed: list[tuple[float, float]] | None = None
+            local_excl: list[list[tuple[float, float]]] = []
+            bed_source = "unavailable"
             if p_layout is not None:
-                ox, oy = p_layout["origin"][0], p_layout["origin"][1]
-                local_bed = p_layout.get("bed_polygon")
-                if local_bed is None:
+                origin = (float(p_layout["origin"][0]), float(p_layout["origin"][1]))
+                raw_local = p_layout.get("bed_polygon")
+                if raw_local is None:
                     w, d = float(p_layout["width_mm"]), float(p_layout["depth_mm"])
                     local_bed = [(0.0, 0.0), (w, 0.0), (w, d), (0.0, d)]
-                world_bed = [(ox + x, oy + y) for x, y in local_bed]
-                world_excl = [
-                    [(ox + x, oy + y) for x, y in poly]
+                else:
+                    local_bed = [(float(x), float(y)) for x, y in raw_local]
+                local_excl = [
+                    [(float(x), float(y)) for x, y in poly]
                     for poly in p_layout.get("exclude_polygons", [])
                 ]
+                bed_source = "expected_plates_layout"
+            elif len(plate_objects) == 1:
+                pg_bed, pg_excl, pg_org = _derive_bed_from_printer_geometry(p_geom)
+                if pg_bed is not None:
+                    origin, local_bed, local_excl = pg_org, pg_bed, pg_excl
+                    bed_source = "printer_geometry"
+                else:
+                    ps_bed, ps_excl = _derive_bed_from_settings(project_settings)
+                    if ps_bed is not None:
+                        origin, local_bed, local_excl = (0.0, 0.0), ps_bed, ps_excl
+                        bed_source = "project_settings"
+
+            bed_checked = local_bed is not None
+            if not bed_checked:
+                all_beds_checked = False
+                reason = (
+                    "multi-plate project requires independent expected_plates_layout origins"
+                    if len(plate_objects) > 1
+                    else "no bed polygon available in expected_plates_layout, printer_geometry, or project_settings.printable_area"
+                )
+                issues.append(_issue(
+                    "GEOM_BED_BOUNDS_UNVALIDATED",
+                    "error" if require_bed_bounds else "warning",
+                    "geometry",
+                    f"plate {pid}: bed bounds/exclusions could not be validated ({reason})",
+                    "Supply --expected-layout-json / expected_plates_layout, --printer-geometry-json, or valid printable_area metadata.",
+                ))
+            else:
+                ox, oy = origin
+                world_bed = [(ox + x, oy + y) for x, y in local_bed]
+                world_excl = [[(ox + x, oy + y) for x, y in poly] for poly in local_excl]
                 world_tower = (
                     [(ox + x, oy + y) for x, y in prime_tower_polygon]
                     if prime_tower_polygon else None
@@ -967,15 +1295,32 @@ def validate_3mf(
                             })
 
             # Sequential 'by object' mode check
+            seq_status = "not_applicable"
             if po["print_sequence"] == "by object":
-                _check_sequential_clearance(pid, insts, p_geom or {}, issues)
+                seq_status = _check_sequential_clearance(
+                    pid, insts, p_geom or {}, issues,
+                    allow_unverified_order=allow_unverified_sequential_order,
+                )
+                seq_statuses.append(seq_status)
 
             summary["plates"].append({
                 "id": pid,
                 "name": po["name"],
                 "print_sequence": po["print_sequence"],
                 "instance_count": len(insts),
+                "bed_bounds_checked": bed_checked,
+                "bed_bounds_source": bed_source,
+                "sequential_validation_status": seq_status,
             })
+
+        summary["bed_bounds_status"] = "validated" if all_beds_checked else "unvalidated"
+        if seq_statuses:
+            if any(s.startswith("failed_closed") for s in seq_statuses):
+                summary["sequential_validation_status"] = "failed_closed_unsupported"
+            elif any(s == "heuristic_only_unverified" for s in seq_statuses):
+                summary["sequential_validation_status"] = "heuristic_only_unverified"
+            else:
+                summary["sequential_validation_status"] = "single_object_only"
 
     return _finalize(issues, broad_phase_overlaps, proven_collisions, aabb_false_positives, summary)
 
@@ -1002,6 +1347,7 @@ def _finalize(
             "Static OPC/XML and 2D XY checks do NOT prove native OrcaSlicer/Bambu Studio acceptance or physical print safety.",
             "CLI --info success alone does NOT establish plate preservation, material bindings, or sliceability.",
             "AABB overlap is broad-phase only; see proven_collisions vs aabb_false_positives for exact narrow-phase results.",
+            "Sequential 'by object' validation requires slicer-verified print order and 3D swept toolhead volume; pairwise XY radius is heuristic only.",
             "Does not silently repair meshes or modify source files.",
         ],
     }
@@ -1010,20 +1356,44 @@ def _finalize(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path, help="Path to .3mf file to validate")
+    parser.add_argument("--expected-layout-json", type=Path, help="JSON mapping plater_id -> bed layout/origin")
+    parser.add_argument("--printer-geometry-json", type=Path, help="JSON printer bed/gantry clearance geometry")
+    parser.add_argument("--prime-tower-json", type=Path, help="JSON list of [x, y] prime tower polygon points")
     parser.add_argument("--clearance-mm", type=float, default=0.0)
     parser.add_argument("--skirt-margin-mm", type=float, default=0.0)
     parser.add_argument("--allow-empty-plates", action="store_true")
     parser.add_argument("--strict-profiles", action="store_true", help="Fail if structural-only fallback profile is used")
     parser.add_argument("--strict-native-dialect", action="store_true")
+    parser.add_argument("--strict-opc", action="store_true")
+    parser.add_argument("--allow-unvalidated-bed-bounds", action="store_true", help="Downgrade missing bed bounds to warning")
+    parser.add_argument("--allow-unverified-sequential", action="store_true", help="Downgrade unverified sequential order/swept volume to warning")
     args = parser.parse_args(argv)
     try:
+        expected_layout = (
+            json.loads(args.expected_layout_json.read_text(encoding="utf-8"))
+            if args.expected_layout_json else None
+        )
+        printer_geom = (
+            json.loads(args.printer_geometry_json.read_text(encoding="utf-8"))
+            if args.printer_geometry_json else None
+        )
+        prime_tower = (
+            json.loads(args.prime_tower_json.read_text(encoding="utf-8"))
+            if args.prime_tower_json else None
+        )
         report = validate_3mf(
             args.project,
+            expected_plates_layout=expected_layout,
+            printer_geometry=printer_geom,
+            prime_tower_polygon=prime_tower,
             clearance_mm=args.clearance_mm,
             global_skirt_margin_mm=args.skirt_margin_mm,
             allow_empty_plates=args.allow_empty_plates,
             allow_structural_only=not args.strict_profiles,
             strict_native_dialect=args.strict_native_dialect,
+            strict_opc=args.strict_opc,
+            require_bed_bounds=not args.allow_unvalidated_bed_bounds,
+            allow_unverified_sequential_order=args.allow_unverified_sequential,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["valid"] else 1
