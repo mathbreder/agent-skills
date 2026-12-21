@@ -23,6 +23,8 @@ First follow [orca-mcp](../orca-mcp/SKILL.md). Use the connected server's actual
 
 Use [batch manifest protocol](references/batch-manifest.md) and [batch_manifest.py](../../scripts/batch_manifest.py) for multi-item work. Persist an independent plan before mutations and checkpoint intent before each operation, observed outcome afterward. Resume only after checking source/profile fingerprints, artifact hashes and live scene/job state. A checkpoint is not proof of current state. Reconcile unknown jobs before retrying; preserve unrelated validated items.
 
+For headless multi-plate batch generation, validation, and optional isolated slicing, use [multiplate_pipeline.py](../../scripts/multiplate_pipeline.py), delegating CLI flags and `inherits` resolution to [orca-cli](../orca-cli/SKILL.md) and layout routing to [orca-plate-nesting](../orca-plate-nesting/SKILL.md). Production runs require explicit FDM compatibility metadata (no silent `PLA` default) and resolve/propagate sequential `by object` gantry clearance parameters upfront before nesting.
+
 ## Reproduce bugs
 
 Use a separate trusted Orca build/data directory and minimal synthetic inputs; record OS/build and expected vs observed behavior. Read official development instructions for launch flags and headless/display requirements. Never use real printer jobs or credentials in tests. Capture logs and screenshots only as necessary; sanitize output. Distinguish reproduced failures from design-document hypotheses. Include a replay and assertions for a regression where supported; never claim a test ran when no live instance is connected.

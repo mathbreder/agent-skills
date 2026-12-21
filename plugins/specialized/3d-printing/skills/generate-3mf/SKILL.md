@@ -26,3 +26,10 @@ Use the independent expected plan and [native layout verification](references/na
 Read [Orca MCP compatibility](references/orca-mcp.md). The bridge is a narrow workaround for a malformed HTTP response observed on nightly 2.6.0-dev 77e54242. It is not a general MCP server or a permission boundary. Configure locally only; no automatic registration, no token or server.json in the repository.
 
 Read [format and CLI examples](references/usage.md) and [references and limitations](references/sources.md) before native export.
+
+## Programmatic Multi-Plate Helpers
+
+- [part_plate_grid.py](../../scripts/part_plate_grid.py): version-specific OrcaSlicer/Bambu `PartPlate` grid formula (`cols`, `stride`, `origin`, `world_box`) and printer bed/exclusion/gantry parser.
+- [native_3mf_generator.py](../../scripts/native_3mf_generator.py): programmatic native multi-plate 3MF generator with safe XML serialization, transform-before-seating, Production Extension, and donor/resolved/structural-only profile modes.
+- [validate_3mf_multiplate.py](../../scripts/validate_3mf_multiplate.py): strictly independent OPC/relationships/matrix/full-2D-geometry validator (never imports generator code).
+- For headless CLI flags, `inherits` resolution, and `.opc` extraction use [orca-cli](../orca-cli/SKILL.md). For multi-plate 2D/FDM nesting use [orca-plate-nesting](../orca-plate-nesting/SKILL.md).
