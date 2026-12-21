@@ -14,6 +14,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import multiplate_pipeline as pipeline
+import native_3mf_generator as gen
 import orca_cli
 
 
@@ -88,10 +89,220 @@ class OrcaCLIAndPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot combine"):
             orca_cli.run_cli_operation("orca", dummy, preserve_layout=True, arrange=True)
 
-        no_arrange_help = subprocess.CompletedProcess(["orca"], 0, "--slice --export-3mf", "")
+        no_arrange_help = subprocess.CompletedProcess(["orca"], 0, "--datadir --slice --export-3mf", "")
         with patch.object(orca_cli, "run", return_value=no_arrange_help):
             with self.assertRaisesRegex(ValueError, "--arrange"):
                 orca_cli.run_cli_operation("orca", dummy, mode="export", preserve_layout=True)
+
+        no_datadir_help = subprocess.CompletedProcess(["orca"], 0, "--arrange --slice --export-3mf", "")
+        with patch.object(orca_cli, "run", return_value=no_datadir_help):
+            with self.assertRaisesRegex(ValueError, "--datadir"):
+                orca_cli.run_cli_operation("orca", dummy, mode="export", preserve_layout=True)
+
+    def test_extract_opc_no_clobber_and_atomic_preflight(self):
+        good = self.root / "good_atomic.opc"
+        with zipfile.ZipFile(good, "w") as zf:
+            zf.writestr("profiles/test.json", '{"ok": true}')
+        existing = self.root / "existing_dir"
+        existing.mkdir()
+        sentinel = existing / "profiles" / "test.json"
+        sentinel.parent.mkdir()
+        sentinel.write_text("KEEP_ME", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            orca_cli.extract_opc(good, existing)
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "KEEP_ME")
+
+        mixed = self.root / "mixed_evil.opc"
+        with zipfile.ZipFile(mixed, "w") as zf:
+            zf.writestr("ok.txt", "legit")
+            zf.writestr("../escape.txt", "boom")
+        dest_mixed = self.root / "out_mixed"
+        with self.assertRaises(ValueError):
+            orca_cli.extract_opc(mixed, dest_mixed)
+        self.assertFalse(dest_mixed.exists())
+        self.assertEqual(list(self.root.glob(".opc-extract-*")), [])
+
+        sym = self.root / "sym.opc"
+        with zipfile.ZipFile(sym, "w") as zf:
+            zi = zipfile.ZipInfo("link.txt")
+            zi.external_attr = 0o120777 << 16
+            zf.writestr(zi, "/etc/passwd")
+        dest_sym = self.root / "out_sym"
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            orca_cli.extract_opc(sym, dest_sym)
+        self.assertFalse(dest_sym.exists())
+
+    def test_cli_flattens_inherits_profiles_before_invocation(self):
+        (self.root / "base_p.json").write_text(json.dumps({"name": "base_p", "layer_height": "0.2", "speed": 100}), encoding="utf-8")
+        leaf_p = self.root / "leaf_p.json"
+        leaf_p.write_text(json.dumps({"name": "leaf_p", "inherits": "base_p", "speed": 220}), encoding="utf-8")
+        (self.root / "base_f.json").write_text(json.dumps({"name": "base_f", "filament_type": ["PLA"], "nozzle_temperature": ["205"]}), encoding="utf-8")
+        leaf_f = self.root / "leaf_f.json"
+        leaf_f.write_text(json.dumps({"name": "leaf_f", "inherits": "base_f", "nozzle_temperature": ["215"]}), encoding="utf-8")
+
+        dummy = self.root / "input.3mf"
+        dummy.write_bytes(b"zip")
+        captured: dict = {}
+
+        def fake_run(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(
+                    cmd, 0, "--datadir --info --load-settings --load-filaments --arrange --slice --export-3mf", ""
+                )
+            captured["cmd"] = list(cmd)
+            idx_s = cmd.index("--load-settings") + 1
+            idx_f = cmd.index("--load-filaments") + 1
+            captured["settings_path"] = cmd[idx_s]
+            captured["filament_path"] = cmd[idx_f]
+            captured["settings_data"] = json.loads(Path(cmd[idx_s]).read_text(encoding="utf-8"))
+            captured["filament_data"] = json.loads(Path(cmd[idx_f]).read_text(encoding="utf-8"))
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        with patch.object(orca_cli, "run", side_effect=fake_run):
+            rep = orca_cli.run_cli_operation(
+                "orca", dummy, mode="info",
+                settings_files=[leaf_p], filament_files=[leaf_f],
+            )
+        self.assertNotEqual(captured["settings_path"], str(leaf_p.resolve()))
+        self.assertNotEqual(captured["filament_path"], str(leaf_f.resolve()))
+        self.assertNotIn("inherits", captured["settings_data"])
+        self.assertEqual(captured["settings_data"]["speed"], 220)
+        self.assertEqual(captured["settings_data"]["layer_height"], "0.2")
+        self.assertNotIn("inherits", captured["filament_data"])
+        self.assertEqual(captured["filament_data"]["nozzle_temperature"], ["215"])
+        self.assertEqual(rep["resolved_settings_chains"], [["base_p", "leaf_p"]])
+        self.assertEqual(rep["resolved_filament_chains"], [["base_f", "leaf_f"]])
+
+    def test_cli_empty_help_contract_and_plate_index_validation(self):
+        src = self.root / "one_plate.3mf"
+        verts, faces = _cube_mesh(10.0)
+        gen.generate_multiplate_3mf(
+            {"bed_size": [220, 220, 250], "plates": [{"name": "P1", "objects": [{"name": "A", "x": 10, "y": 10, "parts": [{"name": "p", "vertices": verts, "faces": faces}]}]}]},
+            src, structural_only=True,
+        )
+        # Empty --help refused without contract
+        empty_help = subprocess.CompletedProcess(["orca"], 0, "", "")
+        with patch.object(orca_cli, "run", return_value=empty_help):
+            with self.assertRaisesRegex(ValueError, "no verifiable flags"):
+                orca_cli.run_cli_operation("orca", src, mode="info")
+
+        # Empty --help accepted with explicit verified_flag_contract containing --datadir + --info
+        with patch.object(orca_cli, "run", side_effect=[empty_help, subprocess.CompletedProcess(["orca"], 0, "ok", "")]):
+            rep = orca_cli.run_cli_operation(
+                "orca", src, mode="info",
+                verified_flag_contract={"version": "2.0.0.0", "verified_flags": ["--datadir", "--info"]},
+            )
+            self.assertEqual(rep["flag_source"], "verified_contract:2.0.0.0")
+
+        # Missing required flag (--slice, --load-settings)
+        partial_help = subprocess.CompletedProcess(["orca"], 0, "--datadir --arrange --export-3mf", "")
+        with patch.object(orca_cli, "run", return_value=partial_help):
+            with self.assertRaisesRegex(ValueError, "--slice"):
+                orca_cli.run_cli_operation("orca", src, mode="slice")
+
+        # Invalid plate_index
+        for bad_idx in (-1, True, 3):
+            with self.assertRaises(ValueError):
+                orca_cli.run_cli_operation("orca", src, mode="slice", plate_index=bad_idx)  # type: ignore[arg-type]
+
+    def test_cli_export_and_slice_verification_before_publish(self):
+        src = self.root / "src_plate.3mf"
+        verts, faces = _cube_mesh(10.0)
+        gen.generate_multiplate_3mf(
+            {"bed_size": [220, 220, 250], "plates": [{"name": "P1", "objects": [{"name": "A", "x": 10, "y": 10, "parts": [{"name": "p", "vertices": verts, "faces": faces}]}]}]},
+            src, structural_only=True,
+        )
+        help_ok = "--datadir --info --arrange --slice --export-3mf"
+
+        # 1) Valid export round-trip publishes output
+        def fake_export_ok(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            out_arg = Path(cmd[cmd.index("--export-3mf") + 1])
+            out_arg.write_bytes(src.read_bytes())
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        dest_ok = self.root / "export_ok.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_export_ok):
+            rep_ok = orca_cli.run_cli_operation("orca", src, dest_ok, mode="export", preserve_layout=True)
+        self.assertFalse(rep_ok["verification_failed"])
+        self.assertTrue(rep_ok["layout_comparison"]["preserved"])
+        self.assertTrue(dest_ok.is_file())
+
+        # 2) Drifted export refuses to publish
+        shifted = self.root / "shifted.3mf"
+        gen.generate_multiplate_3mf(
+            {"bed_size": [220, 220, 250], "plates": [{"name": "P1", "objects": [{"name": "A", "x": 50, "y": 10, "parts": [{"name": "p", "vertices": verts, "faces": faces}]}]}]},
+            shifted, structural_only=True,
+        )
+
+        def fake_export_shifted(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            out_arg = Path(cmd[cmd.index("--export-3mf") + 1])
+            out_arg.write_bytes(shifted.read_bytes())
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        dest_bad = self.root / "export_bad.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_export_shifted):
+            rep_bad = orca_cli.run_cli_operation("orca", src, dest_bad, mode="export", preserve_layout=True)
+        self.assertTrue(rep_bad["verification_failed"])
+        self.assertFalse(rep_bad["layout_comparison"]["preserved"])
+        self.assertFalse(dest_bad.exists())
+
+        # 3) Slice with wrong plate G-code refuses to publish
+        def fake_slice_wrong(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            out_arg = Path(cmd[cmd.index("--export-3mf") + 1])
+            out_arg.write_bytes(src.read_bytes())
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+        dest_slice_bad = self.root / "slice_bad.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_slice_wrong):
+            rep_sbad = orca_cli.run_cli_operation("orca", src, dest_slice_bad, mode="slice", plate_index=1)
+        self.assertTrue(rep_sbad["verification_failed"])
+        self.assertFalse(dest_slice_bad.exists())
+
+        # 4) Slice returning CLI_NO_SUITABLE_OBJECTS (-50 wrapped POSIX 206) reports exact exit_name
+        def fake_slice_fail(cmd, timeout, **kwargs):
+            if "--help" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, help_ok, "")
+            return subprocess.CompletedProcess(cmd, -50, "", "empty plate")
+
+        dest_fail = self.root / "slice_fail.3mf"
+        with patch.object(orca_cli, "run", side_effect=fake_slice_fail):
+            rep_fail = orca_cli.run_cli_operation("orca", src, dest_fail, mode="slice", plate_index=0)
+        self.assertTrue(rep_fail["verification_failed"])
+        self.assertEqual(rep_fail["exit_name"], "CLI_NO_SUITABLE_OBJECTS")
+        self.assertFalse(dest_fail.exists())
+
+    def test_exit_code_decoding_pinned_utils_hpp(self):
+        cases = [
+            (0, 0, "CLI_SUCCESS"),
+            (-1, -1, "CLI_ENVIRONMENT_ERROR"),
+            (-13, -13, "CLI_EXPORT_3MF_ERROR"),
+            (-50, -50, "CLI_NO_SUITABLE_OBJECTS"),
+            (-52, -52, "CLI_OBJECTS_PARTLY_INSIDE"),
+            (-61, -61, "CLI_FILAMENT_NOT_MATCH_BED_TYPE"),
+            (-62, -62, "CLI_FILAMENTS_DIFFERENT_TEMP"),
+            (-63, -63, "CLI_OBJECT_COLLISION_IN_SEQ_PRINT"),
+            (-100, -100, "CLI_SLICING_ERROR"),
+            (-101, -101, "CLI_GCODE_PATH_CONFLICTS"),
+            (-102, -102, "CLI_GCODE_PATH_IN_UNPRINTABLE_AREA"),
+            (206, -50, "CLI_NO_SUITABLE_OBJECTS"),
+            (195, -61, "CLI_FILAMENT_NOT_MATCH_BED_TYPE"),
+            (156, -100, "CLI_SLICING_ERROR"),
+            (155, -101, "CLI_GCODE_PATH_CONFLICTS"),
+            (154, -102, "CLI_GCODE_PATH_IN_UNPRINTABLE_AREA"),
+            (4294967246, -50, "CLI_NO_SUITABLE_OBJECTS"),
+            (42, None, "UNKNOWN_EXIT_CODE"),
+        ]
+        for raw, canon, name in cases:
+            with self.subTest(raw=raw):
+                dec = orca_cli.decode_exit_code(raw)
+                self.assertEqual(dec["canonical_code"], canon)
+                self.assertEqual(dec["exit_name"], name)
 
     def test_hybrid_pipeline_end_to_end_with_manifest_and_immutability(self):
         verts, faces = _cube_mesh(20.0)

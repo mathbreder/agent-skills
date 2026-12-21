@@ -2,18 +2,14 @@
 
 Source reference: OrcaSlicer commit `77e54242` (`src/OrcaSlicer.cpp`), audited in repository `docs/native-3mf-source-audit.md`.
 
-## Exit Codes (`src/OrcaSlicer.cpp` L198–247)
+## Exit Codes (`src/libslic3r/Utils.hpp` L38–90)
+OrcaSlicer defines exact non-positive integer constants in `src/libslic3r/Utils.hpp` (commit `77e54242`), mapped in `orca_cli.ORCA_EXIT_CODES`:
 - `0` — `CLI_SUCCESS`
-- `1` — `CLI_ENVIRONMENT_ERROR`
-- `2` — `CLI_INVALID_PARAMS`
-- `3` — `CLI_FILE_NOTFOUND`
-- `4` — `CLI_FILELIST_INVALID_ORDER`
-- `5` — `CLI_CONFIG_FILE_ERROR`
-- `6` — `CLI_DATA_FILE_ERROR`
-- `7` — `CLI_INVALID_PRINTER_TECH`
-- `8` — `CLI_UNSUPPORTED_OPERATION`
+- `-1`..`-25` — environment, parameter, file, config, export, memory, compatibility, and arrange/orient errors (e.g., `-1` `CLI_ENVIRONMENT_ERROR`, `-2` `CLI_INVALID_PARAMS`, `-3` `CLI_FILE_NOTFOUND`, `-5` `CLI_CONFIG_FILE_ERROR`, `-6` `CLI_DATA_FILE_ERROR`, `-13` `CLI_EXPORT_3MF_ERROR`, `-14` `CLI_OUT_OF_MEMORY`)
+- `-50`..`-69` — plate, validation, cache, limit, filament, and collision errors (e.g., `-50` `CLI_NO_SUITABLE_OBJECTS`, `-51` `CLI_VALIDATE_ERROR`, `-52` `CLI_OBJECTS_PARTLY_INSIDE`, `-61` `CLI_FILAMENT_NOT_MATCH_BED_TYPE`, `-62` `CLI_FILAMENTS_DIFFERENT_TEMP`, `-63` `CLI_OBJECT_COLLISION_IN_SEQ_PRINT`, `-64` `CLI_OBJECT_COLLISION_IN_LAYER_PRINT`)
+- `-100`..`-102` — `CLI_SLICING_ERROR`, `CLI_GCODE_PATH_CONFLICTS`, `CLI_GCODE_PATH_IN_UNPRINTABLE_AREA`
 
-Additional diagnostic exit reasons exist in newer builds (`CLI_NO_SUITABLE_OBJECTS`, `CLI_OBJECTS_PARTLY_INSIDE`, `CLI_FILAMENT_NOT_MATCH_BED_TYPE`, `CLI_FILAMENTS_DIFFERENT_TEMP`, `CLI_GCODE_PATH_CONFLICTS`, `CLI_GCODE_PATH_IN_UNPRINTABLE_AREA`). Always log exact `returncode`, `stdout_excerpt`, and `stderr_excerpt`.
+`orca_cli.decode_exit_code()` decodes direct signed negative codes as well as POSIX 8-bit unsigned wrap (`128..255`) and Windows 32-bit two's-complement wrap (`0x80000000..0xFFFFFFFF`). Always log exact `returncode`, `canonical_exit_code`, `exit_name`, `stdout_excerpt`, and `stderr_excerpt`.
 
 ## `inherits` Resolution
 In OrcaSlicer 2.3.0 / 2.4.2 (`#14718`), `--load-settings` and `--load-filaments` did not walk multi-level `inherits` chains; PR `#15438` fixed this upstream via vendor manifests. Because installed binaries vary, `orca_cli.py resolve-profile` walks `inherits` root-to-leaf (directory-scoped first to prevent cross-vendor collisions), rejects cycles and missing parents, and strips CLI bookkeeping keys before writing a disposable JSON file.
