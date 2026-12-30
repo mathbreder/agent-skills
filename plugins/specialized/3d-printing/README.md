@@ -1,11 +1,12 @@
 # 3D Printing
 
-Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Twenty-two complementary skills:
+Experimental development candidate (available in the marketplace; live compatibility and physical print acceptance remain unverified). Twenty-three complementary skills:
 
 | Skill | Purpose |
 |---|---|
 | [openscad-stl](skills/openscad-stl/SKILL.md) | Trusted SCAD models to STL, typed parameters, batch variants and mesh checks |
 | [openscad-hole-wall-check](skills/openscad-hole-wall-check/SKILL.md) | Cross-section bore-wall measurement, local reinforcement and fit validation |
+| [mesh-thin-feature-repair](skills/mesh-thin-feature-repair/SKILL.md) | Localized thin feature section measurement, rounded tip reconstruction, collision backoff and Orca MCP preview comparison |
 | [mesh-segmentation](skills/mesh-segmentation/SKILL.md) | Semantic/color mesh splitting, printable solids, calibrated assembly joints and glue fit |
 | [generate-3mf](skills/generate-3mf/SKILL.md) | Core 3MF, programmatic native multi-plate 3MF, independent validation, and inspection |
 | [bambu-3mf](skills/bambu-3mf/SKILL.md) | Bambu-specific profiles, presets, overrides and native project verification |
@@ -46,6 +47,8 @@ STL and 3MF inspection enforce documented input, XML and component-expansion lim
 No automatic MCP registration, slicing, printer upload or overwrite. Native multi-plate projects require real validation of plate membership in the slicer.
 
 For production estimates and quotes, use [print-cost-estimation](skills/print-cost-estimation/SKILL.md). The dependency-free calculator consumes explicit JSON inputs; see the [synthetic example](skills/print-cost-estimation/examples/order.json). It does not read live prices or operate a printer.
+
+For missing/empty layers in miniatures, use [mesh-thin-feature-repair](skills/mesh-thin-feature-repair/SKILL.md). Its optional NumPy/SciPy scripts work on binary STL in millimeters; Blender provides an independent local intersection diagnostic. Install only the optional [requirements](skills/mesh-thin-feature-repair/scripts/requirements.txt) as needed. Run its synthetic tests with `python -B -m unittest discover -s plugins/specialized/3d-printing/skills/mesh-thin-feature-repair/tests -v`. Real Orca MCP preview and physical acceptance remain pending.
 
 For fused or textured models, use [mesh-segmentation](skills/mesh-segmentation/SKILL.md). This instruction-only skill uses an existing local Blender/MCP or Blender Python environment; no geometry engine or automatic server setup is bundled. Real mesh, slicer and physical joint acceptance remain pending.
 

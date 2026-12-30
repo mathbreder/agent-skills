@@ -4,6 +4,10 @@
 
 - No changes recorded.
 
+## [0.3.0] - candidate
+
+- Add mesh-thin-feature-repair: controlled thin-section diagnosis, isolated rounded-tip reconstruction, localized radial reinforcement, mesh/BVH validation, hash-bound collision backoff and before/after Orca MCP preview gates. Add eight synthetic regressions and optional NumPy/SciPy dependencies; local geometry and Blender 4.3.2 BVH checks passed. No live Orca MCP or physical acceptance claimed. Existing entrypoints and profiles are unchanged.
+
 ## [0.2.0] - candidate
 
 - Updated public candidate; remaining acceptance gates unchanged.

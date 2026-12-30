@@ -1,6 +1,6 @@
 {
   "name": "3d-printing",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OpenSCAD and mesh modeling, 3MF validation, OrcaSlicer MCP planning, calibration, fine details, supports, materials, troubleshooting and print costs.",
   "skills": "./skills/",
   "requires_local_executor": true,
