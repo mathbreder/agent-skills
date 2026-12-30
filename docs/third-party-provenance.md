@@ -31,18 +31,20 @@ The [3D printing design references](../plugins/specialized/3d-printing/skills/ge
 
 ## Installed dependencies and build/test tools
 
-The three committed requirements files list direct Python dependencies. The upstream license files below were inspected at the declared version. This does not verify every wheel, native library or bundled/transitive component.
+The committed requirements files list direct Python dependencies. The upstream license files below were inspected at the declared version, or the installed distribution license at the noted test version for optional mesh tools. This does not verify every wheel, native library or bundled/transitive component.
 
 | Component | Version / use | Upstream license evidence |
 |---|---|---|
 | PyYAML | 6.0.2, marketplace validation | [MIT](https://github.com/yaml/pyyaml/blob/6.0.2/LICENSE) |
 | playwright (Python) | 1.56.0, browser smoke | [Apache-2.0](https://github.com/microsoft/playwright-python/blob/v1.56.0/LICENSE) |
 | lib3mf | 2.5.0, optional Core writer and CI integration | [BSD-2-Clause terms](https://github.com/3MFConsortium/lib3mf/blob/v2.5.0/LICENSE) |
+| NumPy | >=1.26,<3, optional mesh repair; tested 2.3.5 | BSD-3-Clause core terms, observed in installed distribution LICENSE.txt; [upstream license](https://github.com/numpy/numpy/blob/v2.3.5/LICENSE.txt) |
+| SciPy | >=1.11,<2, optional mesh repair; tested 1.17.0 | BSD-3-Clause core terms, observed in installed distribution LICENSE.txt; [upstream license](https://github.com/scipy/scipy/blob/v1.17.0/LICENSE.txt) |
 | actionlint | v1.7.7, workflow lint, installed through Go | [MIT](https://github.com/rhysd/actionlint/blob/v1.7.7/LICENSE.txt) |
 
 For MIT and BSD-2-Clause redistributed material, preserve copyright, conditions and disclaimer as applicable; for Apache-2.0 also comply with its change-notice, license and applicable NOTICE requirements. Do not claim these packages are relicensed by the marketplace.
 
-Additional separately installed tools: Python, Git, GitHub CLI, Node/npm, Go, Chromium/browser payloads, Ubuntu OpenSCAD and DejaVu fonts, optional OrcaSlicer/Bambu Studio/Blender binaries, and operator-selected Codex/Claude Code npm builds in the manual smoke workflow. Their exact binaries, package terms, components and transitives require version-specific review if bundled or redistributed. In particular the browser payload, native wheels and client packages can contain additional notices/terms. They are not covered by the three direct Python licenses.
+Additional separately installed tools: Python, Git, GitHub CLI, Node/npm, Go, Chromium/browser payloads, Ubuntu OpenSCAD and DejaVu fonts, optional OrcaSlicer/Bambu Studio/Blender binaries, and operator-selected Codex/Claude Code npm builds in the manual smoke workflow. Their exact binaries, package terms, components and transitives require version-specific review if bundled or redistributed. In particular the browser payload, native wheels and client packages can contain additional notices/terms. They are not covered by the direct Python licenses. The new mesh-repair helpers are AI-assisted original implementations based on local geometry experiments, with no user mesh, proprietary coordinates, third-party code or dependency binaries committed. NumPy/SciPy and Blender are separately installed; their bundled/transitive native components are not cleared for redistribution by this inventory.
 
 The CI uses pinned checkout, setup-python, upload-pages-artifact and deploy-pages actions. Inspect licenses at the exact pinned SHAs and nested action dependencies if redistributed. GitHub-hosted runner images, npm/go/pip dependencies and apt/browser payloads are external build/test inputs, not automatically marketplace source. The repository currently publishes generated static HTML/CSS/JS via its Pages allowlist, not a complete executable dependency bundle. Review generated pages, assets and source distributions independently.
 

@@ -8,7 +8,7 @@ Marketplace modular de plugins para agentes de IA, inspirado no [Han](https://gi
 |---|---|---|
 | [github-workflow](plugins/tools/github-workflow) | Tools | github-issue-to-pr, github-pr-review, github-pr-review-fix, git-worktree-manager |
 | [project-quality-devops](plugins/disciplines/project-quality-devops) | Disciplines | project-quality-devops |
-| [3d-printing](plugins/specialized/3d-printing) | Specialized | 20 skills de modelagem, segmentação, 3MF, fatiamento e custos (candidato experimental) |
+| [3d-printing](plugins/specialized/3d-printing) | Specialized | 23 skills de modelagem, segmentação, reparo de malhas, 3MF, fatiamento e custos (candidato experimental) |
 | [delivery-workflow](plugins/disciplines/delivery-workflow) | Disciplines | Orquestração de entregas |
 | [ender-3-v3-ke](plugins/specialized/ender-3-v3-ke) | Specialized | Hardware, firmware, manutenção, nivelamento, materiais e Orca |
 | [instagram-studio](plugins/specialized/instagram-studio) | Specialized | Estratégia editorial e produção |
@@ -37,7 +37,7 @@ O identificador de instalação é `mathbreder-plugins` (também usado pelo cat�
 /plugin install instagram-studio@mathbreder-plugins
 ```
 
-A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` está disponível como candidato experimental (`0.2.0`), sem garantia de compatibilidade real com Blender/Orca/Bambu ou montagem física. Para testá-lo também em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
+A compatibilidade de execução depende das ferramentas e permissões do cliente; a instalação ainda precisa de smoke test real. O plugin `3d-printing` está disponível como candidato experimental (`0.3.0`), sem garantia de compatibilidade real com Blender/Orca/Bambu ou montagem física. Para testá-lo também em uma sessão do Claude Code a partir de um checkout atualizado, execute `claude --plugin-dir ./plugins/specialized/3d-printing`.
 
 ## Organização
 

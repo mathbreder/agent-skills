@@ -5,7 +5,7 @@ description: "Optimize and validate an active OrcaSlicer plate through MCP for F
 
 # Orca Fine Detail Printing
 
-Use for fine positive/negative features and small text where legibility and dimensional fidelity outweigh speed. This is a tuning workflow, not a universal printer preset.
+Use for fine positive/negative features and small text where legibility and dimensional fidelity outweigh speed. This is a tuning workflow, not a universal printer preset. If actual geometry needs authorized local reinforcement (e.g. miniature claws, spikes or missing/empty layers), use [mesh-thin-feature-repair](../mesh-thin-feature-repair/SKILL.md) instead of masking the geometry with process settings.
 
 Start with [orca-mcp](../orca-mcp/SKILL.md), [orca-settings](../orca-settings/SKILL.md), [orca-scene](../orca-scene/SKILL.md), [orca-multicolor](../orca-multicolor/SKILL.md), and [orca-slicing](../orca-slicing/SKILL.md). Use [orca-calibration](../orca-calibration/SKILL.md) for physical measurements and [print planning](../orcaslicer-print-planning/SKILL.md) for repeated parts. Follow its mandatory batch gates and persistent manifest for multi-item batches; a pilot never replaces individual acceptance. Apply [MCP failure recovery](../orca-mcp/references/recovery.md) throughout: stop dependent mutations on unknown outcomes, reconcile jobs/dialogs and state, and retry only within the documented budget after confirming it is safe.
 
